@@ -2,7 +2,7 @@
 
 All designs share the master catalog, variants, work-order contract, and evidence checks. `--variant` chooses pool preference. `--design` describes the actual controller host and determines dispatch. Neither changes an already running conversation. Permissions and bias are independent controls.
 
-Shared Amusing also permits Muse investigation or authorized implementation through a separately verified provider adapter, including a configured durable adapter. Muse is external under both designs. The bundled planner cannot launch it. Use the conditional [Muse provider checks](../skills/agent-orch-router/references/muse.md).
+Muse and Gemini use separately verified external adapters under either host design. The bundled planner does not launch them. See [Muse checks](../skills/agent-orch-router/references/muse.md) and [Antigravity CLI](../skills/agent-orch-router/references/antigravity.md).
 
 | Responsibility | Codex-first | Claude-first | Claude plugin |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Shared Amusing also permits Muse investigation or authorized implementation thro
 | Optional team | External Opus controller plus Haiku workers | Native Opus controller plus Haiku workers | Native Opus controller plus Haiku workers |
 | Integration owner | Codex controller | Claude controller | Claude controller |
 
-The primary host is not a claim that its models are always cheaper or better. Both provider-primary variants work with either host design. For example, `--variant claude-primary --design claude-first --profile OH` resolves a native Claude worker. The variant alone leaves the current design unchanged. An author cannot be the sole acceptance check, but cross-provider review is optional.
+Host design does not change shared mode rosters. For example, `--design claude-first --mode balanced --profile OH` resolves a native Claude worker. Require author-independent acceptance. Thorough explicitly adds cross-provider review.
 
 Burn mode names select the allowance provider, not the controller. `codex-burn` uses native Codex workers under Codex-first and external Codex workers under Claude-first. `claude-burn` uses external Claude workers under Codex-first and native Claude workers, including bounded Haiku, under Claude-first. Each requires explicit account and endpoint identifiers. Neither changes authentication or enables Orchestration. The parent tracks active external sessions across descendants and honors actual runtime, provider, project, and explicit configured limits. The router adds no default concurrency ceiling.
 

@@ -1,21 +1,23 @@
 # Local Antigravity CLI
 
-Read only for GNH or GNX. Use standalone `agy` on the existing Google subscription, not the Gemini API, a Claude relay, T3, Orchestrator (Neon), or `/swarm`.
+Read for GHM, GNM, GNH, or GNX. Use standalone `agy` on the existing Google subscription, not the Gemini API, a relay, Orchestrator (Neon), or `/swarm`.
 
 | Alias | Exact `agy --model` ID | Effort |
 | --- | --- | --- |
+| GHM | `gemini-4-hydrogen-medium` | Medium |
+| GNM | `gemini-4-neon-medium` | Medium |
 | GNH | `gemini-4-neon-high` | High |
 | GNX | `gemini-4-neon-xhigh` | XHigh |
 
 Check `agy --version`, `agy --help`, and `agy models` in the intended workspace and login context. A listed model does not prove live entitlement. Check for API key, ADC, endpoint, or billing overrides without printing credentials. Stop on route ambiguity, access failure, or quota exhaustion. Do not switch accounts, enable billing, or substitute models.
 
-Use a fresh session for these read-only assignments. Pass the exact question, allowed inputs, and required evidence. Do not ask the worker to edit, delegate, or use unrelated tools. Verify auto-loaded instructions and memory before claiming an independent review.
+Use a fresh session. Pass the exact scope, allowed inputs, and required evidence. Research and review do not authorize edits. Verify loaded context and memory before claiming independent review.
 
-Run from the authorized workspace. Store the prompt and results in a private run directory. Set `neon_model` to the exact ID above. Plan mode and the terminal sandbox do not by themselves prove that every available tool is read-only.
+Run from the authorized workspace and store prompts and results privately. Set `agy_model` to the exact ID. The following is a scoped example, not a bundled planner or permission requirement. Use `agy_mode=plan` for UI-Pro and as the normal review default. Plan and sandbox do not guarantee read-only tools. For authorized implementation, `agy_mode=accept-edits` is an example with scoped ownership and required checks. Honor the selected controls. Do not widen permissions after a denial.
 
 ```sh
 jq -cn --rawfile prompt "$run_dir/prompt.txt" '{event:"user",message:{content:$prompt}}' |
-  agy --model "$neon_model" --mode plan --sandbox \
+  agy --model "$agy_model" --mode "$agy_mode" --sandbox \
     --input-format stream-json --output-format stream-json \
     > "$run_dir/result.jsonl" 2> "$run_dir/stderr.log"
 ```

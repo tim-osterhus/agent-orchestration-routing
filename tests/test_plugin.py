@@ -109,7 +109,7 @@ class PluginPackageTests(unittest.TestCase):
         self.assertEqual((codex["dispatch"], codex["agent"]), ("native-codex", "agent-orch:codex-sm"))
         claude = bundle.resolve(self.config, code="OH", role="qa", design="claude-plugin")["choices"][0]
         self.assertEqual((claude["dispatch"], claude["agent"]), ("native-claude", "agent-orch:claude-oh"))
-        muse = bundle.resolve(self.config, mode="amusing", code="MFH", role="research", design="claude-plugin")["choices"][0]
+        muse = bundle.resolve(self.config, mode="balanced", code="MFH", role="qa", final=True, design="claude-plugin")["choices"][0]
         self.assertEqual(muse["dispatch"], "external-muse")
         self.assertNotIn("agent", muse)
         documentary = bundle.resolve(self.config, code="CYBER", design="claude-plugin",

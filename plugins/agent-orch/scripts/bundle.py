@@ -27,15 +27,17 @@ EFFORTS = {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
 PERMISSION_MODES = {"default", "manual", "dontAsk", "auto", "acceptEdits", "plan", "bypassPermissions"}
 RETIRED_PROFILES = {"LF": "L", "SF": "SM", "SMF": "SM", "SHF": "SH", "SXF": "SX",
                     "ALF": "AL", "AMF": "AM", "AHF": "AH", "AXF": "AX",
-                    "AUF": "a verified current Astra profile", "CMAX": "SNX (XHigh) or SNMAX (Max)"}
-BURN_PROVIDERS = {"codex-burn": "codex", "claude-burn": "claude"}
+                    "AUF": "a verified current Astra profile", "CMAX": "SNX (XHigh) or SNMAX (Max)",
+                    "SNH": "CNH"}
+BURN_PROVIDERS = {"codex-burn": "codex", "claude-burn": "claude", "gemini-burn": "gemini"}
 LIMIT_KEYS = ("max_parallel_workers", "max_external_sessions_per_assignment")
 
 
 def check_mode(mode):
-    require(mode != "hiq", "Routing mode hiq was renamed. Select amusing explicitly.")
+    require(mode not in {"hiq", "amusing", "balanced-split"},
+            f"Routing mode {mode} is retired. Select balanced or performance explicitly.")
     require(mode != "fast", "Routing mode fast is retired. Select efficient, performance, or balanced explicitly.")
-    require(mode != "tokenburn", "Routing mode tokenburn is retired. Select codex-burn or claude-burn explicitly.")
+    require(mode != "tokenburn", "Routing mode tokenburn is retired. Select a provider burn mode explicitly.")
 
 
 def valid_tools(value):
@@ -164,6 +166,7 @@ def validate(config):
         require(isinstance(pool, list) and pool, f"Empty pool: {name}")
         identities = [entry.get("slot", entry["profile"]) for entry in pool]
         require(len(set(identities)) == len(pool), f"Duplicate slot/profile identity in {name}")
+        slots = {entry["slot"]: entry for entry in pool if "slot" in entry}
         for entry in pool:
             item = profile(config, entry["profile"])
             require(name not in BURN_PROVIDERS or item["provider"] == BURN_PROVIDERS[name],
@@ -171,6 +174,17 @@ def validate(config):
             require(set(entry.get("roles", config["roles"])) <= set(config["roles"]), f"Unknown role in {name}")
             for flag in ("one_off_only", "ongoing_thread_only", "final_only", "specialist", "independent_review", "escalation", "requires_verified_adapter", "explicit_only"):
                 require(flag not in entry or type(entry[flag]) is bool, f"Invalid {flag} in {name}")
+            if "fallback_for" in entry:
+                target = entry["fallback_for"]
+                require(isinstance(target, str), f"Invalid fallback seat in {name}")
+                primary = slots.get(target)
+                require(primary and primary is not entry and "fallback_for" not in primary, f"Invalid fallback seat in {name}")
+                require(entry.get("final_only") and not entry.get("explicit_only")
+                        and entry.get("roles")
+                        and set(entry["roles"]) <= set(primary.get("roles", config["roles"])),
+                        f"Invalid final fallback eligibility in {name}")
+        fallbacks = [entry["fallback_for"] for entry in pool if "fallback_for" in entry]
+        require(len(fallbacks) == len(set(fallbacks)), f"Multiple fallbacks for a seat in {name}")
     codex = config["codex"]
     require(all(value in {"read-only", "workspace-write", "danger-full-access"} for value in codex["sandbox_by_role"].values()), "Invalid Codex sandbox")
     require("default" in codex["sandbox_by_role"], "Missing default Codex sandbox")
@@ -276,8 +290,11 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
         selected = [{**allowed[0], "profile": code}] if allowed else [{"profile": code}]
     else:
         require(not role_override, "Role override requires an explicit profile")
+        by_slot = {entry["slot"]: entry for entry in pool if "slot" in entry}
         candidates = [entry for entry in pool
-                      if not entry.get("explicit_only") and eligible(entry, role, assignment_kind, ongoing, final)]
+                      if not entry.get("explicit_only") and eligible(entry, role, assignment_kind, ongoing, final)
+                      and ("fallback_for" not in entry
+                           or not adapter_available(config, profile(config, by_slot[entry["fallback_for"]]["profile"])))]
         unavailable = [entry["profile"] for entry in candidates if not adapter_available(config, profile(config, entry["profile"]))]
         candidates = [entry for entry in candidates if adapter_available(config, profile(config, entry["profile"]))]
         specialists = [entry for entry in candidates if entry.get("specialist")]
@@ -294,6 +311,8 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
         choice = {"code": candidate, **item, "dispatch": ("native-" if native else "external-") + item["provider"]}
         if "slot" in entry:
             choice["slot"] = entry["slot"]
+        if "fallback_for" in entry:
+            choice["fallback_for"] = entry["fallback_for"]
         if plugin_route:
             if item["provider"] == "codex":
                 codex_write_roles(config)

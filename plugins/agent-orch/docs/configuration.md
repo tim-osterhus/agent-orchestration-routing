@@ -44,8 +44,8 @@ Regenerate it with the same `plugin` action without `--check`. Generation copies
 | `slots`, `bindings` | Stable job descriptions and mode-specific exact-profile assignments. Eligibility remains on the pool entry. |
 | `adapters` | Availability by exact `provider:access_mode` route. A known adapter does not establish current account access, tools, or permissions. |
 | `profiles` | One master catalog of exact model, provider, effort, target tier, soft context target, and descriptions. Aliases use `alias_of`. |
-| `default_variant`, `variants` | Select `codex-primary` or `claude-primary` pools for Efficient, Balanced, and Performance. |
-| `modes` | Shared UI-Pro, Amusing, Council, Frontier Research, Browser-3D, and burn pools, plus custom/preset pools. Entries carry role/lifecycle, specialist, independent-review, and escalation markers. |
+| `default_variant`, `variants` | The bundled variant retains Bulk. Custom variants may add pools independently of host design. |
+| `modes` | Shared mode pools and custom/preset pools. Entries define role, lifecycle, review, and fallback eligibility. |
 | `selection.bias` | Low/default/high selection preference. It never changes model effort or sorts unknown benchmark values. |
 | `execution_style` | Pure orchestration or supporting delegation. |
 | `max_parallel_workers` | Optional positive assignment-wide worker ceiling across descendants. Null or omitted adds no router ceiling. |
@@ -57,27 +57,25 @@ Keep your edits in an ignored `config/local.json` and pass `--overlay config/loc
 
 Bundled concurrency caps are null. Actual runtime, provider, project, and explicit assignment limits still apply. Existing positive numeric overlays remain assignment-wide ceilings. Idle persistent threads consume no active-session capacity. Claude helpers may delegate within selected permissions, tools, pool, role, and ownership. This does not enable disabled Orchestration, change permission defaults, or authorize nested Codex controllers.
 
-`--variant` selects pool preference independently of controller design, permissions, and bias. Codex-primary is the default. `variants.NAME.modes` defines each variant's normal pools. Top-level `modes` supplies shared UI-Pro, Amusing, Council, Browser-3D, burns, and custom/preset pools. A legacy top-level normal-mode override takes precedence for every variant. Prefer a variant-specific overlay when only one variant should change. Complete legacy configs without `variants` still use their top-level modes.
+The built-in Efficient, Balanced, and Performance pools are shared. Bulk retains the `codex-primary` variant. If you define custom variants, top-level mode pools take precedence. Variant selection does not change controller design, permissions, or bias.
 
-Both variants use one shared catalog. The [router entrypoint](../skills/agent-orch-router/SKILL.md) links the common dispatch contract and each mode's pool, task-fit guidance, workflow, and acceptance rules. Native routing does not require reading JSON. Pool sizes are bundled choices, not hard limits on custom configuration.
+The modes use one shared catalog. The [router entrypoint](../skills/agent-orch-router/SKILL.md) links the common dispatch contract and each mode's pool, task-fit guidance, workflow, and acceptance rules. Native routing does not require reading JSON. Pool sizes are bundled choices, not hard limits on custom configuration.
 
-[UI-Pro](../skills/agent-orch-router/modes/ui-pro.md) adds independent visual critique, focused implementation, and a required same-candidate SMAX/OX/MFX final council. AL handles browser checks and baseline/intermediate critique. SM/OM implement. GNH gives a design second opinion only on explicit selection and has no vote. Review eligibility does not make AL a council member. The inspector resolves roles and bindings, not browser access, context isolation, council completion, or acceptance. Permission/tool profiles remain configurable; broader review access does not authorize edits.
+[UI-Pro](../skills/agent-orch-router/modes/ui-pro.md) uses SX/OX/MFX for same-build review. GNH replaces MFX when its route is unavailable or on explicit selection. AL captures and checks interaction. The inspector can see configured adapter routes but cannot detect live account or tool failure.
 
-Fable `FM`, `FX`, and `FMAX` remain on-call. `FH` can reason, implement, integrate, or review in Performance, Bulk, and Amusing. Council keeps its advisory assignment. No Fable profile appears in the Opus/Haiku preset. `FH`/`FX` select Fable 5.2, not 5.1. Ultracode is not supported. All model IDs require account/runtime verification.
+Balanced uses FM for difficult implementation. FH can reason, implement, or review in Performance and Bulk. FX/FMAX remain on-call. No Fable profile appears in the Opus/Haiku preset.
 
 The [Fable usage-cap policy](../skills/agent-orch-router/references/fable-prompting.md#automatic-usage-cap-fallback) preauthorizes FM→OH, FH→OX, FX→OMAX, and FMAX→OMAX only after explicit provider usage exhaustion. Pool catalogs remain unchanged. Coordinators apply the trigger, terminal-run, neutral-review, diversity, and disclosure rules. The mapped Opus profile continues the original authorized Fable role/lifecycle, overriding its normal eligibility fences without expanding authority or capabilities. Offline tools neither detect exhaustion nor execute retries. Record mapped role/lifecycle exceptions with `--role-override` even in-pool. Add `--allow-out-of-pool` when needed, retaining the original role and selected Claude workflow.
 
-[Frontier Research](../skills/agent-orch-router/modes/frontier-research.md) is shared and opt-in for hard technical questions. FH proposes and AMAX independently challenges by default. OX, MFX, SX, and OMAX support alternate review, competing hypotheses, bounded probes, and named unresolved escalation. The current controller retains acceptance. Evidence, not model consensus, resolves disagreements. The inspector checks eligibility and bindings, not research completion or evidence quality.
+[Frontier Research](../skills/agent-orch-router/modes/frontier-research.md) uses AMAX to propose, GNX for a competing explanation, FH to challenge evidence, SX to build a probe, and GNH for named escalation. OX replaces FH only on qualifying Fable usage exhaustion.
 
-[Council](../skills/agent-orch-router/modes/council.md) is shared and opt-in for decision deliberation. Its default required members are SMAX, OX, and GNH. AMAX is optional. FH and explicitly selected MFX advise without a vote unless appointed.
+[Council](../skills/agent-orch-router/modes/council.md) requires SMAX, OX, and GNX.
 
-[Council Max](../skills/agent-orch-router/modes/council-max.md) (`--mode council-max`) uses the same protocol with six required members: SMAX, AX, OX, MFX, FH, and GNH. The inspector shows eligibility, not consensus. Neither sub-mode assigns implementation or browser work. Provider checks, permissions, and budgets still apply.
-
-Amusing is shared and opt-in. Its eight profiles are eligible choices, not required pipeline stages. Muse `MFH`/`MFX` default to investigation and allow implementation when the work order authorizes edits. Their exact efforts remain `high`/`xhigh`. Read [Muse provider checks](../skills/agent-orch-router/references/muse.md) only when selecting them.
+[Council Max](../skills/agent-orch-router/modes/council-max.md) adds FH and AX, plus MFX if available. Each appointed member must endorse the same final version.
 
 `resolve` returns exact external-provider labels with adapter-required metadata. Bundled launch plans reject providers other than Codex and Claude. Use a separately verified adapter rather than substituting Codex or Claude settings. Configure Muse permissions through that adapter independently of model and role. Honor and read back the selected profile. This bundle imposes neither read-only nor maximum access.
 
-The existing `muse:muse_code_subscription` adapter route keeps MFH/MFX eligible in Council and Amusing, and MFX in UI-Pro. Its known route does not verify the current account or model entitlement. Perform the selected mode's dispatch preflight. `muse:public_api_standard` remains unavailable by default, so Code availability cannot enable EX or other Muse API profiles. Provider-wide flags do not override an explicit access route.
+The existing `muse:muse_code_subscription` adapter route supports MFH in Balanced and MFX in Council Max and UI-Pro. Its known route does not verify the current account or model entitlement. Perform the selected mode's dispatch preflight. `muse:public_api_standard` remains unavailable by default, so Code availability cannot enable EX or other Muse API profiles. Provider-wide flags do not override an explicit access route.
 
 Bundled Codex profiles target Standard tier without enforcing it. Launch plans do not set a tier and may inherit runtime settings. Verify and report the effective or inherited tier, or disclose unavailable verification. Do not change global speed settings.
 
@@ -92,7 +90,7 @@ Pool entries name a stable `slot` and retain their own role/lifecycle fences. `b
 For example, this local overlay rebinds only Balanced's general implementation slot:
 
 ```json
-{"bindings": {"codex-primary": {"balanced": {"standard": "SX"}}}}
+{"bindings": {"shared": {"balanced": {"general": "SX"}}}}
 ```
 
 An exact `--profile SM` request still means Sol Medium, not the rebound slot. Use `--slot standard` to follow the active binding. Pool and role exceptions remain explicit. Slot bindings never modify permission profiles.
@@ -142,12 +140,12 @@ Codex separately configures `sandbox_by_role`, `approval_policy`, `bypass_approv
 ```sh
 python3 scripts/bundle.py validate
 python3 scripts/bundle.py resolve --mode efficient --role research
-python3 scripts/bundle.py resolve --mode performance --role browser
-python3 scripts/bundle.py resolve --mode amusing --profile MFH --role research
+python3 scripts/bundle.py resolve --mode balanced --slot browser --role browser
+python3 scripts/bundle.py resolve --mode balanced --profile MFH --role qa --final-review
 python3 scripts/bundle.py resolve --mode council-max --role planning
 python3 scripts/bundle.py resolve --mode balanced --profile OH --role qa
 python3 scripts/bundle.py resolve --mode balanced --profile SM --role implementation --design claude-first
-python3 scripts/bundle.py resolve --variant claude-primary --design claude-first --mode balanced --profile OH --role implementation --bias high
+python3 scripts/bundle.py resolve --design claude-first --mode balanced --profile OH --role implementation --bias high
 python3 scripts/bundle.py resolve --mode codex-burn --role browser --burn-account codex-work --burn-endpoint "next account reset"
 python3 scripts/bundle.py resolve --mode claude-burn --profile HMAX --design claude-first --burn-account claude-work --burn-endpoint "authorized queue exhausted"
 python3 scripts/bundle.py resolve --mode codex-burn --profile OH --role qa --allow-out-of-pool --role-override --burn-account codex-work --burn-endpoint "next account reset"
@@ -155,17 +153,17 @@ python3 scripts/bundle.py validate --preset opus-haiku
 python3 scripts/bundle.py resolve --preset opus-haiku --mode opus-haiku --profile OH --role implementation --claude-mode orchestration
 ```
 
-`resolve` returns eligible candidates, not the final suitability or dispatch decision. Codex-primary Efficient's EX slot requires a verified adapter. Claude-primary Efficient instead uses HL/TL/HM/TM/SNH/SM, with no Muse slot. An explicit EX request stays exact and reports unsupported launch planning without substitution. The agent evaluates task complexity and tool fit before choosing one. Entries marked `specialist` take precedence for their stated roles. Amusing uses nonpreemptive role restrictions instead. Unknown profiles, alias cycles, ineligible roles, and disabled orchestration fail rather than silently selecting something else. An empty eligible set is a blocker.
+`resolve` returns eligible candidates, not a dispatch or suitability decision. External adapters need live preflight. Specialists take precedence for their roles. Unknown or ineligible requests fail without silent substitution. For UI-Pro final QA, the inspector includes GNH automatically only if the configured MFX adapter is unavailable; after a live Muse failure, select GNH explicitly with `--final-review`.
 
 An explicit out-of-pool profile requires both `--allow-out-of-pool` and `--role-override`. The active pool has no entry defining that profile's role/lifecycle eligibility. The second flag acknowledges this unspecified eligibility, not a global model restriction inferred from another mode.
 
 An in-pool role/lifecycle exception requires only `--role-override` with an explicit profile. These switches record an exception. They do not obtain user authorization or expand task scope. Use them only for the user's explicit request.
 
-`codex-burn` and `claude-burn` require explicit `--mode`, a non-secret `--burn-account`, and `--burn-endpoint`. The mode identifies the worker provider, not the parent host. Before launch, establish the intended account, reset/deadline or queue endpoint, and authorized backlog/scope from available instructions or evidence. Ask only for missing required inputs. Preserve the prior mode and restore it at the endpoint or queue end. Do not invent work to consume allowance.
+`codex-burn`, `claude-burn`, and `gemini-burn` require explicit `--mode`, a non-secret `--burn-account`, and `--burn-endpoint`. The mode identifies the worker provider, not the parent host. Before launch, establish the intended account, reset/deadline or queue endpoint, and authorized backlog/scope from available instructions or evidence. Ask only for missing required inputs. Preserve the prior mode and restore it at the endpoint or queue end. Do not invent work to consume allowance.
 
 The offline inspector records these identifiers but cannot verify account access or resets. It never reads quotas, pools accounts, or changes authentication.
 
-The same two six-profile burn pools serve both variants. Automatic burn choices use only the selected provider. General-purpose Opus entries permit implementation. Native bounded Haiku workers are available under Claude-first without enabling Orchestration. Unknown remaining allowance stays unknown. No numeric quota prerequisite or tracking infrastructure is imposed. Never switch authentication or enable paid extra usage automatically.
+Burn pools stay provider-specific. Automatic burn choices use only the selected provider. General-purpose Opus entries permit implementation. Native bounded Haiku workers are available under Claude-first without enabling Orchestration. Unknown remaining allowance stays unknown. No numeric quota prerequisite or tracking infrastructure is imposed. Never switch authentication or enable paid extra usage automatically.
 
 Existing out-of-pool and role/lifecycle override controls remain available for explicit user-authorized exceptions. The inspector marks cross-provider exceptions. These exceptions do not consume the selected provider's allowance. Verify their own account route separately.
 
@@ -175,7 +173,7 @@ Use an actual self-contained task file and existing workspace. For example, if a
 
 ```sh
 python3 scripts/bundle.py claude-plan --profile OH --role qa --cwd . --prompt-file task.txt --artifacts .runs/review
-python3 scripts/bundle.py claude-plan --variant claude-primary --profile OH --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
+python3 scripts/bundle.py claude-plan --profile OH --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
 python3 scripts/bundle.py claude-plan --direct --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
 python3 scripts/bundle.py claude-plan --preset opus-haiku --mode opus-haiku --profile OH --role implementation --claude-mode orchestration --cwd . --prompt-file task.txt --artifacts .runs/team
 ```

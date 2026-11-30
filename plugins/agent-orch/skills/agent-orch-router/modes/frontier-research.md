@@ -6,22 +6,20 @@ Opt in for hard technical questions needing competing mechanisms, falsifiable ex
 <!-- BEGIN GENERATED:pool:frontier-research -->
 | Slot | Exact profile | Eligibility | Task fit |
 | --- | --- | --- | --- |
-| frontier-proposer | FH: claude-fable-5-2 / high | research, planning | Propose a mechanism, identify its hardest assumption, and design the cheapest decisive test. |
-| frontier-reviewer | AMAX: gpt-6.2-astra / max | qa, spec-review; independent review | Independently challenge the proposal with counterexamples, violated invariants, and decisive tests. |
-| opus-deep | OX: claude-opus-5-5 / xhigh | qa, spec-review; independent review | Provide an alternate review of runtime constraints and failure cases when useful. |
-| investigate-deep | MFX: muse-wonder-full-1.0 / xhigh | research, planning, qa | Seek a materially different representation or implementation when the first approach stalls. |
-| hard | SX: gpt-6.2-sol / xhigh | implementation, integration, qa | Build, integrate, or reproduce a bounded probe with explicit write ownership and acceptance checks. |
-| opus-max | OMAX: claude-opus-5-5 / max | research, planning, qa, spec-review; escalation | Investigate a named unresolved question after focused evidence or cheaper checks have narrowed it. |
-| neon-counterhypothesis | GNX: gemini-4-neon / xhigh | research, planning; escalation; verified adapter; explicit selection | For a named unresolved question, propose an alternative mechanism and the smallest test that could disprove it. |
+| frontier-proposer | AMAX: gpt-6.2-astra / max | research, planning | Propose a mechanism, its hardest assumption, and the cheapest decisive test. |
+| neon-counterhypothesis | GNX: gemini-4-neon / xhigh | research, planning; verified adapter | Develop an independent competing explanation and say what distinguishes it from alternatives. |
+| frontier-reviewer | FH: claude-fable-5-2 / high | qa, spec-review; independent review | Challenge the evidence and constraints. Use OX only on qualifying Fable usage exhaustion. |
+| hard | SX: gpt-6.2-sol / xhigh | implementation, integration, qa | Build or reproduce the smallest decisive probe with explicit write ownership and checks. |
+| neon-escalation | GNH: gemini-4-neon / high | research, planning, qa, spec-review; escalation; verified adapter | Resolve a named remaining question after the evidence or probe has narrowed it. |
 <!-- END GENERATED:pool:frontier-research -->
 
 ## Proposal and independent challenge
 
-Default to frontier-proposer/FH and frontier-reviewer/AMAX. Give both the same requirements, pinned inputs, and raw evidence, including measured failed probes and refuted hypotheses. Reopen refutations only with new data or changed assumptions. A short evidence ledger can help but is not required.
+Use AMAX for the opening mechanism, GNX for an independent competing explanation, and FH to challenge evidence and constraints. Give all three the same requirements, pinned inputs, and raw evidence, including failed probes and refuted hypotheses. Reopen refutations only with new data or changed assumptions.
 
-Use fresh isolated openings without preferred answers, peer opinions, or prior verdicts. Check auto-loaded context/memory and disclose contamination. Collect the reviewer's blind failure modes before revealing the proposal, even sequentially. Then share the actual proposal/evidence for decisive counterexamples. This informed critique may resume the exact reviewer session. Routine follow-ups need not repeat blind openings or the pair. Prefer an available authorized discriminating test before another opinion when useful.
+Use fresh isolated openings without preferred answers, peer opinions, or prior verdicts. Check auto-loaded context and disclose contamination. Collect both mechanisms and the reviewer's blind failure modes before sharing any answers. Then share proposed mechanisms and evidence for informed critique. This may resume the exact reviewer session. Routine follow-ups need not repeat blind openings.
 
-OX is an alternate reviewer, not an automatic extra pass. Use MFX for a materially different hypothesis on blocked or branching questions. Use OMAX only for a named unresolved question that another pass could resolve, not merely because it is eligible. SX builds or reproduces authorized bounded probes.
+Use OX for FH's challenge only on qualifying Fable usage exhaustion under the [cap fallback](../references/fable-prompting.md#automatic-usage-cap-fallback). It is not an extra pass. SX builds the smallest authorized discriminating probe. Use GNH for a named unresolved question that focused evidence or the probe could not settle.
 
 Keep author and acceptance reviewer distinct after rebinding or fallback. Disclose shared-model overlap and prefer cross-family challenge where useful, without requiring it universally. Critically review the evaluator or probe when overlap could hide shared errors. Two same-model runs do not establish model diversity.
 

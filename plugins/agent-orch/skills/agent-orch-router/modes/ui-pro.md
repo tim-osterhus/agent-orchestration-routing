@@ -8,21 +8,19 @@ Opt in for UI improvement through independent critique, focused implementation, 
 <!-- BEGIN GENERATED:pool:ui-pro -->
 | Slot | Exact profile | Eligibility | Task fit |
 | --- | --- | --- | --- |
-| browser | AL: gpt-6.2-astra / low | browser; specialist | Capture screenshots and run interaction, keyboard, and focus checks with verified browser/computer-control tools. Record build, route, viewport, theme, and state. |
-| visual-deep | AL: gpt-6.2-astra / low | research, planning, qa, spec-review | Diagnose concrete defects in baseline and intermediate screenshots. Return unresolved framing to the coordinator; this critique does not replace the final council. |
+| browser | AL: gpt-6.2-astra / low | browser; specialist | Capture screenshots and run interaction, keyboard, and focus checks with browser/computer-control tools. Record build, route, viewport, theme, and state for each capture. |
+| visual-deep | AL: gpt-6.2-astra / low | research, planning, qa, spec-review | Diagnose concrete defects in supplied screenshots during baseline and intermediate critique, escalating unresolved framing to the coordinator. This role does not replace the final council. |
 | standard | SM: gpt-6.2-sol / medium | implementation, frontend, integration | Own focused UI implementation in the project's existing design system and idioms. |
 | opus-medium | OM: claude-opus-5-5 / medium | implementation, frontend, integration | Own substantial scoped UI implementation or refactoring across related components. |
-| max-code | SMAX: gpt-6.2-sol / max | qa, spec-review; independent review | Review the final candidate independently against the requirements, rubric, and functional evidence. Fresh intermediate reviews are also eligible. |
-| opus-deep | OX: claude-opus-5-5 / xhigh | qa, spec-review; independent review | Critique visual design, interaction, and rendering code from a separate model's perspective. Fresh intermediate reviews are also eligible. |
-| investigate-deep | MFX: muse-wonder-full-1.0 / xhigh | qa, spec-review; independent review | Critique the candidate against existing components, tokens, and repository patterns. Fresh intermediate reviews are also eligible. |
-| neon-design-advisor | GNH: gemini-4-neon / high | research, planning; independent review; verified adapter; explicit selection | Flag where visual hierarchy, wording, or interaction flow obscures the user's task. Cite the screenshot and suggest the smallest fix. |
+| max-code | SX: gpt-6.2-sol / xhigh | qa, spec-review; independent review | Final council. Review the final candidate independently against the requirements, rubric, and evidence. |
+| opus-deep | OX: claude-opus-5-5 / xhigh | qa, spec-review; independent review | Final council. Critique visual design, interaction, and the rendering code from a separate provider's perspective. |
+| investigate-deep | MFX: muse-wonder-full-1.0 / xhigh | qa, spec-review; independent review; verified adapter | Default design seat. Critique the final build against its design system, hierarchy, wording, and interaction flow. |
+| neon-design-fallback | GNH: gemini-4-neon / high | qa, spec-review; independent review; verified adapter; final review; alternate for investigate-deep | Fill the same design seat on confirmed MFX or Muse-route unavailability, or on explicit request. Apply the same rubric and report a verdict on the final build. |
 <!-- END GENERATED:pool:ui-pro -->
 
 The browser binding defaults to AL. Verify actual browser/computer-control tools and session access, not merely shell access. If unavailable, report visual/interaction acceptance as blocked. Do not silently substitute another model or shell-only capture route. Explicit user choices and configured bindings override defaults.
 
-SM or OM implements. AL critiques in a fresh session, separate from capture. SMAX, OX, and MFX form the final council and may give fresh intermediate reviews. Reviewers do not edit unless reassigned. These jobs are workflow choices, not measured model specialties.
-
-On explicit request, give GNH the fresh packet below. If screenshots are inaccessible, skip and report. No browser control, edits, acceptance, or vote.
+SM or OM implements. AL critiques in a fresh session, separate from capture. SX, OX, and MFX form the final council and may give fresh intermediate reviews. Reviewers do not edit unless reassigned. These jobs are workflow choices, not measured model specialties.
 
 ## Independent review packets
 
@@ -53,17 +51,19 @@ Blockers prevent or mislead the intended task or fail an applicable accessibilit
 5. Capture fresh screenshots and functional evidence for the exact updated revision.
 6. Repeat while new actionable findings justify changes, then run the final council.
 
-Review an existing candidate when supplied. Do not reimplement it to create review work. Distinguish capture, viewport, build, and evaluator failures from UI defects before redesigning. Keep criteria stable unless requirements or evidence change. If product and evaluator changes obscure a failure, check the corrected evaluator against unchanged product behavior.
+Review the supplied candidate without reimplementing it. Separate capture, viewport, build, and evaluator failures from UI defects. Keep criteria stable unless requirements or evidence change. If product and evaluator changed together, rerun the corrected evaluator on unchanged behavior.
 
-Retain stable finding IDs, outcomes, and reasons in the coordinator's ledger. Reopen settled findings only for relevant changes or new material evidence. Keep prior verdicts out of fresh review packets. Intermediate rounds may use AL or any council profile in a fresh context. Staging does not remove the final council.
+Track finding IDs and outcomes. Reopen only for changed inputs or new evidence. AL or any default council profile may critique intermediate builds in fresh context. Intermediate checks do not replace final review.
 
-Compare the scoped diff after corrections. Keep necessary coverage, but reject unrelated features, abstractions, and redesigns. Keep the reviewed candidate stable while reviewers inspect that checkout.
+Check the scoped diff for unrelated churn without dropping coverage. Freeze it during review.
 
 ## Final council and acceptance
 
-Required default members are the max-code, opus-deep, and investigate-deep bindings: **SMAX, OX, MFX**. Each reviews the identical final revision/build independently in a fresh context. Record that identity in every packet and confirm each reply names it. Withhold council findings and verdicts until all assigned members return.
+Required default members are the max-code, opus-deep, and investigate-deep bindings: **SX, OX, MFX**. Each reviews the identical final revision/build independently in a fresh context. Record that identity in every packet and confirm each reply names it. Withhold council findings and verdicts until all assigned members return.
 
-Run sequentially when concurrency or external-session limits require it. If a required member/route is unavailable, report an incomplete council and request an explicit alternate. Do not substitute silently, count several sessions of one model as model diversity, or claim consensus from a partial council.
+Run sequentially when real limits require it. If MFX or its verified Muse route is unavailable, replace MFX with GNH. Explicit GNH selection also replaces MFX. Never seat both together or replace MFX because of its verdict. Verify screenshot access and give GNH the same final build, rubric, and review authority. GNH uses the [UI-Pro plan route](../references/antigravity.md) with `--mode plan --sandbox`; AL retains browser checks.
+
+If another required seat or the alternate is unavailable, report an incomplete council. Do not substitute another profile without authorization, count multiple sessions of one model as diversity, or claim consensus from a partial panel.
 
 Resolve disagreements through artifact inspection, interaction checks, and the user's requirements or taste. Majority vote alone is insufficient. Ask the user only when a material preference cannot be resolved from the requirements.
 
@@ -76,6 +76,4 @@ Acceptance also requires same-build evidence of:
 
 A screenshot alone does not prove usability or accessibility. Material design/behavior changes require fresh evidence and council review for affected surfaces. Unrelated text changes need updated-build verification, not an automatic full rerun. Report the reviewed build and verification of later changes.
 
-Stop when material findings are resolved and final evidence is accepted, at a user/project budget or deadline, or when rounds stop yielding useful improvements. Report remaining issues and missing evidence. UI-Pro imposes no new time, turn, or round cap and does not authorize publication, deployment, or merging.
-
-UI-Pro adds no capacity, accounts, global changes, or mandatory worktrees.
+Stop on verified acceptance, an applicable limit, or no useful next improvement. Report gaps. UI-Pro adds no caps, account or global changes, or publication authority.

@@ -33,7 +33,7 @@ class RoutingTests(unittest.TestCase):
                             if item["provider"] == "codex"))
         self.assertEqual(self.resolve()["routing_variant"], "codex-primary")
         self.assertEqual([entry["profile"] for entry in bundle.mode_pools(self.config)["balanced"]],
-                         ["SL", "TM", "TH", "SM", "SH", "SX", "SMAX", "OH"])
+                         "SM GNM OM OH FM GNH SH AH AL FH MFH".split())
 
     def test_designs_invert_native_and_external_routes(self):
         for design, codex, claude in [("codex-first", "native-codex", "external-claude"),
@@ -66,8 +66,8 @@ class RoutingTests(unittest.TestCase):
 
     def test_role_boundary_is_not_waived_by_model_code(self):
         with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-            self.resolve(mode="amusing", code="OX", role="implementation")
-        allowed = self.resolve(mode="amusing", code="OX", role="implementation", role_override=True)
+            self.resolve(mode="ui-pro", code="OX", role="implementation")
+        allowed = self.resolve(mode="ui-pro", code="OX", role="implementation", role_override=True)
         self.assertTrue(allowed["overrides"]["role_or_lifecycle"])
 
     def test_explicit_permission_role_is_independent_of_review_routing(self):
@@ -77,7 +77,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_one_off_restriction(self):
         with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-            self.resolve(code="HM", variant="claude-primary", assignment_kind="controller")
+            self.resolve(mode="performance", code="FH", assignment_kind="controller")
 
     def test_ongoing_thread_and_final_review_are_separate(self):
         self.config["modes"]["restricted-review"] = [{"profile": "OX", "roles": ["qa", "spec-review"],
@@ -89,25 +89,25 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(result["choices"][0]["claude_mode"], "consultation")
 
     def test_astra_has_general_eligibility_without_browser_preemption(self):
-        for variant, mode, code in (("codex-primary", "performance", "AX"),
-                                    ("claude-primary", "performance", "AMAX")):
-            pool = bundle.mode_pools(self.config, variant)[mode]
-            browser = self.resolve(mode=mode, variant=variant, role="browser")
-            self.assertEqual([c["code"] for c in browser["choices"]], [e["profile"] for e in pool])
-            for role in self.config["roles"]:
-                choice = self.resolve(mode=mode, variant=variant, code=code, role=role)["choices"][0]
-                self.assertEqual(choice["code"], code)
-                self.assertNotIn("specialist", choice)
-        astra = self.resolve(mode="codex-burn", code="AH", role="browser", burn_account="codex-work",
-                             burn_endpoint="next reset")["choices"][0]
+        browser = self.resolve(mode="performance", role="browser")
+        self.assertEqual([c["code"] for c in browser["choices"]], "OH SX OX AX FH".split())
+        for role in self.config["roles"]:
+            choice = self.resolve(mode="performance", code="AX", role=role)["choices"][0]
+            self.assertEqual(choice["code"], "AX")
+            self.assertNotIn("specialist", choice)
+        astra = self.resolve(mode="codex-burn", code="AH", role="browser",
+                             burn_account="codex-work", burn_endpoint="next reset")["choices"][0]
         self.assertNotIn("specialist", astra)
 
     def test_burn_modes_are_provider_exclusive_under_both_designs(self):
         for mode, provider, expected in [("codex-burn", "codex", ["SM", "SH", "SX", "AH", "AX", "AMAX"]),
-                                          ("claude-burn", "claude", ["HMAX", "SNH", "OM", "OH", "OX", "OMAX"])]:
+                                          ("claude-burn", "claude", ["HMAX", "CNH", "OM", "OH", "OX", "OMAX"]),
+                                          ("gemini-burn", "gemini", ["GHM", "GNM", "GNH", "GNX"])]:
             self.assertEqual([entry["profile"] for entry in bundle.mode_pools(self.config)[mode]], expected)
             for design in ("codex-first", "claude-first"):
                 for role in self.config["roles"]:
+                    if mode == "gemini-burn" and role in {"frontend", "integration", "browser"}:
+                        continue
                     result = self.resolve(mode=mode, design=design, role=role, burn_account="work-account", burn_endpoint="reset")
                     self.assertTrue(all(choice["provider"] == provider for choice in result["choices"]))
                     dispatch = ("native-" if design == provider + "-first" else "external-") + provider
@@ -147,12 +147,12 @@ class RoutingTests(unittest.TestCase):
                 self.resolve(code=code, **kwargs, **extra)
         for code in ("OM", "OH", "OX", "OMAX"):
             self.assertEqual(self.resolve(code=code, **kwargs)["choices"][0]["claude_mode"], "implementation")
-        result = self.resolve(code="SNH", role="qa", claude_mode="implementation", **kwargs)
+        result = self.resolve(code="CNH", role="qa", claude_mode="implementation", **kwargs)
         self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
         self.assertEqual(result["role"], "qa")
 
     def test_retired_modes_and_codes_fail_without_fallback(self):
-        for mode in ("fast", "tokenburn"):
+        for mode in ("fast", "tokenburn", "amusing", "hiq", "balanced-split"):
             with self.assertRaisesRegex(ValueError, "retired.*explicitly"):
                 self.resolve(mode=mode)
             with self.assertRaisesRegex(ValueError, "retired"):
@@ -185,8 +185,8 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(result["overrides"], {"out_of_pool": True, "role_or_lifecycle": True})
 
     def test_pool_override_does_not_waive_in_pool_role_or_lifecycle_fences(self):
-        for kwargs in ({"code": "OX", "mode": "amusing", "role": "implementation"},
-                       {"code": "HM", "variant": "claude-primary", "assignment_kind": "controller"},
+        for kwargs in ({"code": "OX", "mode": "ui-pro", "role": "implementation"},
+                       {"code": "FH", "mode": "performance", "assignment_kind": "controller"},
                        {"code": "OH", "mode": "bulk", "role": "implementation"}):
             with self.subTest(**kwargs):
                 with self.assertRaisesRegex(ValueError, "role/lifecycle restrictions"):
@@ -240,7 +240,7 @@ class RoutingTests(unittest.TestCase):
     def test_no_silent_orchestration_or_model_substitution(self):
         with self.assertRaisesRegex(ValueError, "disabled"):
             self.resolve(code="OH", role_override=True, claude_mode="orchestration")
-        result = self.resolve(code="OH", role="frontend", variant="claude-primary")
+        result = self.resolve(code="OH", role="frontend")
         self.assertEqual(result["choices"][0]["model"], "claude-opus-5-5")
         self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
 
@@ -251,25 +251,24 @@ class VariantTests(unittest.TestCase):
 
     def test_exact_bundled_pools_and_counts(self):
         expected = {
-            "codex-primary": {
-                "efficient": ["LM", "TL", "EX", "TM", "TH", "SM"],
-                "balanced": ["SL", "TM", "TH", "SM", "SH", "SX", "SMAX", "OH"],
-                "performance": ["SH", "SX", "SMAX", "AX", "AMAX", "OX", "OMAX", "FH"],
-                "bulk": ["SL", "TM", "TH", "SM", "SH", "SX", "SMAX", "OX", "OH", "FH"]},
-            "claude-primary": {
-                "efficient": ["HL", "TL", "HM", "TM", "SNH", "SM"],
-                "balanced": ["HH", "HM", "HMAX", "SNH", "OM", "OH", "OX", "SM", "SMAX"],
-                "performance": ["OM", "OH", "OX", "OMAX", "SMAX", "AMAX", "FH"]}}
-        for variant, modes in expected.items():
-            actual = bundle.mode_pools(self.config, variant)
-            self.assertEqual(set(actual) - set(modes), {"balanced-split", "amusing", "ui-pro", "council", "council-max", "frontier-research", "browser-3d", "codex-burn", "claude-burn"})
-            self.assertEqual(set(modes) - set(actual), set())
-            for mode, codes in modes.items():
-                self.assertEqual([entry["profile"] for entry in actual[mode]], codes)
-        for mode in bundle.BURN_PROVIDERS:
-            self.assertEqual(bundle.mode_pools(self.config, "codex-primary")[mode],
-                             bundle.mode_pools(self.config, "claude-primary")[mode])
-            self.assertTrue(all(mode not in variant["modes"] for variant in self.config["variants"].values()))
+            "efficient": "HL GHM GNM CNH SM AL",
+            "balanced": "SM GNM OM OH FM GNH SH AH AL FH MFH",
+            "performance": "GNH GNX OH SX OX AX FH",
+            "bulk": "SL TM TH SM SH SX SMAX OX OH FH",
+            "browser-3d": "SM SH SX SMAX AMAX",
+            "ui-pro": "AL AL SM OM SX OX MFX GNH",
+            "council": "SMAX OX GNX",
+            "council-max": "SMAX OX GNX FH AX MFX",
+            "frontier-research": "AMAX GNX FH SX GNH",
+            "codex-burn": "SM SH SX AH AX AMAX",
+            "claude-burn": "HMAX CNH OM OH OX OMAX",
+            "gemini-burn": "GHM GNM GNH GNX",
+        }
+        pools = bundle.mode_pools(self.config)
+        self.assertEqual({mode: [e["profile"] for e in pool] for mode, pool in pools.items()},
+                         {mode: codes.split() for mode, codes in expected.items()})
+        self.assertEqual(list(self.config["variants"]), ["codex-primary"])
+        self.assertEqual(set(self.config["variants"]["codex-primary"]["modes"]), {"bulk"})
 
     def test_exact_catalog_ids_efforts_and_retained_meanings(self):
         families = {
@@ -278,7 +277,7 @@ class VariantTests(unittest.TestCase):
             "gpt-6.2-sol": {"SL": "low", "SM": "medium", "SH": "high", "SX": "xhigh", "SMAX": "max"},
             "gpt-6.2-astra": {"AL": "low", "AM": "medium", "AH": "high", "AX": "xhigh", "AMAX": "max"},
             "claude-haiku-5-5": {"HMED": "medium", "HH": "high", "HM": "xhigh", "HK": "xhigh", "HMAX": "max"},
-            "claude-sonnet-5-5": {"SNH": "high", "SNX": "xhigh"},
+            "claude-sonnet-5-5": {"CNH": "high", "SNX": "xhigh"},
             "claude-opus-5-5": {"OM": "medium", "OH": "high", "OX": "xhigh", "OMAX": "max"},
             "claude-fable-5-2": {"FM": "medium", "FH": "high", "FX": "xhigh", "FMAX": "max"},
             "muse-wonder-full-1.0": {"MFH": "high", "MFX": "xhigh"}}
@@ -301,10 +300,10 @@ class VariantTests(unittest.TestCase):
                         kwargs = {"burn_account": "work", "burn_endpoint": "queue end"} if mode in bundle.BURN_PROVIDERS else {}
                         excluded_roles = {"council": {"implementation", "frontend", "integration", "browser"},
                                           "council-max": {"implementation", "frontend", "integration", "browser"},
-                                          "frontier-research": {"frontend", "browser"}}
+                                          "frontier-research": {"frontend", "browser"}, "gemini-burn": {"frontend", "integration", "browser"}}
                         if role in excluded_roles.get(mode, set()):
                             with self.assertRaisesRegex(ValueError, "No eligible profile"):
-                                bundle.resolve(self.config, variant=variant, mode=mode, role=role, design=design)
+                                bundle.resolve(self.config, variant=variant, mode=mode, role=role, design=design, **kwargs)
                             continue
                         result = bundle.resolve(self.config, variant=variant, mode=mode, role=role, design=design, **kwargs)
                         self.assertTrue(result["choices"])
@@ -329,30 +328,23 @@ class VariantTests(unittest.TestCase):
                 if bias == "low":
                     baseline = [(item["code"], item["effort"]) for item in result["choices"]]
                 self.assertEqual([(item["code"], item["effort"]) for item in result["choices"]], baseline)
-        native = bundle.resolve(self.config, variant="claude-primary", design="claude-first", code="OH")
+        native = bundle.resolve(self.config, design="claude-first", code="OH")
         self.assertEqual(native["choices"][0]["dispatch"], "native-claude")
         self.assertEqual(native["choices"][0]["execution"], self.config["claude"]["modes"]["implementation"])
 
     def test_general_opus_implementation_and_optional_review(self):
-        for mode, codes in [("balanced", ["OM", "OH", "OX"]),
-                            ("performance", ["OM", "OH", "OX", "OMAX"])]:
+        for mode, codes in [("balanced", ["OM", "OH"]), ("performance", ["OH", "OX"])]:
             for code in codes:
-                result = bundle.resolve(self.config, variant="claude-primary", mode=mode, code=code)
+                result = bundle.resolve(self.config, mode=mode, code=code)
                 self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
                 self.assertFalse(result["overrides"]["role_or_lifecycle"])
-        review = bundle.resolve(self.config, variant="claude-primary", code="SM", role="qa")
-        self.assertNotIn("independent_review", review["choices"][0])
-        implementation = bundle.resolve(self.config, variant="claude-primary", code="SM", role="implementation")
-        self.assertEqual(implementation["choices"][0]["code"], "SM")
-        authored = bundle.resolve(self.config, variant="claude-primary", code="OH")
-        self.assertNotIn("independent_review", authored["choices"][0])
-        escalation = bundle.resolve(self.config, mode="performance", code="OMAX")
-        self.assertTrue(escalation["choices"][0]["escalation"])
+        self.assertNotIn("independent_review", bundle.resolve(self.config, code="SM", role="qa")["choices"][0])
+        self.assertTrue(bundle.resolve(self.config, mode="balanced", code="FM")["choices"][0]["escalation"])
 
     def test_custom_variant_overlays_legacy_modes_and_presets(self):
-        config = bundle.merge(self.config, {"variants": {"claude-primary": {"modes": {"balanced": [{"profile": "OM"}]}}}})
+        config = bundle.merge(self.config, {"variants": {"custom": {"modes": {"local-work": [{"profile": "OM"}]}}}})
         bundle.validate(config)
-        self.assertEqual([item["code"] for item in bundle.resolve(config, variant="claude-primary")["choices"]], ["OM"])
+        self.assertEqual([item["code"] for item in bundle.resolve(config, variant="custom", mode="local-work")["choices"]], ["OM"])
         config = bundle.merge(config, {"modes": {"balanced": [{"profile": "SH"}]}})
         bundle.validate(config)
         for variant in config["variants"]:
@@ -376,7 +368,7 @@ class VariantTests(unittest.TestCase):
             entry = next(e for e in bundle.mode_pools(self.config, variant)["performance"]
                          if e["profile"] == "FH")
             self.assertEqual({k: v for k, v in entry.items() if k not in {"slot", "fit"}},
-                             {"profile": "FH", "escalation": True, "one_off_only": True})
+                             {"profile": "FH", "one_off_only": True})
             for design, dispatch in (("codex-first", "external-claude"),
                                      ("claude-first", "native-claude")):
                 for role in self.config["roles"]:
@@ -407,43 +399,23 @@ class VariantTests(unittest.TestCase):
         for variant in config["variants"]:
             for mode, pool in bundle.mode_pools(config, variant).items():
                 self.assertEqual({"FM", "FH", "FX", "FMAX"} & {entry["profile"] for entry in pool},
-                                 {"FH"} if mode in {"balanced-split", "amusing", "council", "council-max", "frontier-research", "performance", "bulk"} else set())
+                                 {"FM", "FH"} if mode == "balanced" else
+                                 {"FH"} if mode in {"council-max", "frontier-research", "performance", "bulk"} else set())
             for code in ("FM", "FH", "FX", "FMAX"):
                 with self.assertRaisesRegex(ValueError, "outside"):
-                    bundle.resolve(config, variant=variant, code=code)
+                    bundle.resolve(config, variant=variant, mode="efficient", code=code)
                 with self.assertRaisesRegex(ValueError, "--role-override"):
-                    bundle.resolve(config, variant=variant, code=code, allow_out_of_pool=True)
-                result = bundle.resolve(config, variant=variant, code=code, allow_out_of_pool=True, role_override=True)
+                    bundle.resolve(config, variant=variant, mode="efficient", code=code, allow_out_of_pool=True)
+                result = bundle.resolve(config, variant=variant, mode="efficient", code=code, allow_out_of_pool=True, role_override=True)
                 self.assertEqual(result["choices"][0]["model"], "claude-fable-5-2")
 
-    def test_amusing_is_shared_non_burn_with_nonpreemptive_role_fences(self):
-        expected = ["SM", "SX", "OM", "OX", "AMAX", "FH", "MFH", "MFX"]
-        for variant in self.config["variants"]:
-            pool = bundle.mode_pools(self.config, variant)["amusing"]
-            self.assertEqual([entry["profile"] for entry in pool], expected)
-            self.assertNotIn("amusing", self.config["variants"][variant]["modes"])
-            self.assertFalse(any(entry.get("specialist") for entry in pool))
-            for role, codes in {
-                "implementation": ["SM", "SX", "OM", "FH", "MFH", "MFX"],
-                "research": ["SM", "SX", "OM", "FH", "MFH", "MFX"],
-                "planning": ["SM", "SX", "OM", "OX", "FH", "MFH", "MFX"],
-                "qa": ["SM", "SX", "OM", "OX", "AMAX", "FH", "MFH", "MFX"],
-                "spec-review": ["SM", "SX", "OM", "OX", "FH", "MFH", "MFX"],
-                "browser": ["SM", "SX", "OM", "AMAX", "FH", "MFH", "MFX"]}.items():
-                result = bundle.resolve(self.config, mode="amusing", variant=variant, role=role)
-                self.assertEqual([choice["code"] for choice in result["choices"]], codes)
-                self.assertNotIn("burn", result)
-            for role in ("qa", "browser"):
-                choice = bundle.resolve(self.config, mode="amusing", variant=variant, code="AMAX", role=role)["choices"][0]
-                self.assertEqual((choice["model"], choice["effort"]), ("gpt-6.2-astra", "max"))
-                self.assertTrue(choice["independent_review"])
-                with self.assertRaisesRegex(ValueError, "outside"):
-                    bundle.resolve(self.config, mode="amusing", variant=variant, code="AX", role=role)
-        for code in ("OX", "AMAX"):
-            with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                bundle.resolve(self.config, mode="amusing", code=code, role="implementation")
-        with self.assertRaisesRegex(ValueError, "only to burn"):
-            bundle.resolve(self.config, mode="amusing", burn_account="work", burn_endpoint="reset")
+    def test_retired_quality_mode_and_sonnet_alias_are_not_selectable(self):
+        with self.assertRaisesRegex(ValueError, "retired"):
+            bundle.resolve(self.config, mode="amusing")
+        with self.assertRaisesRegex(ValueError, "SNH is retired.*CNH"):
+            bundle.profile(self.config, "SNH")
+        self.assertEqual(bundle.profile(self.config, "CNH")["effort"], "high")
+        self.assertNotIn("burn", bundle.resolve(self.config, mode="performance"))
 
     def test_canonical_mode_names_reject_prior_selectors(self):
         for variant in self.config["variants"]:
@@ -452,14 +424,14 @@ class VariantTests(unittest.TestCase):
                     bundle.resolve(self.config, variant=variant, mode=mode, role="planning")
 
     def test_council_eligibility_order_exact_routes_and_authority(self):
-        expected = ["SMAX", "OX", "GNH", "AMAX", "FH"]
+        expected = ["SMAX", "OX", "GNX"]
         baseline = deepcopy(self.config)
         for variant in self.config["variants"]:
             self.assertNotIn("council", self.config["variants"][variant]["modes"])
             for design in self.config["designs"]:
                 for role in ("research", "planning", "qa", "spec-review"):
                     result = bundle.resolve(self.config, mode="council", role=role, variant=variant, design=design)
-                    codes = expected[:-1] if role == "qa" else expected
+                    codes = expected
                     self.assertEqual([c["code"] for c in result["choices"]], codes)
                     self.assertEqual(result["limits"], {"max_parallel_workers": None, "max_external_sessions_per_assignment": None})
                     self.assertNotIn("burn", result)
@@ -490,8 +462,9 @@ class VariantTests(unittest.TestCase):
     def test_muse_is_external_without_codex_or_claude_execution_settings(self):
         for code, effort in (("MFH", "high"), ("MFX", "xhigh")):
             for design in self.config["designs"]:
-                for role in ("research", "implementation"):
-                    result = bundle.resolve(self.config, mode="amusing", code=code, role=role, design=design)
+                for role in ("qa",):
+                    mode = "balanced" if code == "MFH" else "ui-pro"
+                    result = bundle.resolve(self.config, mode=mode, code=code, role=role, final=True, design=design)
                     choice = result["choices"][0]
                     self.assertEqual((choice["provider"], choice["model"], choice["effort"], choice["dispatch"]),
                                      ("muse", "muse-wonder-full-1.0", effort, "external-muse"))
@@ -512,8 +485,9 @@ class VariantTests(unittest.TestCase):
             before = deepcopy(config)
             for code in ("MFH", "MFX"):
                 for variant in config["variants"]:
-                    result = bundle.resolve(config, mode="amusing", code=code, role="implementation", variant=variant)
-                    expected = bundle.resolve(self.config, mode="amusing", code=code, role="implementation", variant=variant)
+                    mode = "balanced" if code == "MFH" else "ui-pro"
+                    result = bundle.resolve(config, mode=mode, code=code, role="qa", final=True, variant=variant)
+                    expected = bundle.resolve(self.config, mode=mode, code=code, role="qa", final=True, variant=variant)
                     self.assertEqual(result, expected)
             self.assertEqual(config, before)
 
@@ -560,53 +534,27 @@ class PlanTests(unittest.TestCase):
                 self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
         self.assertEqual(self.config, before)
 
-    def test_amusing_fh_usage_fallback_preserves_original_role_and_permissions(self):
-        before = deepcopy(self.config)
-        blocked_roles = {"implementation", "frontend", "integration", "browser", "research"}
-        for role in self.config["roles"]:
-            # Also exercise an explicitly selected workflow independently of task role.
-            for workflow in (None, "implementation"):
-                original = bundle.resolve(self.config, mode="amusing", code="FH", role=role,
-                                          claude_mode=workflow)
-                if role in blocked_roles:
-                    with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                        bundle.resolve(self.config, mode="amusing", code="OX", role=role,
-                                       claude_mode=workflow)
-                mapped = bundle.resolve(self.config, mode="amusing", code="OX", role=role,
-                                        claude_mode=workflow, role_override=True)
-                self.assertEqual(mapped["role"], original["role"])
-                self.assertEqual(mapped["limits"], original["limits"])
-                self.assertEqual(mapped["overrides"], {"out_of_pool": False, "role_or_lifecycle": True})
-                source, target = original["choices"][0], mapped["choices"][0]
-                self.assertEqual(target["execution"], source["execution"])
-                self.assertEqual(target["claude_mode"], source["claude_mode"])
-                plan = bundle.launch_plan(mapped, self.cwd, self.prompt, self.artifacts)
-                self.assertFalse(plan["executes"])
-                self.assertEqual(self.value(plan["argv"], "--model"), "claude-opus-5-5")
-                self.assertEqual(self.value(plan["argv"], "--effort"), "xhigh")
-                self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
-        self.assertEqual(self.config, before)
+    def test_balanced_fm_usage_fallback_preserves_authority_and_permissions(self):
+        for role in ("implementation", "qa"):
+            source = bundle.resolve(self.config, mode="balanced", code="FM", role=role)
+            target = bundle.resolve(self.config, mode="balanced", code="OH", role=role, role_override=True)
+            self.assertEqual(target["role"], source["role"])
+            self.assertEqual(target["choices"][0]["execution"], source["choices"][0]["execution"])
+            self.assertEqual(target["limits"], source["limits"])
 
-    def test_frontier_fh_fallback_preserves_proposal_role_without_changing_reviewer(self):
-        before = deepcopy(self.config)
-        for role in ("research", "planning"):
+    def test_frontier_fh_fallback_preserves_independent_challenge(self):
+        for role in ("qa", "spec-review"):
             source = bundle.resolve(self.config, mode="frontier-research", code="FH", role=role)
-            with self.assertRaisesRegex(ValueError, "role/lifecycle"):
+            self.assertTrue(source["choices"][0]["independent_review"])
+            with self.assertRaisesRegex(ValueError, "outside"):
                 bundle.resolve(self.config, mode="frontier-research", code="OX", role=role)
             mapped = bundle.resolve(self.config, mode="frontier-research", code="OX", role=role,
-                                    role_override=True)
+                                    allow_out_of_pool=True, role_override=True)
             self.assertEqual(mapped["role"], source["role"])
-            self.assertEqual(mapped["limits"], source["limits"])
             self.assertEqual(mapped["choices"][0]["execution"], source["choices"][0]["execution"])
             plan = bundle.launch_plan(mapped, self.cwd, self.prompt, self.artifacts)
-            self.assertFalse(plan["executes"])
             self.assertEqual(self.value(plan["argv"], "--model"), "claude-opus-5-5")
             self.assertEqual(self.value(plan["argv"], "--effort"), "xhigh")
-            reviewer = bundle.resolve(self.config, mode="frontier-research", slot="frontier-reviewer",
-                                      role="qa")["choices"][0]
-            self.assertEqual(reviewer["code"], "AMAX")
-            self.assertTrue(reviewer["independent_review"])
-        self.assertEqual(self.config, before)
 
     def test_orchestration_plan_requires_assignment_wide_capacity_handoff(self):
         base = bundle.load_config(presets=["opus-haiku"])
@@ -645,19 +593,20 @@ class PlanTests(unittest.TestCase):
         }}}})
         bundle.validate(config)
         for code in ("OX", "FH"):
+            active = "council-max" if code == "FH" else "council"
             for selected in (self.config, config):
-                plan = self.plan(config=selected, mode="council", code=code, role="planning")
+                plan = self.plan(config=selected, mode=active, code=code, role="planning")
                 settings = selected["claude"]["modes"]["consultation"]
                 self.assertEqual(self.value(plan["argv"], "--permission-mode"), settings["permission_mode"])
                 self.assertEqual(plan["timeout_seconds"], settings["timeout_seconds"])
                 self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
                 self.assertNotIn("--max-turns", plan["argv"])
-                resumed = self.plan(config=selected, mode="council", code=code, role="planning",
+                resumed = self.plan(config=selected, mode=active, code=code, role="planning",
                                     resume="12345678-1234-4234-8234-123456789abc")
                 self.assertEqual(resumed["profile"]["execution"], settings)
                 self.assertNotIn("--continue", resumed["argv"])
         with self.assertRaisesRegex(ValueError, "No bundled launch adapter for provider muse"):
-            self.plan(mode="council", code="MFX", role="planning")
+            self.plan(mode="council-max", code="MFX", role="planning")
 
     def test_consultation_can_disable_reviewers(self):
         config = bundle.merge(self.config, {"claude": {"modes": {"consultation": {"reviewer": {"enabled": False}}}}})
@@ -666,7 +615,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(self.value(plan["argv"], "--tools"), "Read,Glob,Grep")
 
     def test_implementation_is_full_tool_auto_without_bypass(self):
-        plan = self.plan(code="HM", variant="claude-primary")
+        plan = self.plan(mode="efficient", code="CNH")
         self.assertEqual(self.value(plan["argv"], "--permission-mode"), "auto")
         self.assertEqual(self.value(plan["argv"], "--tools"), "default")
         self.assertNotIn("--restricted", plan["argv"])
@@ -695,7 +644,7 @@ class PlanTests(unittest.TestCase):
 
     def test_configured_implementation_bypass_needs_explicit_authorization(self):
         config = bundle.merge(self.config, {"claude": {"modes": {"implementation": {"permission_mode": "bypassPermissions"}}}})
-        plan = self.plan(config=config, code="HM", variant="claude-primary")
+        plan = self.plan(config=config, mode="efficient", code="CNH")
         self.assertIn("--dangerously-skip-permissions", plan["argv"])
         self.assertIn("explicit assignment-level permission-bypass authorization", plan["required_checks"])
 
@@ -771,7 +720,7 @@ class PlanTests(unittest.TestCase):
             self.assertNotIn("--fast", plan["argv"])
 
     def test_burn_plan_retains_scope_and_preset_compatibility(self):
-        for mode, code, design in [("codex-burn", "SH", "claude-first"), ("claude-burn", "SNH", "codex-first")]:
+        for mode, code, design in [("codex-burn", "SH", "claude-first"), ("claude-burn", "CNH", "codex-first")]:
             plan = self.plan(mode=mode, code=code, design=design, burn_account="work-account", burn_endpoint="reset")
             self.assertEqual(plan["burn"]["provider"], "codex" if code == "SH" else "claude")
             self.assertEqual(plan["burn"]["endpoint"], "reset")
@@ -786,7 +735,7 @@ class PlanTests(unittest.TestCase):
         self.assertIsNone(plan["timeout_seconds"])
         self.assertEqual(json.loads(self.value(plan["argv"], "--agents"))["haiku-worker"]["effort"], "xhigh")
         with self.assertRaisesRegex(ValueError, "cannot control"):
-            self.plan(config=config, mode="claude-burn", code="SNH", claude_mode="orchestration",
+            self.plan(config=config, mode="claude-burn", code="CNH", claude_mode="orchestration",
                       burn_account="claude-work", burn_endpoint="queue end")
 
     def test_cli_burn_requirements_and_migration_errors(self):
@@ -796,7 +745,7 @@ class PlanTests(unittest.TestCase):
             result = subprocess.run(command + extra, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(message, result.stderr)
-        for mode in ("codex-burn", "claude-burn"):
+        for mode in ("codex-burn", "claude-burn", "gemini-burn"):
             result = subprocess.run(command + ["--mode", mode, "--burn-account", "work", "--burn-endpoint", "queue end"],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -837,7 +786,7 @@ class PlanTests(unittest.TestCase):
 
     def test_native_routes_never_generate_external_cli_plans(self):
         for variant, design, code in [("codex-primary", "codex-first", "SM"),
-                                       ("claude-primary", "claude-first", "OH")]:
+                                       ("codex-primary", "claude-first", "OH")]:
             with self.assertRaisesRegex(ValueError, "Native routes require"):
                 self.plan(variant=variant, design=design, code=code)
 
@@ -845,10 +794,11 @@ class PlanTests(unittest.TestCase):
         for code in ("MFH", "MFX"):
             for design in self.config["designs"]:
                 with self.assertRaisesRegex(ValueError, "No bundled launch adapter for provider muse"):
-                    self.plan(mode="amusing", code=code, role="research", design=design)
+                    self.plan(mode="balanced" if code == "MFH" else "ui-pro", code=code,
+                              role="qa", final=True, design=design)
         for action in ("codex-plan", "claude-plan"):
             result = subprocess.run([sys.executable, str(ROOT / "scripts/bundle.py"), action,
-                                     "--mode", "amusing", "--profile", "MFH", "--role", "research",
+                                     "--mode", "balanced", "--profile", "MFH", "--role", "qa", "--final-review",
                                      "--cwd", self.cwd, "--prompt-file", self.prompt, "--artifacts", self.artifacts],
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
@@ -872,7 +822,7 @@ class PlanTests(unittest.TestCase):
                 result = subprocess.run(command + ["validate", "--variant", variant, *preset], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout)["variant"], variant)
-        result = subprocess.run(command + ["resolve", "--variant", "claude-primary", "--design", "claude-first",
+        result = subprocess.run(command + ["resolve", "--variant", "codex-primary", "--design", "claude-first",
                                            "--profile", "OH", "--bias", "high"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         resolved = json.loads(result.stdout)

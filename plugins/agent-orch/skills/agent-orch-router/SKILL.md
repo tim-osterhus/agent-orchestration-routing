@@ -6,44 +6,31 @@ disable-model-invocation: true
 
 # Agent Orchestration Router
 
-Activate only by explicit invocation. Default: **codex-primary / balanced / default bias, pure orchestration**. Read [shared dispatch](references/dispatch.md) once and **only the selected mode**:
+Activate only by explicit invocation. Default: **Balanced Default, pure orchestration**. Read [shared dispatch](references/dispatch.md) and one mode: [Efficient](modes/efficient.md), [Balanced Low/Default/High](modes/balanced.md), or [Performance](modes/performance.md). The mode does not change the controller.
 
-| Variant | Efficient | Balanced | Performance |
-| --- | --- | --- | --- |
-| codex-primary | [Efficient](modes/codex-primary-efficient.md) | [Balanced](modes/codex-primary-balanced.md) | [Performance](modes/codex-primary-performance.md) · [Bulk](modes/codex-primary-bulk.md) |
-| claude-primary | [Efficient](modes/claude-primary-efficient.md) | [Balanced](modes/claude-primary-balanced.md) | [Performance](modes/claude-primary-performance.md) |
+Load [Thorough](references/thorough.md) only for explicit `Balanced + Thorough` or `Performance + Thorough` artifact review.
 
-Both variants: [Balanced Split](modes/balanced-split.md) · [Amusing](modes/amusing.md) · [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [Browser-3D](modes/browser-3d.md) · [Codex-burn](modes/codex-burn.md) · [Claude-burn](modes/claude-burn.md).
+Other modes: [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [Browser-3D](modes/browser-3d.md) · [Bulk](modes/codex-primary-bulk.md) · [Codex Burn](modes/codex-burn.md) · [Claude Burn](modes/claude-burn.md) · [Gemini Burn](modes/gemini-burn.md).
 
 ## Exact profile index
 
-Efforts: l=low, m=medium, h=high, x=xhigh, max=max. Catalog entries do not grant mode eligibility.
+Bundled pool profiles. Efforts: l=low, m=medium, h=high, x=xhigh, max=max. The selected mode controls eligibility.
 
-| Exact model | Frontier aliases → efforts |
+| Exact model | Aliases → efforts |
 | --- | --- |
-| gpt-6-luna | LL/LM → l/m |
-| claude-haiku-5-5 | HL → l |
-| gpt-6.1-terra | TL/TM/TH/TX → l/m/h/x |
-| muse-ember-1.0 | EX/EMAX → x/max |
 | gpt-6.2-sol | SL/SM/SH/SX/SMAX → l/m/h/x/max |
-| gpt-6.2-astra | AH/AX/AMAX → h/x/max |
-| claude-fable-5-2 | FX/FMAX → x/max |
-
-| Exact model | Specialist alias → effort |
-| --- | --- |
-| claude-opus-5-5 | OH → h |
-| muse-wonder-1.0 | MWM → max |
-| muse-spark-1.3 | MSX → x |
-| claude-sonnet-5-5 | SNMAX → max |
-| muse-wonder-full-1.0 | MFMAX → max |
-| kimi-k3.1-pro | KK31 → unspecified |
-| gemini-4-argon | GA4H → h |
-| gemini-4-neon | GNH/GNX → h/x |
-| deepseek-flash | DSFH → h |
-| gemini-3.8-flash | G38FH → h |
+| gpt-6.2-astra | AL/AH/AX/AMAX → l/h/x/max |
+| gpt-6.1-terra | TM/TH → m/h |
+| claude-haiku-5-5 | HL/HMAX → l/max |
+| claude-sonnet-5-5 | CNH → h |
+| claude-opus-5-5 | OM/OH/OX/OMAX → m/h/x/max |
+| claude-fable-5-2 | FM/FH → m/h |
+| gemini-4-hydrogen | GHM → m |
+| gemini-4-neon | GNM/GNH/GNX → m/h/x |
+| muse-wonder-full-1.0 | MFH/MFX → h/x |
 
 For specialty/access gates, compatibility profiles, or retired aliases, read [full catalog](references/catalog.md). For selection rationale read [model fit](references/model-fit.md).
 
 In Claude Code with the agent-orch plugin, use design `claude-plugin` and read [Claude plugin dispatch](references/claude-plugin.md) before the first dispatch.
 
-Optional: [configuration/generation](../../docs/configuration.md), [selection evidence](references/evidence.md). Generate tables from `config/routing.json` plus presets/overlays. Native instructions must match bindings.
+Optional: [configuration/generation](../../docs/configuration.md), [selection evidence](references/evidence.md). Regenerate tables after changing bindings.

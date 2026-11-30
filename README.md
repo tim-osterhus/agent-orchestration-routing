@@ -8,7 +8,7 @@ Start with [Agent Orchestration Router](skills/agent-orch-router/SKILL.md), its 
 
 In Claude Code, the [agent-orch plugin](docs/configuration.md#claude-code-plugin) runs the router with pinned Codex app-server and Claude profile agents: `/plugin install agent-orch --marketplace tim-osterhus/agent-orchestration-routing`.
 
-Opt-in [Amusing](skills/agent-orch-router/modes/amusing.md) adds maintainability review and selective Muse investigation through a separately verified provider adapter.
+Opt-in [Thorough](skills/agent-orch-router/references/thorough.md) adds independent Codex, Claude, and Gemini coverage to Balanced or Performance artifact review.
 
 Opt-in [Frontier Research](skills/agent-orch-router/modes/frontier-research.md) pairs competing technical mechanisms with independent challenge and decisive experiments. It retains the current controller and resolves disagreements through evidence, not model votes.
 

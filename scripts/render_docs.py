@@ -48,6 +48,8 @@ def eligibility(entry):
                         ("explicit_only", "explicit selection")):
         if entry.get(flag):
             parts.append(label)
+    if "fallback_for" in entry:
+        parts.append("alternate for " + entry["fallback_for"])
     return "; ".join(parts) or "general"
 
 

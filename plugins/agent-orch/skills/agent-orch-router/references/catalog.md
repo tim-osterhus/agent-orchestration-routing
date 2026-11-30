@@ -42,15 +42,26 @@ These disjoint exceptions neither expand pools nor authorize spending. See [mode
 | MFMAX | muse-wonder-full-1.0 | max | Orchestration and steerable prose trials | muse_code_subscription |
 | KK31 | kimi-k3.1-pro | unspecified | Terminal-intensive engineering | public_api_or_self_hosted_weights |
 | GA4H | gemini-4-argon | high | Visual reasoning and MCP tool use | public_api |
-| GNH | gemini-4-neon | high | Repository diagnosis and architectural critique | antigravity_subscription |
+| MFH | muse-wonder-full-1.0 | high | Independent final QA for copywriting, documentation, and UI design | muse_code_subscription |
 | GNX | gemini-4-neon | xhigh | Counterhypotheses for unresolved technical questions | antigravity_subscription |
 | DSFH | deepseek-flash | high | Budget workflow automation experiments | public_api_rolling_alias_or_self_hosted_weights |
 | G38FH | gemini-3.8-flash | high | Audio understanding with text output | public_api |
 <!-- END GENERATED:catalog-specialists -->
 
-Kimi needs a supported runtime effort. Wonder Full uses Muse Code subscription, not Wonder's API. Verify adapter, account, tools, effort, and data handling. Unavailable routes fail without substitution except the Fable usage-cap fallback. Permissions remain independently configurable.
+Kimi needs a supported runtime effort. Wonder Full uses Muse Code subscription, not Wonder's API. Verify adapter, account, tools, effort, and data handling. Unavailable routes fail without substitution except the Fable usage-cap fallback and UI-Pro's alternate design seat. Permissions remain independently configurable.
 
-See [other exact profiles](compatibility.md) for models that modes and custom pools can use outside the benchmark frontier. Outside-pool selections require an explicit request. Retired Fast codes, `fast`, `tokenburn`, and `CMAX` fail with migration guidance. Retired `hiq` requires explicit `amusing` reselection.
+## General profiles
+
+<!-- BEGIN GENERATED:catalog-general -->
+| Code | Exact model | Effort |
+| --- | --- | --- |
+| GHM | gemini-4-hydrogen | medium |
+| GNM | gemini-4-neon | medium |
+| GNH | gemini-4-neon | high |
+| CNH | claude-sonnet-5-5 | high |
+<!-- END GENERATED:catalog-general -->
+
+See [other exact profiles](compatibility.md) for models that modes and custom pools can use outside the benchmark frontier. Outside-pool selections require an explicit request. Retired Fast codes, `fast`, `tokenburn`, and `CMAX` fail with migration guidance.
 
 Eligible Fable profiles may reason, implement, or review. Prefer FH for selective trials. FX/FMAX are optional higher-effort comparisons.
 

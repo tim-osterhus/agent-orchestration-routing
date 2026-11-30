@@ -1,57 +1,61 @@
 # Council
 
 Apply [shared dispatch](../references/dispatch.md).
-Opt in for decision, architecture, or research tradeoffs through independent openings, shared critique, revision, and explicit consensus.
 
-## Eligibility and membership
+Council uses independent proposals, peer critique, revision, and explicit consensus. Unlike UI-Pro's blind reviews, later rounds share positions and objections.
+
+## Membership
+
+Default required council: **SMAX, OX, GNX**.
+
+[Council Max](council-max.md) uses a different roster. Load it only when requested.
 
 <!-- BEGIN GENERATED:pool:council -->
 | Slot | Exact profile | Eligibility | Task fit |
 | --- | --- | --- | --- |
-| max-code | SMAX: gpt-6.2-sol / max | research, planning, qa, spec-review | Develop a decision proposal, test its assumptions, and compare concrete implementation tradeoffs. |
-| opus-deep | OX: claude-opus-5-5 / xhigh | research, planning, qa, spec-review | Challenge architectural choices against requirements, source evidence, and simpler alternatives. |
-| neon-member | GNH: gemini-4-neon / high | research, planning, qa, spec-review; verified adapter | Challenge assumptions and compare a distinct, source-backed option. |
-| broad | AMAX: gpt-6.2-astra / max | research, planning, qa, spec-review | Add an optional fourth perspective on assumptions, alternatives, and decision criteria. |
-| fable-review | FH: claude-fable-5-2 / high | research, planning, spec-review | Advise on requirements and overlooked constraints, challenging the premise when useful and proposing materially distinct alternatives. This advisory slot adds no vote. |
-| investigate-deep | MFX: muse-wonder-full-1.0 / xhigh | research, planning, qa, spec-review; verified adapter; explicit selection | Offer a Muse perspective on competing hypotheses. No vote unless explicitly appointed. |
+| max-code | SMAX: gpt-6.2-sol / max | research, planning, qa, spec-review | `gpt-6.2-sol` at `max`. Required decision member. |
+| opus-deep | OX: claude-opus-5-5 / xhigh | research, planning, qa, spec-review | `claude-opus-5-5` at `xhigh`. Required decision member. |
+| neon-member | GNX: gemini-4-neon / xhigh | research, planning, qa, spec-review; verified adapter | Required decision member. Challenge assumptions and compare a distinct, source-backed option. |
 <!-- END GENERATED:pool:council -->
 
-Default required slots: **max-code, opus-deep, neon-member** (SMAX, OX, GNH). AMAX is optional. FH and explicitly selected MFX advise without votes unless appointed. Every appointed member must endorse. Rebinding does not change voting authority.
+Record required membership before openings. Add or change seats only on the user's explicit request. Every appointed member must endorse.
 
-Record required membership before openings. [Council Max](council-max.md) uses a different roster. Load it only when requested.
-
-Honor explicit user changes to membership, effort, and route. If a required member or route is unavailable, report an incomplete council and request an explicit alternate. Never substitute silently. The optional inspector resolves eligibility only, not membership, debate, or consensus. Role exceptions require an explicit profile and user authorization. Existing `--allow-out-of-pool` and `--role-override` controls record exceptions, not authority.
+If a required profile or route is unavailable, report an incomplete council and ask the user for an explicit alternate. The sole automatic exception is [preauthorized Fable usage-cap fallback](../references/fable-prompting.md#automatic-usage-cap-fallback), without reducing required model diversity. Disclose any switch. Do not otherwise substitute, omit a required member, or report partial agreement as consensus.
 
 ## Independent openings
 
-Give every member the same neutral question, goals, non-goals, constraints, decision criteria, project instructions, research, documentation, and raw evidence. Include known alternatives and uncertainties without a preferred answer.
+Give every member the same neutral decision brief:
 
-Use fresh opening contexts without the coordinator's preference, implementation chats, other members' answers, or prior verdicts. Check auto-loaded context and memory. Use session-scoped isolation rather than global changes. Disclose unresolved contamination instead of claiming independence.
+- Decision question, goals, non-goals, constraints, and acceptance or decision criteria.
+- Relevant project instructions and context, research, documentation, and raw evidence.
+- Known alternatives, assumptions, and unresolved questions, without a preferred answer.
 
-Each member returns a proposal, tradeoffs, assumptions, strongest alternative, and evidence that would change its position. Collect every opening before revealing any opening to another member, even with sequential dispatch.
+Apply shared dispatch's fresh-context and inherited-memory isolation rules. Openings also exclude the coordinator's preferred plan and other members' answers.
 
-## Shared critique and revision
+Each member returns an approach, tradeoffs, cited assumptions and uncertainties, the strongest alternative, and evidence that would change its mind. Capture every opening reply before revealing any reply to another member, including during sequential dispatch.
 
-Exchange actual positions and supporting evidence, not just the coordinator's summary. Each member critiques the strongest competing arguments and answers material objections. Verify important factual claims through relevant non-mutating checks. Separate verified facts from assumptions and preferences.
+## Deliberation and revision
 
-Maintain a concise, versioned proposal/evidence/dispute ledger with source pointers, objections, responses, and unresolved dissent. Do not cherry-pick objections. Each member explicitly retains or revises its position with reasons.
+Exchange the members' actual positions and supporting evidence, not only the coordinator's synthesis. Each member critiques the strongest competing arguments and answers material objections to its own proposal. Verify important factual claims through relevant non-mutating investigation. Distinguish checked evidence, assumptions, and preferences.
 
-Require openings, meaningful peer-response/revision, and separate final ratification. Additional deliberation rounds must address a material unresolved objection, new evidence, or a meaningful proposal change. Do not impose arbitrary round, turn, or time caps.
+The coordinator maintains a brief evidence and disagreement ledger with source pointers, objections, responses, and unresolved dissent. Do not omit inconvenient objections or select only evidence favoring one plan. Revise a versioned candidate proposal. Each member explicitly retains or changes its position with reasons.
 
-Later rounds intentionally share debate. Continue only a supported exact session, or send fresh contexts the complete decision-relevant debate packet, evidence, and proposal version. Fresh later sessions are not blind reviews.
+Include independent openings, a peer-response/revision round, and final ratification. Additional deliberation rounds must address a material unresolved objection, new evidence, or a meaningful proposal change. An opening round followed by a coordinator summary is insufficient. There is no arbitrary five-round minimum or fixed turn cap.
 
-## Ratification and stopping
+Later rounds are shared deliberation, not blind independent votes. Continue a supported exact session, or use fresh packets containing the complete decision-relevant debate, candidate version, and evidence. Exclude unrelated implementation chats. Fresh sessions do not make shared debate independent.
 
-Send each required member the identical final proposal version and evidence/assumption/tradeoff packet, including relevant debate. Withhold other members' final endorsements. Collect separate explicit endorsements or objections naming that version and any material concerns.
+## Final ratification and stopping
 
-Consensus requires every required member to endorse the same final proposal and its evidence, assumptions, and tradeoffs without unresolved material objections. Majority votes, silence, and coordinator synthesis cannot replace endorsements. Agreement is not proof of objective truth.
+Send each required member the identical final proposal version and evidence/assumption packet. Include the relevant debate but withhold other members' final endorsements. Collect separate explicit endorsements or objections, each naming the version, accepted tradeoffs, and any unresolved material concern.
 
-Material changes invalidate affected ratifications. Redistribute the updated proposal to all required members and obtain same-version endorsements. Never combine mixed-version endorsements.
+Consensus requires every required member's evidence-backed endorsement of that same version without unresolved material objections. Neither a majority vote nor the coordinator's declaration replaces an endorsement. Agreement acknowledges tradeoffs. It is not proof of objective truth.
 
-Stop at consensus, a configured budget/deadline, or a blocker. Also stop when no useful new information remains or an evidence-backed dispute stays unchanged. Do not coerce agreement. Without consensus, report dissent, missing members, verification limits, the last proposal version, and a discriminating experiment or needed user preference.
+Every material design change invalidates affected ratifications. Distribute the updated version to all required members and obtain same-version endorsements before declaring consensus. Never combine endorsements of different proposal versions.
 
-## Execution
+Stop on explicit consensus, the user's budget or deadline, or a blocker. Also stop when further rounds produce no useful evidence or leave the same evidence-backed dispute unchanged. Do not coerce agreement or loop indefinitely. Without consensus, preserve both sides of material dissent and return the cheapest discriminating test or user preference needed. Report missing members, verification limits, and the last proposal version. Stopping or silence is not approval.
 
-The host coordinator owns the brief, ledger, proposal versions, and consensus record. Council is decision-only. Implementation, deployment, messages, purchases, commits, and publication require separate task authority.
+## Execution and authority
 
-Continue external sessions only when the adapter supports exact-session resume. Otherwise use fresh executions with the complete debate packet. Sequential dispatch is valid. Report failures instead of endorsements.
+This decision mode authorizes analysis, deliberation, and relevant non-mutating investigation. It does not authorize implementation, deployment, external messages, purchases, commits, or publication without the user's request.
+
+The sole coordinator owns the brief, ledger, proposal versions, and consensus record. Use [shared dispatch](../references/dispatch.md) and its conditional provider references. Members own their conclusions. Helpers add no votes or top-level coordinators. MFX uses local Muse unless the user selects another route. Without verified exact-session continuation, use fresh sessions with the debate packet. Failed or incomplete execution is not an endorsement.

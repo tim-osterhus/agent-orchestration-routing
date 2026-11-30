@@ -31,6 +31,8 @@ def documented_pool(path):
         for part in eligibility.split("; "):
             if part in flags:
                 entry[flags[part]] = True
+            elif part.startswith("alternate for "):
+                entry["fallback_for"] = part.removeprefix("alternate for ")
             elif part != "general":
                 entry["roles"] = part.split(", ")
         if not task_fit.strip():
@@ -46,7 +48,7 @@ class RouterDocumentTests(unittest.TestCase):
     def test_full_catalog_and_compact_index_preserve_every_exact_model_and_effort(self):
         catalog = {row[0]: (row[1], row[2]) for row in rows(SKILL / "references/catalog.md")
                    if row[0] in self.config["profiles"]}
-        codes = self.config["catalogs"]["frontier"] + self.config["catalogs"]["specialists"]
+        codes = sum((self.config["catalogs"][group] for group in ("frontier", "specialists", "general")), [])
         expected = {code: (self.config["profiles"][code]["model"],
                            self.config["profiles"][code]["effort"] or "unspecified") for code in codes}
         self.assertEqual(catalog, expected)
@@ -63,7 +65,10 @@ class RouterDocumentTests(unittest.TestCase):
             for code, level in zip(aliases, levels):
                 self.assertNotIn(code, compact)
                 compact[code] = (row[0], efforts[level])
-        self.assertEqual(compact, expected)
+        with_preset = bundle.load_config(presets=["opus-haiku"])
+        pooled = {e["profile"] for pool in bundle.mode_pools(with_preset).values() for e in pool}
+        self.assertEqual(compact, {code: (bundle.profile(self.config, code)["model"],
+                                          bundle.profile(self.config, code)["effort"]) for code in pooled})
 
     def test_selected_mode_pools_preserve_order_and_all_eligibility_fields(self):
         seen = set()
@@ -73,7 +78,7 @@ class RouterDocumentTests(unittest.TestCase):
                 path = SKILL / "modes" / (name + ".md")
                 self.assertEqual(documented_pool(path), expected, name)
                 seen.add(path)
-        self.assertEqual(seen, set((SKILL / "modes").glob("*.md")) - {SKILL / "modes/hiq.md"})
+        self.assertEqual(seen, set((SKILL / "modes").glob("*.md")))
 
     def test_documented_fences_produce_identical_role_and_lifecycle_decisions(self):
         for variant in self.config["variants"]:
@@ -101,7 +106,7 @@ class RouterDocumentTests(unittest.TestCase):
         entrypoint = (SKILL / "SKILL.md").read_text()
         self.assertLessEqual(len(entrypoint.split()), 400)
         targets = re.findall(r"\[[^\]]*\]\((modes/[^)]+)\)", entrypoint)
-        expected = {"modes/" + path.name for path in (SKILL / "modes").glob("*.md") if path.name != "hiq.md"}
+        expected = {"modes/" + path.name for path in (SKILL / "modes").glob("*.md")}
         self.assertEqual(set(targets), expected)
         self.assertEqual(len(targets), len(expected))
         self.assertIn("](references/dispatch.md)", entrypoint)
@@ -142,8 +147,6 @@ class RouterDocumentTests(unittest.TestCase):
         links = re.findall(r"\[[^\]]*\]\(([^)]+)\)", shared)
         self.assertEqual(links.count("coding-acceptance.md"), 1)
         for mode in (SKILL / "modes").glob("*.md"):
-            if mode.name == "hiq.md":
-                continue
             with self.subTest(mode=mode.name):
                 # Count the conditional document once, including when the mode
                 # also links it. Ordinary research paths retain the old budgets.
@@ -167,21 +170,27 @@ class RouterDocumentTests(unittest.TestCase):
         self.assertIn("`--design claude-first`", browser)
         self.assertIn("not replacement of this running FH parent", browser)
         research = (SKILL / "modes/frontier-research.md").read_text()
-        self.assertIn("reviewer's blind failure modes before revealing the proposal", research)
+        self.assertIn("reviewer's blind failure modes before sharing any answers", research)
         self.assertIn("Two same-model runs do not establish model diversity", research)
         council = (SKILL / "modes/council.md").read_text()
-        self.assertIn("every required member to endorse the same final proposal", council)
-        self.assertIn("Never combine mixed-version endorsements", council)
+        self.assertIn("every required member\'s evidence-backed endorsement of that same version", council)
+        self.assertIn("Every material design change", council)
         ui = (SKILL / "modes/ui-pro.md").read_text()
         self.assertIn("identical final revision/build", ui)
         self.assertIn("same-build evidence", ui)
 
-    def test_muse_task_fit_matches_catalog(self):
-        fits = {slot: task_fit for slot, _, _, task_fit in rows(SKILL / "modes/amusing.md")[1:]}
-        for slot in ("investigate", "investigate-deep"):
-            entry = next(e for e in self.config["modes"]["amusing"] if e["slot"] == slot)
-            self.assertEqual(fits[slot], entry["fit"])
-            self.assertIn("Implement when the work order authorizes edits.", fits[slot])
+    def test_thorough_is_conditional_and_reviews_three_distinct_providers(self):
+        entry = (SKILL / "SKILL.md").read_text()
+        self.assertEqual(entry.count("references/thorough.md"), 1)
+        self.assertIn("only for explicit", entry)
+        text = (SKILL / "references/thorough.md").read_text()
+        self.assertIn("provider distinct from the author and from the other reviewer", text)
+        self.assertIn("same final candidate", text)
+        self.assertNotIn("thorough", bundle.mode_pools(self.config))
+        self.assertEqual(bundle.resolve(self.config, mode="balanced", role="qa", code="GNM")["choices"][0]["provider"],
+                         "gemini")
+        with self.assertRaisesRegex(ValueError, "role/lifecycle"):
+            bundle.resolve(self.config, mode="balanced", role="qa", code="GNH")
 
     def test_fable_guidance_has_one_conditional_entrypoint_not_mode_preloads(self):
         target = "references/fable-prompting.md"
@@ -191,7 +200,9 @@ class RouterDocumentTests(unittest.TestCase):
         self.assertTrue((SKILL / target).is_file())
         # Conditional guidance must not become a required read for every mode worker.
         for mode in (SKILL / "modes").glob("*.md"):
-            self.assertNotIn("fable-prompting.md", mode.read_text(), mode.name)
+            text = mode.read_text()
+            for link in re.findall(r"\]\(([^)]*fable-prompting\.md[^)]*)\)", text):
+                self.assertTrue(link.endswith("#automatic-usage-cap-fallback"), mode.name)
         fable_codes = {code for code, profile in self.config["profiles"].items()
                       if profile["model"] == "claude-fable-5-2"}
         link_paragraph = next(p for p in shared.splitlines() if "](fable-prompting.md)" in p)
