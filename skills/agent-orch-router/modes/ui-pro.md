@@ -74,6 +74,8 @@ Acceptance also requires same-build evidence of:
 - Keyboard operation, visible focus, and applicable contrast/accessibility checks.
 - Relevant regression checks.
 
+**For model-generated UI only:** Keep generated output within approved components and actions. Keep data validation and authorization in the application. Give reviewers the same build and replayable inputs. Verify the live journey during streaming, after completion, and when output is slow, interrupted, or invalid. Capture time to first usable UI and verify the fallback. A cached screenshot is not evidence that live generation works.
+
 A screenshot alone does not prove usability or accessibility. Material design/behavior changes require fresh evidence and council review for affected surfaces. Unrelated text changes need updated-build verification, not an automatic full rerun. Report the reviewed build and verification of later changes.
 
 Stop on verified acceptance, an applicable limit, or no useful next improvement. Report gaps. UI-Pro adds no caps, account or global changes, or publication authority.
