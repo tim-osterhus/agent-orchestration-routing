@@ -9,7 +9,7 @@ Activate only by explicit invocation. Default: **Balanced Default, pure orchestr
 
 Load [Thorough](references/thorough.md) only for explicit `Balanced + Thorough` or `Performance + Thorough` artifact review.
 
-Other modes: [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [Browser-3D](modes/browser-3d.md) · [Bulk](modes/codex-primary-bulk.md) · [Codex Burn](modes/codex-burn.md) · [Claude Burn](modes/claude-burn.md) · [Gemini Burn](modes/gemini-burn.md).
+Other modes: [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [3D (Browser / Complex)](modes/3d.md) · [Codex Burn](modes/codex-burn.md) · [Claude Burn](modes/claude-burn.md) · [Gemini Burn](modes/gemini-burn.md).
 
 ## Exact profile index
 
@@ -17,9 +17,8 @@ Bundled pool profiles. Efforts: l=low, m=medium, h=high, x=xhigh, max=max. The s
 
 | Exact model | Aliases → efforts |
 | --- | --- |
-| gpt-6.2-sol | SL/SM/SH/SX/SMAX → l/m/h/x/max |
+| gpt-6.2-sol | SM/SH/SX/SMAX → m/h/x/max |
 | gpt-6.2-astra | AL/AH/AX/AMAX → l/h/x/max |
-| gpt-6.1-terra | TM/TH → m/h |
 | claude-haiku-5-5 | HL/HMAX → l/max |
 | claude-sonnet-5-5 | CNH → h |
 | claude-opus-5-5 | OM/OH/OX/OMAX → m/h/x/max |

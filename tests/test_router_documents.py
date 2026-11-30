@@ -13,19 +13,19 @@ bundle = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(bundle)
 
 
-def rows(path):
+def rows(source):
     return [[cell.strip() for cell in line.strip("|").split("|")]
-            for line in path.read_text().splitlines()
+            for line in source.splitlines()
             if line.startswith("| ") and not line.startswith("| ---")]
 
 
-def documented_pool(path):
+def documented_pool(source):
     pool = []
     flags = {"specialist": "specialist", "independent review": "independent_review",
              "escalation": "escalation", "one-off": "one_off_only",
              "ongoing thread": "ongoing_thread_only", "final review": "final_only",
              "verified adapter": "requires_verified_adapter", "explicit selection": "explicit_only"}
-    for slot, exact, eligibility, task_fit in rows(path)[1:]:
+    for slot, exact, eligibility, task_fit in rows(source)[1:]:
         code = exact.split(": ", 1)[0]
         entry = {"slot": slot, "profile": code, "fit": task_fit}
         for part in eligibility.split("; "):
@@ -45,8 +45,19 @@ class RouterDocumentTests(unittest.TestCase):
     def setUp(self):
         self.config = bundle.load_config()
 
+    def documented_pools(self):
+        pools = {}
+        for path in (SKILL / "modes").glob("*.md"):
+            blocks = re.findall(r"<!-- BEGIN GENERATED:pool:([^>]+) -->\n(.*?)<!-- END GENERATED:pool:\1 -->",
+                                path.read_text(), re.S)
+            self.assertTrue(blocks, path.name)
+            for key, source in blocks:
+                self.assertNotIn(key, pools, path.name)
+                pools[key] = documented_pool(source)
+        return pools
+
     def test_full_catalog_and_compact_index_preserve_every_exact_model_and_effort(self):
-        catalog = {row[0]: (row[1], row[2]) for row in rows(SKILL / "references/catalog.md")
+        catalog = {row[0]: (row[1], row[2]) for row in rows((SKILL / "references/catalog.md").read_text())
                    if row[0] in self.config["profiles"]}
         codes = sum((self.config["catalogs"][group] for group in ("frontier", "specialists", "general")), [])
         expected = {code: (self.config["profiles"][code]["model"],
@@ -56,7 +67,7 @@ class RouterDocumentTests(unittest.TestCase):
                    "max": "max", "unspecified": "unspecified"}
         compact = {}
         models = {profile["model"] for profile in self.config["profiles"].values()}
-        for row in rows(SKILL / "SKILL.md"):
+        for row in rows((SKILL / "SKILL.md").read_text()):
             if len(row) != 2 or row[0] not in models or " → " not in row[1]:
                 continue
             aliases, levels = row[1].split(" → ")
@@ -71,21 +82,20 @@ class RouterDocumentTests(unittest.TestCase):
                                           bundle.profile(self.config, code)["effort"]) for code in pooled})
 
     def test_selected_mode_pools_preserve_order_and_all_eligibility_fields(self):
-        seen = set()
+        expected = {}
         for variant in self.config["variants"]:
-            for mode, expected in bundle.mode_pools(self.config, variant).items():
-                name = mode if mode in self.config["modes"] else variant + "-" + mode
-                path = SKILL / "modes" / (name + ".md")
-                self.assertEqual(documented_pool(path), expected, name)
-                seen.add(path)
-        self.assertEqual(seen, set((SKILL / "modes").glob("*.md")))
+            for mode, pool in bundle.mode_pools(self.config, variant).items():
+                key = mode if mode in self.config["modes"] else f"{variant}/{mode}"
+                expected[key] = pool
+        self.assertEqual(self.documented_pools(), expected)
 
     def test_documented_fences_produce_identical_role_and_lifecycle_decisions(self):
+        pools = self.documented_pools()
         for variant in self.config["variants"]:
             for mode in bundle.mode_pools(self.config, variant):
-                name = mode if mode in self.config["modes"] else variant + "-" + mode
+                key = mode if mode in self.config["modes"] else f"{variant}/{mode}"
                 documented = deepcopy(self.config)
-                pool = documented_pool(SKILL / "modes" / (name + ".md"))
+                pool = pools[key]
                 documented["bindings"]["shared"][mode] = {e["slot"]: e["profile"] for e in pool}
                 documented["modes"][mode] = [{k: v for k, v in e.items() if k != "profile"} for e in pool]
                 for role in self.config["roles"]:
@@ -128,8 +138,7 @@ class RouterDocumentTests(unittest.TestCase):
             self.assertLessEqual(len((entrypoint + shared + mode).split()), budget, target)
             self.assertIn("](../references/dispatch.md)", mode)
             self.assertNotRegex(mode, r"\]\([^)]*modes/|\]\([^)]*routing\.json|references/(execution|routing-policy)")
-            if target != "modes/browser-3d.md":
-                self.assertNotIn("installed Claude Delegation skill", mode)
+            self.assertNotIn("installed Claude Delegation skill", mode)
 
     def test_skill_markdown_links_resolve(self):
         for source in SKILL.rglob("*.md"):
@@ -165,10 +174,11 @@ class RouterDocumentTests(unittest.TestCase):
         self.assertIn("QA/spec review defaults to Consultation", claude)
         self.assertIn("Frontier Research research/review", claude)
         self.assertIn("Authored work defaults to Implementation", claude)
-        browser = (SKILL / "modes/browser-3d.md").read_text()
-        self.assertIn("existing Claude Code **FH:", browser)
-        self.assertIn("`--design claude-first`", browser)
-        self.assertIn("not replacement of this running FH parent", browser)
+        three_d = (SKILL / "modes/3d.md").read_text()
+        self.assertIn("No controller model", three_d)
+        self.assertNotIn("--design", three_d)
+        for section, selector in (("Browser", "browser-3d"), ("Complex", "complex-3d")):
+            self.assertIn(f"## {section}\n\nOffline selector: `--mode {selector}`.", three_d)
         research = (SKILL / "modes/frontier-research.md").read_text()
         self.assertIn("reviewer's blind failure modes before sharing any answers", research)
         self.assertIn("Two same-model runs do not establish model diversity", research)

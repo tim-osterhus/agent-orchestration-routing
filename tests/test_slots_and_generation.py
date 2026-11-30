@@ -36,7 +36,7 @@ class SlotTests(unittest.TestCase):
         for code in rejected_codes:
             with self.subTest(code=code), self.assertRaisesRegex(ValueError, "Unknown profile"):
                 bundle.resolve(self.config, code=code, allow_out_of_pool=True, role_override=True)
-        for code, modes in (("TX", set()), ("AL", {"balanced", "efficient", "ui-pro"}), ("AM", set())):
+        for code, modes in (("TX", set()), ("AL", {"balanced", "efficient", "ui-pro", "browser-3d"}), ("AM", set())):
             for variant in self.config["variants"]:
                 self.assertEqual({mode for mode, pool in bundle.mode_pools(self.config, variant).items()
                                   if any(entry["profile"] == code for entry in pool)}, modes)
@@ -194,35 +194,24 @@ class SlotTests(unittest.TestCase):
         self.assertEqual(exact["model"], "muse-wonder-full-1.0")
         self.assertFalse(exact["execution"]["adapter_route_available"])
 
-    def test_browser_3d_workers_are_codex_only_under_both_variants(self):
-        for variant in self.config["variants"]:
-            result = bundle.resolve(self.config, variant=variant, mode="browser-3d", design="claude-plugin")
-            self.assertEqual([c["code"] for c in result["choices"]], ["SM", "SH", "SX", "SMAX", "AMAX"])
-            for choice in result["choices"]:
-                self.assertEqual(choice["provider"], "codex")
-                self.assertNotEqual(choice["model"], "gpt-6.1-terra")
-                self.assertEqual(choice["agent"], "agent-orch:codex-" + choice["code"].lower())
-            self.assertEqual(result["limits"]["max_parallel_workers"], self.config["max_parallel_workers"])
-
-    def test_browser_3d_routine_checks_and_visual_authoring_are_eligible(self):
-        for code, role in (("SM", "browser"), ("SM", "qa"), ("AMAX", "implementation"),
-                           ("AMAX", "browser"), ("SMAX", "qa"), ("SH", "integration")):
-            result = bundle.resolve(self.config, mode="browser-3d", code=code, role=role)
-            self.assertEqual(result["choices"][0]["code"], code)
-            self.assertEqual(result["choices"][0]["execution"], self.config["codex"])
-        for code in ("SL", "TL", "TM", "TH", "FH"):
-            with self.assertRaisesRegex(ValueError, "outside the active pool"):
-                bundle.resolve(self.config, mode="browser-3d", code=code)
-
-    def test_browser_3d_claude_first_counts_codex_as_external(self):
-        result = bundle.resolve(self.config, mode="browser-3d", design="claude-first")
-        self.assertEqual(result["controller"], "claude")
-        self.assertEqual([c["code"] for c in result["choices"]], ["SM", "SH", "SX", "SMAX", "AMAX"])
-        self.assertTrue(all(c["dispatch"] == "external-codex" for c in result["choices"]))
-        self.assertEqual(result["limits"], {"max_parallel_workers": None, "max_external_sessions_per_assignment": None})
+    def test_3d_dispatch_routes_follow_host_and_keep_user_limits(self):
         changed = bundle.merge(self.config, {"max_parallel_workers": 2, "max_external_sessions_per_assignment": 2})
-        self.assertEqual(bundle.resolve(changed, mode="browser-3d", design="claude-first")["limits"],
-                         {"max_parallel_workers": 2, "max_external_sessions_per_assignment": 2})
+        for mode, codex, claude in (("browser-3d", "SM", "OM"), ("complex-3d", "SH", "OH")):
+            for design, codex_route, claude_route in (
+                ("codex-first", "native-codex", "external-claude"),
+                ("claude-first", "external-codex", "native-claude"),
+                ("claude-plugin", "native-codex", "native-claude"),
+            ):
+                with self.subTest(mode=mode, design=design):
+                    result = bundle.resolve(changed, mode=mode, design=design)
+                    choices = {choice["code"]: choice for choice in result["choices"]}
+                    self.assertEqual(choices[codex]["dispatch"], codex_route)
+                    self.assertEqual(choices[claude]["dispatch"], claude_route)
+                    if design == "claude-plugin":
+                        self.assertEqual(choices[codex]["agent"], f"agent-orch:codex-{codex.lower()}")
+                        self.assertEqual(choices[claude]["agent"], f"agent-orch:claude-{claude.lower()}")
+                    self.assertEqual(result["limits"],
+                                     {"max_parallel_workers": 2, "max_external_sessions_per_assignment": 2})
 
     def test_ui_pro_bindings_roles_and_review_independence(self):
         expected = ["AL", "AL", "SM", "OM", "SX", "OX", "MFX", "GNH"]
@@ -299,8 +288,7 @@ class SlotTests(unittest.TestCase):
 
     def test_mode_specific_fit_preserves_review_scope_and_authority(self):
         for mode, code, fragment in (("council", "OX", "Required decision member"),
-                                     ("frontier-research", "FH", "Challenge the evidence"),
-                                     ("bulk", "OH", "independent QA")):
+                                     ("frontier-research", "FH", "Challenge the evidence")):
             entry = next(e for e in bundle.mode_pools(self.config)[mode] if e["profile"] == code)
             self.assertIn(fragment, entry["fit"])
             self.assertIn("qa", entry["roles"])
@@ -331,7 +319,7 @@ class SlotTests(unittest.TestCase):
                         self.assertEqual(result["choices"][0]["code"], entry["profile"])
                         self.assertFalse(result["overrides"]["role_or_lifecycle"])
         # Review authority belongs to the workflow assignment, not the shared model ID.
-        for mode, code in (("ui-pro", "OX"), ("balanced", "MFH"), ("bulk", "OH")):
+        for mode, code in (("ui-pro", "OX"), ("balanced", "MFH")):
             with self.assertRaisesRegex(ValueError, "role/lifecycle"):
                 bundle.resolve(self.config, mode=mode, code=code, role="implementation")
 

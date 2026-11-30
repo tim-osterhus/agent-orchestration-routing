@@ -121,9 +121,8 @@ class PluginPackageTests(unittest.TestCase):
             resolved = bundle.resolve(self.config, code="SM", design="claude-plugin")
             with self.assertRaisesRegex(ValueError, "Native routes require"):
                 bundle.launch_plan(resolved, directory, str(prompt), str(Path(directory) / "runs"))
-        bulk = bundle.resolve(self.config, mode="bulk", design="claude-plugin")
-        self.assertEqual([c["code"] for c in bulk["choices"]], ["SL", "TM", "TH", "SM", "SH", "SX", "SMAX", "OX", "FH"])
-        self.assertIsNone(bulk["limits"]["max_parallel_workers"])
+        with self.assertRaisesRegex(ValueError, "bulk is retired"):
+            bundle.resolve(self.config, mode="bulk", design="claude-plugin")
 
     def test_plugin_settings_only_supply_the_codex_status_line(self):
         # Claude Code 2.1.322 accepts only these keys from a plugin's settings.json.

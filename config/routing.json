@@ -79,22 +79,7 @@
     "GNM": {"provider": "gemini", "model": "gemini-4-neon", "effort": "medium", "description": "Source-grounded investigation of scoped questions.", "access_mode": "antigravity_subscription", "cli_model_id": "gemini-4-neon-medium", "service_tier": "standard", "adapter_required": true}
   },
   "variants": {
-    "codex-primary": {
-      "modes": {
-        "bulk": [
-          {"slot": "routine", "fit": "Use for routine, clearly specified edits whose output is easy to check."},
-          {"slot": "visual", "fit": "Execute established implementation or screen-based workflows and structure source-rich writing, including substantial multi-step work. Supply relevant patterns, decision boundaries, and acceptance checks, and surface unresolved choices instead of narrowing the task."},
-          {"slot": "visual-deep", "fit": "Handle harder bounded diagnosis, implementation, synthesis, or visual analysis with explicit ownership and checks. Ask the coordinator to reframe unresolved problems rather than assuming more Terra effort will resolve them."},
-          {"slot": "standard", "fit": "Consider for general implementation or verification across related components. Cross-provider review is a preference, not an implementation ban."},
-          {"slot": "deep", "fit": "Use for debugging, unclear behavior, or integration where controller repair would otherwise be substantial."},
-          {"slot": "hard", "fit": "Use for difficult implementation or debugging with interacting constraints and explicit acceptance checks."},
-          {"slot": "max-code", "fit": "Consider for demanding implementation, integration, or independent verification. Use Max only when the assignment warrants the additional effort."},
-          {"slot": "opus-max", "escalation": true, "fit": "Escalate hard or quality-sensitive implementation or analysis after an unconvincing Codex attempt or when errors would be costly."},
-          {"slot": "opus", "roles": ["qa", "spec-review"], "independent_review": true, "fit": "Use for independent QA or specification review of a Codex-authored candidate, not implementation."},
-          {"slot": "fable", "escalation": true, "one_off_only": true, "fit": "Consider for demanding reasoning, implementation, or fresh architectural framing when an approach stalls or offers too-similar alternatives. Return a candidate checked against the same acceptance criteria, or an independent review, within the bounded assignment."}
-        ]
-      }
-    }
+    "codex-primary": {"modes": {}}
   },
   "modes": {
     "frontier-research": [
@@ -115,11 +100,24 @@
       {"slot": "neon-design-fallback", "roles": ["qa", "spec-review"], "independent_review": true, "final_only": true, "requires_verified_adapter": true, "fit": "Fill the same design seat on confirmed MFX or Muse-route unavailability, or on explicit request. Apply the same rubric and report a verdict on the final build.", "fallback_for": "investigate-deep"}
     ],
     "browser-3d": [
-      {"slot": "standard", "fit": "Implement conventional UI, interactions, asset manifests, automation, and tests. Also handle routine browser journeys and screenshot collection with verified tool access."},
-      {"slot": "deep", "fit": "Build scene-generation and export pipelines, browser rendering, and asset integration. Diagnose performance problems while preserving the approved visual direction."},
-      {"slot": "hard", "fit": "Resolve difficult rendering, shader, transform, collision, or integration failures with interacting constraints. Return demonstrated causes and verified corrections."},
-      {"slot": "max-code", "fit": "Handle exceptional engineering problems or independently review a complex candidate against functional and performance requirements. Use a fresh reviewer when this profile authored the work."},
-      {"slot": "broad", "fit": "Create and refine geometry, materials, lighting, and spatial composition through the available 3D toolchain. Inspect actual browser output for visual fidelity and interaction defects, separately from authored work when reviewing."}
+      {"slot": "standard", "fit": "Build web interactions and scene integration. Keep asset loading and state changes testable."},
+      {"slot": "hard", "fit": "Reproduce and fix difficult shader, rendering, interaction, or frame-performance defects."},
+      {"slot": "browser", "roles": ["browser"], "specialist": true, "fit": "Use verified browser tools to exercise live interactions and capture evidence from the target build."},
+      {"slot": "broad", "fit": "Create or refine geometry, materials, lighting, and composition with verified 3D tools."},
+      {"slot": "opus-medium", "fit": "Build or improve maintainable asset imports, manifests, and scene assembly."},
+      {"slot": "neon-diagnosis", "roles": ["qa", "spec-review"], "requires_verified_adapter": true, "independent_review": true, "fit": "Critique same-build visual evidence against the brief. Flag defects without claiming live browser verification."},
+      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Offer a bounded alternate concept when visual direction stalls. Compare it against the same brief."},
+      {"slot": "neon-counterhypothesis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "When evidence supports several causes for a visual or performance defect, propose a check that distinguishes them."}
+    ],
+    "complex-3d": [
+      {"slot": "deep", "fit": "Build modular asset and reproducible export pipelines. Test one reusable kit before scaling production."},
+      {"slot": "hard", "fit": "Reproduce and fix shader, build, or performance defects using the target toolchain and focused measurements."},
+      {"slot": "opus-author", "fit": "Implement substantial engine behavior or tooling while preserving scene and runtime constraints."},
+      {"slot": "opus-deep", "fit": "Handle difficult cross-system integration or independently check the final build and technical acceptance evidence."},
+      {"slot": "broad", "fit": "Author or refine geometry, materials, rigs, and scenes through verified Blender or equivalent authoring tools."},
+      {"slot": "neon-diagnosis", "roles": ["qa", "spec-review"], "requires_verified_adapter": true, "independent_review": true, "fit": "Review animation and visual continuity against same-candidate evidence. Do not infer rig or import correctness from renders."},
+      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Offer a bounded storyboard or alternate art direction when the selected approach stalls."},
+      {"slot": "neon-counterhypothesis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "Separate plausible failures across authoring, export, and engine import. Propose the smallest check that distinguishes them."}
     ],
     "council": [
       {"slot": "max-code", "fit": "`gpt-6.2-sol` at `max`. Required decision member.", "roles": ["research", "planning", "qa", "spec-review"]},
@@ -316,20 +314,6 @@
     "neon-design-fallback": {"description": "Alternate UI-Pro final design reviewer."}
   },
   "bindings": {
-    "codex-primary": {
-      "bulk": {
-        "routine": "SL",
-        "visual": "TM",
-        "visual-deep": "TH",
-        "standard": "SM",
-        "deep": "SH",
-        "hard": "SX",
-        "max-code": "SMAX",
-        "opus-max": "OX",
-        "opus": "OH",
-        "fable": "FH"
-      }
-    },
     "shared": {
       "frontier-research": {
         "frontier-proposer": "AMAX",
@@ -350,10 +334,23 @@
       },
       "browser-3d": {
         "standard": "SM",
+        "hard": "SX",
+        "browser": "AL",
+        "broad": "AMAX",
+        "opus-medium": "OM",
+        "neon-diagnosis": "GNH",
+        "fable": "FH",
+        "neon-counterhypothesis": "GNX"
+      },
+      "complex-3d": {
         "deep": "SH",
         "hard": "SX",
-        "max-code": "SMAX",
-        "broad": "AMAX"
+        "opus-author": "OH",
+        "opus-deep": "OX",
+        "broad": "AMAX",
+        "neon-diagnosis": "GNH",
+        "fable": "FH",
+        "neon-counterhypothesis": "GNX"
       },
       "council": {
         "max-code": "SMAX",

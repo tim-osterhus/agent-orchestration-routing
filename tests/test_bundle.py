@@ -152,7 +152,7 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(result["role"], "qa")
 
     def test_retired_modes_and_codes_fail_without_fallback(self):
-        for mode in ("fast", "tokenburn", "amusing", "hiq", "balanced-split"):
+        for mode in ("fast", "tokenburn", "amusing", "hiq", "balanced-split", "bulk"):
             with self.assertRaisesRegex(ValueError, "retired.*explicitly"):
                 self.resolve(mode=mode)
             with self.assertRaisesRegex(ValueError, "retired"):
@@ -186,8 +186,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_pool_override_does_not_waive_in_pool_role_or_lifecycle_fences(self):
         for kwargs in ({"code": "OX", "mode": "ui-pro", "role": "implementation"},
-                       {"code": "FH", "mode": "performance", "assignment_kind": "controller"},
-                       {"code": "OH", "mode": "bulk", "role": "implementation"}):
+                       {"code": "FH", "mode": "performance", "assignment_kind": "controller"}):
             with self.subTest(**kwargs):
                 with self.assertRaisesRegex(ValueError, "role/lifecycle restrictions"):
                     self.resolve(**kwargs, allow_out_of_pool=True)
@@ -254,8 +253,8 @@ class VariantTests(unittest.TestCase):
             "efficient": "HL GHM GNM CNH SM AL",
             "balanced": "SM GNM OM OH FM GNH SH AH AL FH MFH",
             "performance": "GNH GNX OH SX OX AX FH",
-            "bulk": "SL TM TH SM SH SX SMAX OX OH FH",
-            "browser-3d": "SM SH SX SMAX AMAX",
+            "browser-3d": "SM SX AL AMAX OM GNH FH GNX",
+            "complex-3d": "SH SX OH OX AMAX GNH FH GNX",
             "ui-pro": "AL AL SM OM SX OX MFX GNH",
             "council": "SMAX OX GNX",
             "council-max": "SMAX OX GNX FH AX MFX",
@@ -268,7 +267,30 @@ class VariantTests(unittest.TestCase):
         self.assertEqual({mode: [e["profile"] for e in pool] for mode, pool in pools.items()},
                          {mode: codes.split() for mode, codes in expected.items()})
         self.assertEqual(list(self.config["variants"]), ["codex-primary"])
-        self.assertEqual(set(self.config["variants"]["codex-primary"]["modes"]), {"bulk"})
+        self.assertEqual(self.config["variants"]["codex-primary"]["modes"], {})
+
+    def test_3d_visual_review_and_on_call_neon_across_hosts(self):
+        for mode, opus in (("browser-3d", "OM"), ("complex-3d", "OH")):
+            for design in self.config["designs"]:
+                with self.subTest(mode=mode, design=design):
+                    kwargs = dict(mode=mode, design=design)
+                    self.assertEqual(bundle.resolve(self.config, code=opus, **kwargs)["choices"][0]["code"], opus)
+                    review = bundle.resolve(self.config, role="qa", **kwargs)
+                    self.assertNotIn("GNX", {c["code"] for c in review["choices"]})
+                    gnh = bundle.resolve(self.config, code="GNH", role="qa", **kwargs)["choices"][0]
+                    self.assertTrue(gnh["independent_review"])
+                    for selector in ({"code": "GNX"}, {"slot": "neon-counterhypothesis"}):
+                        gnx = bundle.resolve(self.config, role="research", **kwargs, **selector)["choices"][0]
+                        self.assertEqual((gnx["code"], gnx["dispatch"], gnx["effort"]),
+                                         ("GNX", "external-gemini", "xhigh"))
+                        self.assertTrue(gnx["explicit_only"])
+                        self.assertTrue(gnx["escalation"])
+                        self.assertTrue(gnx["execution"]["adapter_required"])
+                        self.assertFalse(gnx["execution"]["account_access_verified"])
+                    with self.assertRaisesRegex(ValueError, "role/lifecycle"):
+                        bundle.resolve(self.config, code="GNX", role="implementation", **kwargs)
+        browser = bundle.resolve(self.config, mode="browser-3d", role="browser")
+        self.assertEqual([choice["code"] for choice in browser["choices"]], ["AL"])
 
     def test_exact_catalog_ids_efforts_and_retained_meanings(self):
         families = {
@@ -400,7 +422,8 @@ class VariantTests(unittest.TestCase):
             for mode, pool in bundle.mode_pools(config, variant).items():
                 self.assertEqual({"FM", "FH", "FX", "FMAX"} & {entry["profile"] for entry in pool},
                                  {"FM", "FH"} if mode == "balanced" else
-                                 {"FH"} if mode in {"council-max", "frontier-research", "performance", "bulk"} else set())
+                                 {"FH"} if mode in {"council-max", "frontier-research", "performance",
+                                                    "browser-3d", "complex-3d"} else set())
             for code in ("FM", "FH", "FX", "FMAX"):
                 with self.assertRaisesRegex(ValueError, "outside"):
                     bundle.resolve(config, variant=variant, mode="efficient", code=code)

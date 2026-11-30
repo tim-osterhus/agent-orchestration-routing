@@ -34,7 +34,7 @@ LIMIT_KEYS = ("max_parallel_workers", "max_external_sessions_per_assignment")
 
 
 def check_mode(mode):
-    require(mode not in {"hiq", "amusing", "balanced-split"},
+    require(mode not in {"hiq", "amusing", "balanced-split", "bulk"},
             f"Routing mode {mode} is retired. Select balanced or performance explicitly.")
     require(mode != "fast", "Routing mode fast is retired. Select efficient, performance, or balanced explicitly.")
     require(mode != "tokenburn", "Routing mode tokenburn is retired. Select a provider burn mode explicitly.")
@@ -139,7 +139,7 @@ def validate(config):
         require(target is None or type(target) is int and target > 0, f"Invalid context target in {code}")
     pools = []
     for name, variant in config.get("variants", {}).items():
-        require(variant.get("modes"), f"Missing mode pools in variant {name}")
+        require(isinstance(variant.get("modes"), dict), f"Expected a mode pool mapping in variant {name}")
         require(not set(variant["modes"]) & set(BURN_PROVIDERS), "Burn pools must be shared top-level modes")
         require(config["default_mode"] in mode_pools(config, name), f"Unknown default mode in variant {name}")
         pools.extend(mode_pools(config, name).items())

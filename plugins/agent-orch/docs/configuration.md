@@ -19,7 +19,7 @@ claude plugin marketplace add tim-osterhus/agent-orchestration-routing
 claude plugin install agent-orch@agent-orchestration-routing
 ```
 
-Invoke it explicitly with `/agent-orch:agent-orch-router` and select design `claude-plugin`, for example with the [Bulk](../skills/agent-orch-router/modes/codex-primary-bulk.md) pool. The plugin's router copy sets `disable-model-invocation: true`. Claude Delegation and other skills in this checkout are not part of the plugin.
+Invoke it explicitly with `/agent-orch:agent-orch-router` and select design `claude-plugin`. The plugin's router copy sets `disable-model-invocation: true`. Claude Delegation and other skills in this checkout are not part of the plugin.
 
 Codex profile agents are Haiku relays for the vendored Codex companion runtime; its provenance and patches are in `plugins/agent-orch/runtime/codex/VENDORED.md`. Each assignment starts or resumes a persistent app-server thread with your existing Codex login and configuration. Sandboxes come from `codex.sandbox_by_role` (read-only or workspace-write) with `approval_policy: never`; other Codex approval or sandbox settings fail for this design. Claude profile agents pin the exact model and effort. HK's context target becomes `autoCompactWindow`, still a soft target.
 
@@ -44,7 +44,7 @@ Regenerate it with the same `plugin` action without `--check`. Generation copies
 | `slots`, `bindings` | Stable job descriptions and mode-specific exact-profile assignments. Eligibility remains on the pool entry. |
 | `adapters` | Availability by exact `provider:access_mode` route. A known adapter does not establish current account access, tools, or permissions. |
 | `profiles` | One master catalog of exact model, provider, effort, target tier, soft context target, and descriptions. Aliases use `alias_of`. |
-| `default_variant`, `variants` | The bundled variant retains Bulk. Custom variants may add pools independently of host design. |
+| `default_variant`, `variants` | Custom variants may add pools independently of host design. |
 | `modes` | Shared mode pools and custom/preset pools. Entries define role, lifecycle, review, and fallback eligibility. |
 | `selection.bias` | Low/default/high selection preference. It never changes model effort or sorts unknown benchmark values. |
 | `execution_style` | Pure orchestration or supporting delegation. |
@@ -57,13 +57,15 @@ Keep your edits in an ignored `config/local.json` and pass `--overlay config/loc
 
 Bundled concurrency caps are null. Actual runtime, provider, project, and explicit assignment limits still apply. Existing positive numeric overlays remain assignment-wide ceilings. Idle persistent threads consume no active-session capacity. Claude helpers may delegate within selected permissions, tools, pool, role, and ownership. This does not enable disabled Orchestration, change permission defaults, or authorize nested Codex controllers.
 
-The built-in Efficient, Balanced, and Performance pools are shared. Bulk retains the `codex-primary` variant. If you define custom variants, top-level mode pools take precedence. Variant selection does not change controller design, permissions, or bias.
+All built-in mode pools are shared. If you define custom variants, top-level mode pools take precedence. Variant selection does not change controller design, permissions, or bias.
 
 The modes use one shared catalog. The [router entrypoint](../skills/agent-orch-router/SKILL.md) links the common dispatch contract and each mode's pool, task-fit guidance, workflow, and acceptance rules. Native routing does not require reading JSON. Pool sizes are bundled choices, not hard limits on custom configuration.
 
 [UI-Pro](../skills/agent-orch-router/modes/ui-pro.md) uses SX/OX/MFX for same-build review. GNH replaces MFX when its route is unavailable or on explicit selection. AL captures and checks interaction. The inspector can see configured adapter routes but cannot detect live account or tool failure.
 
-Balanced uses FM for difficult implementation. FH can reason, implement, or review in Performance and Bulk. FX/FMAX remain on-call. No Fable profile appears in the Opus/Haiku preset.
+[3D](../skills/agent-orch-router/modes/3d.md) shares one workflow across Browser and Complex without selecting a controller model. Use `--mode browser-3d` or `--mode complex-3d` in the inspector. GNX is on-call in either variation and requires explicit selection.
+
+Balanced uses FM for difficult implementation. FH can reason, implement, or review in Performance. FX/FMAX remain on-call. No Fable profile appears in the Opus/Haiku preset.
 
 The [Fable usage-cap policy](../skills/agent-orch-router/references/fable-prompting.md#automatic-usage-cap-fallback) preauthorizes FM→OH, FH→OX, FX→OMAX, and FMAX→OMAX only after explicit provider usage exhaustion. Pool catalogs remain unchanged. Coordinators apply the trigger, terminal-run, neutral-review, diversity, and disclosure rules. The mapped Opus profile continues the original authorized Fable role/lifecycle, overriding its normal eligibility fences without expanding authority or capabilities. Offline tools neither detect exhaustion nor execute retries. Record mapped role/lifecycle exceptions with `--role-override` even in-pool. Add `--allow-out-of-pool` when needed, retaining the original role and selected Claude workflow.
 
@@ -79,7 +81,7 @@ The existing `muse:muse_code_subscription` adapter route supports MFH in Balance
 
 Bundled Codex profiles target Standard tier without enforcing it. Launch plans do not set a tier and may inherit runtime settings. Verify and report the effective or inherited tier, or disclose unavailable verification. Do not change global speed settings.
 
-`fast` and `tokenburn` are retired modes, not aliases. Select `efficient`, `performance`, or `balanced` explicitly, or select the relevant provider burn mode. Retired Fast codes (`LF`, `SF`, `SMF`, `SHF`, `SXF`, `ALF`, `AMF`, `AHF`, `AXF`, `AUF`) fail with migration guidance. Their remaining Standard counterparts retain model and effort. `AU` is no longer bundled. Its exact runtime compatibility was not established, and lookup fails without substitution.
+`bulk`, `fast`, and `tokenburn` are retired modes, not aliases. Select `efficient`, `performance`, or `balanced` explicitly, or select the relevant provider burn mode. Retired Fast codes (`LF`, `SF`, `SMF`, `SHF`, `SXF`, `ALF`, `AMF`, `AHF`, `AXF`, `AUF`) fail with migration guidance. Their remaining Standard counterparts retain model and effort. `AU` is no longer bundled. Its exact runtime compatibility was not established, and lookup fails without substitution.
 
 `CMAX` is retired. Select `SNX` for XHigh or `SNMAX` for the newly verified Max configuration explicitly. Remove retired entries from complete configs and overlays before validation.
 
