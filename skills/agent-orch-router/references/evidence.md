@@ -28,6 +28,12 @@ The 2026-11-12 role cleanup removes inherited Astra browser-only and general-mod
 
 [OpenAI's Terra guidance](https://developers.openai.com/api/docs/guides/latest-model) supports visual reasoning, computer use, and source-grounded writing. Start at Medium and raise effort when checked gains justify extra time and tokens. No controlled comparison establishes universal Low/Medium/High task rankings.
 
+### 3D authoring — checked 2026-11-30
+
+[Meshy](https://www.meshy.ai/blog/gemini-4-3d-benchmark) tested 12 web and asset tasks through vendor CLIs. Neon XHigh tied Astra Max on the web track and led on assets. Neon High led [Spline Arena](https://spline.design/arena) scene ratings but took about three times as long as Sol High there. Astra Max led [AA-3D](https://artificialanalysis.ai/evaluations/aa-3d) on eligible interactive web scenes.
+
+These results support GNH as a starting author, GNX for selected escalation, and AMAX for hard spatial work. They do not isolate the benefit of extra Neon effort or establish production rigging or engine reliability. For local comparisons, hold inputs and tool access constant. Compare time to accepted result, human corrections, and maintainability.
+
 ## Terra practitioner anecdote
 
 Matt Maher reports successful [established-workflow implementation](https://www.youtube.com/watch?v=KwHKVA9fjd4&t=254). He prefers Terra over Sol for [structuring his own dictated material](https://www.youtube.com/watch?v=KwHKVA9fjd4&t=406). He also reports [problem-framing failures](https://www.youtube.com/watch?v=KwHKVA9fjd4&t=566) and [loops in unfamiliar UI](https://www.youtube.com/watch?v=KwHKVA9fjd4&t=821).

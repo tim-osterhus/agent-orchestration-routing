@@ -63,7 +63,7 @@ The modes use one shared catalog. The [router entrypoint](../skills/agent-orch-r
 
 [UI-Pro](../skills/agent-orch-router/modes/ui-pro.md) uses SX/OX/MFX for same-build review. GNH replaces MFX when its route is unavailable or on explicit selection. AL captures and checks interaction. The inspector can see configured adapter routes but cannot detect live account or tool failure.
 
-[3D](../skills/agent-orch-router/modes/3d.md) shares one workflow across Browser and Complex without selecting a controller model. Use `--mode browser-3d` or `--mode complex-3d` in the inspector. GNX is on-call in either variation and requires explicit selection.
+[3D](../skills/agent-orch-router/modes/3d.md) shares one workflow across Browser and Complex without selecting a controller model. Use `--mode browser-3d` or `--mode complex-3d` in the inspector. GNH is first for suitable authoring with verified tools. Select GNX explicitly for implementation or diagnosis that warrants escalation.
 
 Balanced uses FM for difficult implementation. FH can reason, implement, or review in Performance. FX/FMAX remain on-call. No Fable profile appears in the Opus/Haiku preset.
 

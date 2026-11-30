@@ -253,8 +253,8 @@ class VariantTests(unittest.TestCase):
             "efficient": "HL GHM GNM CNH SM AL",
             "balanced": "SM GNM OM OH FM GNH SH AH AL FH MFH",
             "performance": "GNH GNX OH SX OX AX FH",
-            "browser-3d": "SM SX AL AMAX OM GNH FH GNX",
-            "complex-3d": "SH SX OH OX AMAX GNH FH GNX",
+            "browser-3d": "GNH SM SX AL AMAX OM FH GNX",
+            "complex-3d": "GNH SH SX OH OX AMAX FH GNX",
             "ui-pro": "AL AL SM OM SX OX MFX GNH",
             "council": "SMAX OX GNX",
             "council-max": "SMAX OX GNX FH AX MFX",
@@ -269,18 +269,29 @@ class VariantTests(unittest.TestCase):
         self.assertEqual(list(self.config["variants"]), ["codex-primary"])
         self.assertEqual(self.config["variants"]["codex-primary"]["modes"], {})
 
-    def test_3d_visual_review_and_on_call_neon_across_hosts(self):
+    def test_3d_primary_and_on_call_neon_authoring_across_hosts(self):
+        no_neon = bundle.merge(self.config, {"adapters": {"gemini:antigravity_subscription": {"verified": False}}})
         for mode, opus in (("browser-3d", "OM"), ("complex-3d", "OH")):
             for design in self.config["designs"]:
                 with self.subTest(mode=mode, design=design):
                     kwargs = dict(mode=mode, design=design)
                     self.assertEqual(bundle.resolve(self.config, code=opus, **kwargs)["choices"][0]["code"], opus)
+                    authoring = bundle.resolve(self.config, role="implementation", **kwargs)
+                    gnh = authoring["choices"][0]
+                    self.assertEqual((gnh["code"], gnh["slot"], gnh["dispatch"]),
+                                     ("GNH", "scene-author", "external-gemini"))
+                    self.assertFalse(gnh["execution"]["account_access_verified"])
+                    self.assertNotIn("GNX", {c["code"] for c in authoring["choices"]})
+                    unavailable = bundle.resolve(no_neon, **kwargs)
+                    self.assertIn("GNH", unavailable["unavailable_profiles"])
+                    self.assertNotIn("GNH", {c["code"] for c in unavailable["choices"]})
                     review = bundle.resolve(self.config, role="qa", **kwargs)
-                    self.assertNotIn("GNX", {c["code"] for c in review["choices"]})
-                    gnh = bundle.resolve(self.config, code="GNH", role="qa", **kwargs)["choices"][0]
-                    self.assertTrue(gnh["independent_review"])
-                    for selector in ({"code": "GNX"}, {"slot": "neon-counterhypothesis"}):
-                        gnx = bundle.resolve(self.config, role="research", **kwargs, **selector)["choices"][0]
+                    eligible_review = {c["code"] for c in review["choices"]}
+                    self.assertTrue({"GNH", "GNX"}.isdisjoint(eligible_review))
+                    self.assertIn("AMAX", eligible_review)
+                    for role, selector in (("research", {"code": "GNX"}),
+                                           ("implementation", {"slot": "scene-escalation"})):
+                        gnx = bundle.resolve(self.config, role=role, **kwargs, **selector)["choices"][0]
                         self.assertEqual((gnx["code"], gnx["dispatch"], gnx["effort"]),
                                          ("GNX", "external-gemini", "xhigh"))
                         self.assertTrue(gnx["explicit_only"])
@@ -288,7 +299,7 @@ class VariantTests(unittest.TestCase):
                         self.assertTrue(gnx["execution"]["adapter_required"])
                         self.assertFalse(gnx["execution"]["account_access_verified"])
                     with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                        bundle.resolve(self.config, code="GNX", role="implementation", **kwargs)
+                        bundle.resolve(self.config, code="GNH", role="qa", **kwargs)
         browser = bundle.resolve(self.config, mode="browser-3d", role="browser")
         self.assertEqual([choice["code"] for choice in browser["choices"]], ["AL"])
 

@@ -1,6 +1,6 @@
 # Local Antigravity CLI
 
-Read for GHM, GNM, GNH, or GNX. Use standalone `agy` on the existing Google subscription, not the Gemini API, a relay, Orchestrator (Neon), or `/swarm`.
+Read for GHM, GNM, GNH, or GNX. Default to standalone `agy` on the existing Google subscription, not the Gemini API, a relay, Orchestrator (Neon), or `/swarm`. For optional editor integration, see [3D authoring](#3d-authoring).
 
 | Alias | Exact `agy --model` ID | Effort |
 | --- | --- | --- |
@@ -25,5 +25,11 @@ jq -cn --rawfile prompt "$run_dir/prompt.txt" '{event:"user",message:{content:$p
 Do not disable slash command expansion when relying on plan mode. Start the prompt with a plain-text work-order header, not a slash command.
 
 Check the process exit, reported model selection, terminal result, and conversation ID. Verify material claims against local evidence and inspect any tool actions. Disclose missing route metadata. For continuity, resume only the recorded conversation. Never resume an earlier conversation for independent review.
+
+## 3D authoring
+
+Verify the exact model, effort, subscription route, and tools on the intended authoring host. Prove a disposable edit, save, reopen, and playback or target import before relying on a new route. Screenshot access does not prove authoring or runtime access. Report missing tools before selecting another eligible profile. Do not silently substitute after dispatch.
+
+For Unreal, the [Assistant panel's Custom ACP option](https://dev.epicgames.com/documentation/unreal-engine/run-external-ai-agents-in-the-unreal-assistant-panel-in-unreal-engine) can pair with [Antigravity ACP](https://antigravity.google/docs/ide/extensions/acp/) as a candidate route. Set the command to the installed `agy` and the arguments to `acp --process-per-session` for editor-configured HTTP MCP. ACP links the agent session to the panel. Unreal MCP exposes editor tools. Confirm both on the target installation and verify the cached Google login and selected model/effort. The bundle does not configure or certify this route.
 
 [Google model selector](https://antigravity.google/docs/models) · [Headless CLI](https://antigravity.google/docs/cli/headless/)

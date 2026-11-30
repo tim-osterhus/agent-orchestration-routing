@@ -100,24 +100,24 @@
       {"slot": "neon-design-fallback", "roles": ["qa", "spec-review"], "independent_review": true, "final_only": true, "requires_verified_adapter": true, "fit": "Fill the same design seat on confirmed MFX or Muse-route unavailability, or on explicit request. Apply the same rubric and report a verdict on the final build.", "fallback_for": "investigate-deep"}
     ],
     "browser-3d": [
-      {"slot": "standard", "fit": "Build web interactions and scene integration. Keep asset loading and state changes testable."},
-      {"slot": "hard", "fit": "Reproduce and fix difficult shader, rendering, interaction, or frame-performance defects."},
-      {"slot": "browser", "roles": ["browser"], "specialist": true, "fit": "Use verified browser tools to exercise live interactions and capture evidence from the target build."},
-      {"slot": "broad", "fit": "Create or refine geometry, materials, lighting, and composition with verified 3D tools."},
-      {"slot": "opus-medium", "fit": "Build or improve maintainable asset imports, manifests, and scene assembly."},
-      {"slot": "neon-diagnosis", "roles": ["qa", "spec-review"], "requires_verified_adapter": true, "independent_review": true, "fit": "Critique same-build visual evidence against the brief. Flag defects without claiming live browser verification."},
-      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Offer a bounded alternate concept when visual direction stalls. Compare it against the same brief."},
-      {"slot": "neon-counterhypothesis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "When evidence supports several causes for a visual or performance defect, propose a check that distinguishes them."}
+      {"slot": "scene-author", "roles": ["implementation", "frontend", "integration"], "requires_verified_adapter": true, "fit": "Lead scene kits, lighting, and bounded gameplay or procedural tooling within the existing architecture."},
+      {"slot": "standard", "fit": "Handle routine web code, asset imports, integration, and repairs."},
+      {"slot": "hard", "fit": "Reproduce and fix shader, runtime interaction, and frame-performance defects."},
+      {"slot": "browser", "roles": ["browser"], "specialist": true, "fit": "Exercise live interactions and capture the target build with verified browser tools."},
+      {"slot": "broad", "fit": "Challenge topology, transitions, and spatial invariants independently. Author difficult fixes when assigned."},
+      {"slot": "opus-medium", "fit": "Keep asset imports, manifests, and scene assembly maintainable."},
+      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Try a different visual direction or a different solution to stalled engineering work."},
+      {"slot": "scene-escalation", "roles": ["research", "planning", "implementation", "integration", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "Investigate or build changes coupling navigation, collision, and persistence. Distinguish competing causes before fixing."}
     ],
     "complex-3d": [
-      {"slot": "deep", "fit": "Build modular asset and reproducible export pipelines. Test one reusable kit before scaling production."},
-      {"slot": "hard", "fit": "Reproduce and fix shader, build, or performance defects using the target toolchain and focused measurements."},
-      {"slot": "opus-author", "fit": "Implement substantial engine behavior or tooling while preserving scene and runtime constraints."},
-      {"slot": "opus-deep", "fit": "Handle difficult cross-system integration or independently check the final build and technical acceptance evidence."},
-      {"slot": "broad", "fit": "Author or refine geometry, materials, rigs, and scenes through verified Blender or equivalent authoring tools."},
-      {"slot": "neon-diagnosis", "roles": ["qa", "spec-review"], "requires_verified_adapter": true, "independent_review": true, "fit": "Review animation and visual continuity against same-candidate evidence. Do not infer rig or import correctness from renders."},
-      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Offer a bounded storyboard or alternate art direction when the selected approach stalls."},
-      {"slot": "neon-counterhypothesis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "Separate plausible failures across authoring, export, and engine import. Propose the smallest check that distinguishes them."}
+      {"slot": "scene-author", "roles": ["implementation", "frontend", "integration"], "requires_verified_adapter": true, "fit": "Lead environment slices, modular assets, materials, lighting, and environmental animation. Prove the intended view."},
+      {"slot": "deep", "fit": "Build modular asset pipelines, repeatable exports, and production tooling."},
+      {"slot": "hard", "fit": "Reproduce and fix shader, build, and performance defects in the target toolchain."},
+      {"slot": "opus-author", "fit": "Serve as an alternate author for substantial engine behavior or tooling."},
+      {"slot": "opus-deep", "fit": "Handle difficult integration or independently verify the final artifact."},
+      {"slot": "broad", "fit": "Resolve difficult geometry or scene defects. Independently verify high-risk spatial behavior when not the author."},
+      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Try a different visual direction or a different solution to stalled engineering work."},
+      {"slot": "scene-escalation", "roles": ["research", "planning", "implementation", "integration", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "Investigate or build tightly constrained geometry and rigs. Isolate failures across authoring, export, and engine import."}
     ],
     "council": [
       {"slot": "max-code", "fit": "`gpt-6.2-sol` at `max`. Required decision member.", "roles": ["research", "planning", "qa", "spec-review"]},
@@ -264,6 +264,8 @@
     "glm:public_api_or_self_hosted_weights": {"verified": false}
   },
   "slots": {
+    "scene-author": {"description": "Primary author for scoped 3D scenes and features with verified tools."},
+    "scene-escalation": {"description": "Explicit escalation for coupled 3D implementation or discriminating diagnosis."},
     "neon-diagnosis": {"description": "Trace a scoped repository issue or critique a fix. Return source anchors and a check that distinguishes competing causes."},
     "neon-member": {"description": "Challenge assumptions and compare a distinct, source-backed option."},
     "astra-member": {"description": "Stress-test the decision against cross-system constraints and failure cases."},
@@ -333,24 +335,24 @@
         "neon-design-fallback": "GNH"
       },
       "browser-3d": {
+        "scene-author": "GNH",
         "standard": "SM",
         "hard": "SX",
         "browser": "AL",
         "broad": "AMAX",
         "opus-medium": "OM",
-        "neon-diagnosis": "GNH",
         "fable": "FH",
-        "neon-counterhypothesis": "GNX"
+        "scene-escalation": "GNX"
       },
       "complex-3d": {
+        "scene-author": "GNH",
         "deep": "SH",
         "hard": "SX",
         "opus-author": "OH",
         "opus-deep": "OX",
         "broad": "AMAX",
-        "neon-diagnosis": "GNH",
         "fable": "FH",
-        "neon-counterhypothesis": "GNX"
+        "scene-escalation": "GNX"
       },
       "council": {
         "max-code": "SMAX",
