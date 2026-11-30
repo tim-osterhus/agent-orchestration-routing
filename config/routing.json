@@ -187,11 +187,7 @@
   },
   "codex": {
     "sandbox_by_role": {
-      "default": "workspace-write",
-      "research": "read-only",
-      "planning": "read-only",
-      "qa": "read-only",
-      "spec-review": "read-only"
+      "default": "danger-full-access"
     },
     "approval_policy": "never",
     "bypass_approvals_and_sandbox": false,
@@ -221,7 +217,7 @@
         "max_turns": null
       },
       "implementation": {
-        "permission_mode": "auto",
+        "permission_mode": "bypassPermissions",
         "permission_prompts": "none",
         "tools": "default",
         "allowed_tools": [],

@@ -15,10 +15,11 @@ const companion = fileURLToPath(new URL("../scripts/codex-companion.mjs", import
 const usage = (total) => ({ inputTokens: total - 10, cachedInputTokens: 5, outputTokens: 10, reasoningOutputTokens: 4, totalTokens: total });
 
 // finishAfterMs: null keeps the turn running until the test ends. commandAtMs: when Codex starts a command.
-async function fakeBroker(root, { finishAfterMs, commandAtMs = null }) {
+async function fakeBroker(root, { finishAfterMs, commandAtMs = null, sandboxOverride = null }) {
   const endpoint = createBrokerEndpoint(root + randomUUID().slice(0, 8));
   const target = parseBrokerEndpoint(endpoint).path;
   const methods = [];
+  const sandboxRequests = [];
   const sockets = new Set();
   const timers = new Set();
   const server = net.createServer(socket => {
@@ -36,8 +37,12 @@ async function fakeBroker(root, { finishAfterMs, commandAtMs = null }) {
         buffer = buffer.slice(newline + 1);
         if (request.id === undefined) continue;
         methods.push(request.method);
+        if (request.method === "thread/start" || request.method === "thread/resume") sandboxRequests.push(request.params.sandbox);
+        const sandboxTypes = { "read-only": "readOnly", "workspace-write": "workspaceWrite", "danger-full-access": "dangerFullAccess" };
         const result = request.method === "initialize" ? { userAgent: "offline-test" }
-          : request.method === "thread/start" ? { thread: { id: "thread-1" }, model: "gpt-6.1-sol", reasoningEffort: "high", approvalPolicy: "never", sandbox: { type: "readOnly" } }
+          : request.method === "thread/start" || request.method === "thread/resume"
+            ? { thread: { id: "thread-1" }, model: "gpt-6.1-sol", reasoningEffort: "high", approvalPolicy: "never",
+              sandbox: { type: sandboxOverride ?? sandboxTypes[request.params.sandbox] } }
           : request.method === "turn/start" ? { turn: { id: "turn-1", status: "inProgress" } }
           : {};
         socket.write(JSON.stringify({ id: request.id, result }) + "\n");
@@ -62,7 +67,7 @@ async function fakeBroker(root, { finishAfterMs, commandAtMs = null }) {
   if (process.platform !== "win32") fs.mkdirSync(path.dirname(target), { recursive: true });
   await new Promise((resolve, reject) => { server.once("error", reject); server.listen(target, resolve); });
   return {
-    endpoint, methods,
+    endpoint, methods, sandboxRequests,
     async close() {
       for (const timer of timers) clearTimeout(timer);
       for (const socket of sockets) socket.destroy();
@@ -99,6 +104,48 @@ function run(args, { root, env }) {
 }
 
 const relayArgs = order => ["--json", "--detach", "--wait-ms", "300", "--model", "gpt-6.1-sol", "--effort", "high", "--prompt-file", order];
+
+test("full access requests the correct sandbox and cannot replace a recorded work order in place", { timeout: 20000 }, async () => {
+  const broker = await fakeBroker(os.tmpdir(), { finishAfterMs: 120 });
+  const space = workspace(broker);
+  try {
+    const args = [...relayArgs(space.order), "--full-access"];
+    const invalid = await run([...args, "--write"], space);
+    assert.equal(invalid.code, 1);
+    assert.match(invalid.stderr, /Choose either --write or --full-access/);
+    assert.equal(broker.methods.length, 0);
+    let result = await run(args, space);
+    while (result.json?.status === "running") result = await run(args, space);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.json.route.observed.sandbox, "dangerFullAccess");
+    assert.deepEqual(broker.sandboxRequests, ["danger-full-access"]);
+    const refused = await run(relayArgs(space.order), space);
+    assert.equal(refused.code, 1);
+    assert.match(refused.stderr, /different permissions/);
+    assert.deepEqual(broker.sandboxRequests, ["danger-full-access"]);
+  } finally {
+    await broker.close();
+    fs.rmSync(space.root, { recursive: true, force: true });
+  }
+});
+
+test("a managed sandbox mismatch prevents any task turn", { timeout: 20000 }, async () => {
+  const broker = await fakeBroker(os.tmpdir(), { finishAfterMs: 120, sandboxOverride: "readOnly" });
+  const space = workspace(broker);
+  try {
+    const args = [...relayArgs(space.order), "--full-access", "--resume-thread", "thread-1"];
+    let result = await run(args, space);
+    while (result.json?.status === "running") result = await run(args, space);
+    assert.equal(result.code, 1);
+    assert.match(result.json.error.message, /did not confirm sandbox danger-full-access.*no turn was started/);
+    assert.deepEqual(broker.sandboxRequests, ["danger-full-access"]);
+    assert.ok(broker.methods.includes("thread/resume"));
+    assert.ok(!broker.methods.includes("turn/start"));
+  } finally {
+    await broker.close();
+    fs.rmSync(space.root, { recursive: true, force: true });
+  }
+});
 
 test("detached relay returns within its wait budget, then the identical command collects one result", { timeout: 20000 }, async () => {
   const broker = await fakeBroker(os.tmpdir(), { finishAfterMs: 1500 });

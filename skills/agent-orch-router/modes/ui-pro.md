@@ -61,7 +61,7 @@ Check the scoped diff for unrelated churn without dropping coverage. Freeze it d
 
 Required default members are the max-code, opus-deep, and investigate-deep bindings: **SX, OX, MFX**. Each reviews the identical final revision/build independently in a fresh context. Record that identity in every packet and confirm each reply names it. Withhold council findings and verdicts until all assigned members return.
 
-Run sequentially when real limits require it. If MFX or its verified Muse route is unavailable, replace MFX with GNH. Explicit GNH selection also replaces MFX. Never seat both together or replace MFX because of its verdict. Verify screenshot access and give GNH the same final build, rubric, and review authority. GNH uses the [UI-Pro plan route](../references/antigravity.md) with `--mode plan --sandbox`; AL retains browser checks.
+Run sequentially when real limits require it. If MFX or its verified Muse route is unavailable, replace MFX with GNH. Explicit GNH selection also replaces MFX. Never seat both together or replace MFX because of its verdict. Verify screenshot access and give GNH the same final build, rubric, and review authority. GNH uses the [Antigravity CLI](../references/antigravity.md) with the selected permission profile. AL retains browser checks.
 
 If another required seat or the alternate is unavailable, report an incomplete council. Do not substitute another profile without authorization, count multiple sessions of one model as diversity, or claim consensus from a partial panel.
 

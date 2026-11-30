@@ -12,6 +12,8 @@ Codex agents are Haiku relays. Each starts or resumes one Codex app-server threa
 
 Give each worker one self-contained work order in this shape. Send Claude agents the work order itself. For a Codex agent, write the work order to a new file in a private run directory outside the project, one file per dispatch including resumes, then send the relay only `Role:`, `Work order file: <absolute path>`, and any `Resume thread:` line. The relay passes the file to Codex unchanged, so the work order never appears in a shell command.
 
+Codex relays request the generated sandbox. Claude agents inherit the parent session's permissions. Start the parent with the intended mode before dispatch. Do not resume with a wider permission profile. Continue under the original settings or start a fresh authorized assignment.
+
 ```text
 Role: implementation
 Profile: SM

@@ -67,8 +67,8 @@ class PluginPackageTests(unittest.TestCase):
                         "Expected at least one documentary profile to exercise the exclusion")
         expected = {f"{p['provider']}-{code.lower()}.md" for code, p in pinned.items()}
         self.assertEqual({path.name for path in (PLUGIN / "agents").glob("*.md")}, expected)
-        write_roles = bundle.codex_write_roles(self.config)
-        self.assertEqual(write_roles, ["implementation", "frontend", "integration", "browser"])
+        self.assertEqual(bundle.codex_plugin_sandboxes(self.config),
+                         dict.fromkeys(self.config["roles"], "danger-full-access"))
         for code, item in pinned.items():
             text = (PLUGIN / "agents" / f"{item['provider']}-{code.lower()}.md").read_text()
             meta = fields(text)
@@ -77,24 +77,24 @@ class PluginPackageTests(unittest.TestCase):
                 self.assertEqual((meta["model"], meta["effort"], meta["tools"]), ("haiku", "low", "Bash"))
                 command = re.search(r"```bash\n(.+)\n```", text)[1]
                 self.assertEqual(command, 'node "${CLAUDE_PLUGIN_ROOT}/runtime/codex/scripts/codex-companion.mjs" task --json --detach '
-                                          f'--model {item["model"]} --effort {item["effort"]} [--write] [--resume-thread <id>] '
+                                          f'--model {item["model"]} --effort {item["effort"]} [--write|--full-access] [--resume-thread <id>] '
                                           '--prompt-file "<work order file>"')
                 # One call per Codex turn was moved to the background at Claude Code's 2-minute Bash timeout.
                 self.assertIn("run the identical command again, unchanged", text)
                 # Claude Code shows each Bash description as the subagent's activity.
                 self.assertIn("set that Bash call's description to the JSON's `description` value, copied exactly", text)
                 self.assertIn("Do not run it in the background", text)
-                self.assertIn("Roles " + ", ".join(write_roles) + " add `--write`", text)
+                self.assertIn(", ".join(self.config["roles"]) + ": add `--full-access`", text)
                 self.assertNotIn("<<", text, "Work orders travel by file, never through a heredoc")
                 self.assertIn("stdout, character for character", text, "A live relay paraphrased the JSON")
             else:
                 self.assertEqual((meta["model"], meta["effort"]), (item["model"], item["effort"]))
                 self.assertNotIn("tools", meta)
+                self.assertNotIn("permissionMode", meta, "Claude Code ignores this field for plugin agents")
                 self.assertEqual(meta.get("autoCompactWindow"), str(item["context_target_tokens"]) if item.get("context_target_tokens") else None)
 
     def test_plugin_agents_reject_unattended_codex_settings_they_cannot_honor(self):
-        for change, message in [({"sandbox_by_role": {"default": "danger-full-access"}}, "read-only and workspace-write"),
-                                ({"approval_policy": "on-request"}, "approval_policy must be never"),
+        for change, message in [({"approval_policy": "on-request"}, "approval_policy must be never"),
                                 ({"bypass_approvals_and_sandbox": True}, "bypass disabled")]:
             config = deepcopy(self.config)
             config["codex"].update(change)
@@ -104,11 +104,21 @@ class PluginPackageTests(unittest.TestCase):
                 bundle.plugin_files(config)
             bundle.resolve(config, code="SM", design="claude-first")
 
+    def test_plugin_generation_honors_narrower_overrides(self):
+        config = bundle.merge(self.config, {
+            "codex": {"sandbox_by_role": {"default": "workspace-write", "qa": "read-only"}},
+        })
+        files = bundle.plugin_files(config)
+        relay = files["agents/codex-sm.md"].decode()
+        self.assertIn("qa: no sandbox flag", relay)
+        self.assertIn("browser: add `--write`", relay)
+
     def test_plugin_design_resolves_pinned_agents_and_refuses_cli_plans(self):
         codex = bundle.resolve(self.config, code="SM", design="claude-plugin")["choices"][0]
         self.assertEqual((codex["dispatch"], codex["agent"]), ("native-codex", "agent-orch:codex-sm"))
         claude = bundle.resolve(self.config, code="OH", role="qa", design="claude-plugin")["choices"][0]
         self.assertEqual((claude["dispatch"], claude["agent"]), ("native-claude", "agent-orch:claude-oh"))
+        self.assertTrue(claude["permission_mode_inherited"])
         muse = bundle.resolve(self.config, mode="balanced", code="MFH", role="qa", final=True, design="claude-plugin")["choices"][0]
         self.assertEqual(muse["dispatch"], "external-muse")
         self.assertNotIn("agent", muse)

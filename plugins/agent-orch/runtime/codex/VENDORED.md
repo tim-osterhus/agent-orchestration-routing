@@ -29,13 +29,15 @@ Live relay progress (2026-11-13): a `--detach` or `--attach` call that has waite
 
 `lib/tracked-jobs.mjs` persists structured relay context and bounded cause chains. `codex-companion.mjs` also writes relay failures beside foreground work orders and emits their JSON with a nonzero exit. Permission and routing policy are unchanged. Read-only reconciliation is documented in the plugin dispatch reference.
 
+Sandbox selection (2026-11-30): `task --full-access` requests the full-access Codex sandbox. The companion checks the sandbox and approval policy before starting a task turn. Existing read-only and workspace-write work-order fingerprints are unchanged. Changing only permissions requires a new work order.
+
 Offline regression command from the repository root:
 
 ```sh
 node --test plugins/agent-orch/runtime/codex/tests/*.test.mjs
 ```
 
-`tests/test_plugin.py` runs these suites as part of the repository checks. Tests use fake clients and an offline broker fixture, not provider requests. They cover the public read-only/workspace-write contract rather than importing private full-access policy.
+`tests/test_plugin.py` runs these suites as part of the repository checks. Tests use fake clients and an offline broker fixture, not provider requests. They cover sandbox requests, refusal on an unconfirmed policy, and detached task identity.
 
 `route.observed.reasoningEffort` is what the thread reports after the effort configuration. Treat any entry in `route.mismatches`, including a reroute, as an inexact route.
 

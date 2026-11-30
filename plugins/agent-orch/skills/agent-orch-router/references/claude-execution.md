@@ -2,8 +2,6 @@
 
 Read only for selected Claude work. Use native workers on a Claude host. From Codex, load the installed Claude Delegation skill and only its relevant launch reference. Preserve authentication, exact profile, owned-process, result-metadata, and lifecycle checks.
 
-QA/spec review defaults to Consultation. Frontier Research research/review also default to Consultation. Authored work defaults to Implementation. Explicit workflow overrides do not change task-role eligibility or authorize edits.
-
-Permissions remain independently configurable. UI-Pro may use `--claude-mode implementation` for full-tool, review-scoped checks. Obtain the required profile selection rather than silently widening access. Verify session-scoped memory/context isolation separately before calling a review independent.
+Routed assignments use the Implementation launch settings by default, including QA and research. Request full tools and permission bypass for trusted work unless narrower settings apply. An explicit Consultation uses its own controls. A review work order still does not authorize edits. Verify native host permissions and session isolation separately.
 
 Retain any configured Claude 60-minute assignment lifecycle unless overridden. Share remaining budgets across resumes and rounds rather than resetting them. Provider guidance adds no account access or authority.

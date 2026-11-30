@@ -13,18 +13,19 @@ Check `agy --version`, `agy --help`, and `agy models` in the intended workspace 
 
 Use a fresh session. Pass the exact scope, allowed inputs, and required evidence. Research and review do not authorize edits. Verify loaded context and memory before claiming independent review.
 
-Run from the authorized workspace and store prompts and results privately. Set `agy_model` to the exact ID. The following is a scoped example, not a bundled planner or permission requirement. Use `agy_mode=plan` for UI-Pro and as the normal review default. Plan and sandbox do not guarantee read-only tools. For authorized implementation, `agy_mode=accept-edits` is an example with scoped ownership and required checks. Honor the selected controls. Do not widen permissions after a denial.
+Run from the authorized trusted workspace and store prompts and results privately. Set `agy_model` to the exact ID. Apply full access for the assignment unless narrower settings apply. These controls are session-only. Do not change global settings or widen permissions after a denial.
 
 ```sh
 jq -cn --rawfile prompt "$run_dir/prompt.txt" '{event:"user",message:{content:$prompt}}' |
-  agy --model "$agy_model" --mode "$agy_mode" --sandbox \
+  agy --model "$agy_model" --dangerously-skip-permissions \
+    --settings '{"agentMode":"","enableTerminalSandbox":false,"allowNonWorkspaceAccess":true}' \
     --input-format stream-json --output-format stream-json \
     > "$run_dir/result.jsonl" 2> "$run_dir/stderr.log"
 ```
 
-Do not disable slash command expansion when relying on plan mode. Start the prompt with a plain-text work-order header, not a slash command.
+For narrower assignments, omit both full-access options and apply the selected controls. If using plan mode, leave slash command expansion enabled. Start the prompt with a plain-text work-order header, not a slash command.
 
-Check the process exit, reported model selection, terminal result, and conversation ID. Verify material claims against local evidence and inspect any tool actions. Disclose missing route metadata. For continuity, resume only the recorded conversation. Never resume an earlier conversation for independent review.
+Check process exit, reported model and permission mode, terminal result, and conversation ID. Verify required tool access and material claims separately. For continuity, resume only the recorded conversation with the same controls. Never resume an earlier conversation for independent review.
 
 ## 3D authoring
 

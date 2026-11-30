@@ -35,7 +35,7 @@ From the bundle root, with an existing `task.txt`:
 python3 scripts/bundle.py codex-plan --design claude-first --profile SM --role implementation --cwd . --prompt-file task.txt --artifacts .runs/codex
 ```
 
-The plan uses `codex exec` with an exact model/effort and JSONL output. Sandbox and approval choices come from the separate Codex configuration. The supplied defaults use read-only or workspace-write sandboxing and no interactive prompts. An operator can override them or explicitly configure bypass. The caller verifies that the unattended route supports the configured approval policy, records the session ID, and checks results independently. Sandbox restrictions do not authorize connector side effects or prove that every tool is read-only.
+The plan uses `codex exec` with an exact model/effort and JSONL output. The bundled sandbox requests full access and no interactive prompts. Configure a narrower sandbox or approval profile as needed. Verify effective permissions, record the session ID, and check results independently. Sandbox settings do not authorize connector side effects.
 
 Cross-provider Codex workers are leaves by default. They must not reopen this router, recursively call Claude, or broaden ownership. Claude retains integration and acceptance. The primary session owns cancellation, any user deadline, and accounting for configured external-session limits across descendants.
 

@@ -1269,6 +1269,14 @@ export async function runAppServerTurn(cwd, options = {}) {
       threadId = response.thread.id;
     }
 
+    if (options.verifySandbox) {
+      const expected = { "read-only": "readOnly", "workspace-write": "workspaceWrite", "danger-full-access": "dangerFullAccess" }[options.sandbox];
+      const observed = threadResponse.sandbox?.type;
+      if (!expected || observed !== expected || threadResponse.approvalPolicy !== "never") {
+        throw new Error(`Codex did not confirm sandbox ${options.sandbox} with approval policy never (observed ${observed ?? "unknown"}/${threadResponse.approvalPolicy ?? "unknown"}); no turn was started.`);
+      }
+    }
+
     emitProgress(options.onProgress, `Thread ready (${threadId}).`, "starting", {
       threadId
     });

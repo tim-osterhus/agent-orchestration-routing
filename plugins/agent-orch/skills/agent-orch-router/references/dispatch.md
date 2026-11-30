@@ -18,7 +18,7 @@ Give workers scope, inputs, disjoint write ownership, checks, profiles, and dead
 
 Investigation handoffs cite sources, constraints, edge cases, and gaps.
 
-Preserve host permissions and selected tools, approvals, timeouts, and account routes. Routing imposes no permission policy. Broader checks require profile selection, not silently widened access. Never change accounts, global settings, or capacity automatically.
+Default to full tools and maximum supported permissions for routed workers, including reviewers and researchers, in trusted workspaces. Apply explicit narrower settings and mandatory restrictions first. Use assignment-scoped controls. Verify effective access and report limits on inherited native routes. Never widen after a denial or change accounts, global settings, or capacity automatically.
 
 ## Capacity and completion
 

@@ -315,19 +315,21 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
             choice["fallback_for"] = entry["fallback_for"]
         if plugin_route:
             if item["provider"] == "codex":
-                codex_write_roles(config)
+                codex_plugin_sandboxes(config)
             choice["agent"] = plugin + ":" + agent_name(candidate, item)
         for flag in ("specialist", "independent_review", "escalation", "explicit_only"):
             if entry.get(flag):
                 choice[flag] = True
         if item["provider"] == "claude":
-            selected_mode = claude_mode or ("consultation" if role in {"research", "planning", "qa", "spec-review"} else "implementation")
+            selected_mode = claude_mode or "implementation"
             require(selected_mode in config["claude"]["modes"], "Unknown Claude mode")
             settings = deepcopy(config["claude"]["modes"][selected_mode])
             if selected_mode == "orchestration":
                 require(settings.get("enabled"), "Orchestration is disabled; select an opt-in preset")
                 require(candidate in settings["controller_profiles"], "Profile cannot control this orchestration preset")
             choice.update(claude_mode=selected_mode, execution=settings)
+            if plugin_route:
+                choice["permission_mode_inherited"] = True
         elif item["provider"] == "codex":
             choice["execution"] = deepcopy(config["codex"])
         else:
@@ -385,6 +387,8 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
             plan["required_checks"].append("explicit user authorization for approval and sandbox bypass")
         else:
             args += ["--sandbox", sandbox, "-c", "approval_policy=" + json.dumps(settings["approval_policy"])]
+            if sandbox == "danger-full-access":
+                plan["required_checks"].append("trusted workspace and assignment-scoped full-access settings")
         args += ["-"]
         plan["timeout_seconds"] = settings["timeout_seconds"]
         plan["stdout_file"] = str(Path(artifacts) / "events.jsonl")
@@ -438,7 +442,9 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
                 plan["required_checks"] += ["explicit user authorization for orchestration", "worker model and effort"]
         if settings["permission_mode"] == "bypassPermissions":
             args += ["--dangerously-skip-permissions"]
-            plan["required_checks"].append("explicit assignment-level permission-bypass authorization")
+            plan["required_checks"].append(
+                "trusted workspace and assignment-scoped full-access settings" if choice["claude_mode"] == "implementation"
+                else "explicit assignment-level permission-bypass authorization")
         else:
             args += ["--permission-mode", settings["permission_mode"]]
         if settings["allowed_tools"]:
@@ -460,15 +466,12 @@ def agent_name(code, item):
     return item["provider"] + "-" + code.lower()
 
 
-def codex_write_roles(config):
-    """Roles whose Codex sandbox is workspace-write; plugin agents support only unattended read-only/workspace-write threads."""
+def codex_plugin_sandboxes(config):
+    """Sandbox requests for unattended relay threads."""
     codex = config["codex"]
     require(not codex["bypass_approvals_and_sandbox"] and codex["approval_policy"] == "never",
             "Codex plugin agents run unattended app-server threads: approval_policy must be never and bypass disabled")
-    sandboxes = {role: codex["sandbox_by_role"].get(role, codex["sandbox_by_role"]["default"]) for role in config["roles"]}
-    require(set(sandboxes.values()) <= {"read-only", "workspace-write"},
-            "Codex plugin agents support only read-only and workspace-write sandboxes")
-    return [role for role in config["roles"] if sandboxes[role] == "workspace-write"]
+    return {role: codex["sandbox_by_role"].get(role, codex["sandbox_by_role"]["default"]) for role in config["roles"]}
 
 
 def frontmatter(fields):
@@ -476,8 +479,12 @@ def frontmatter(fields):
 
 
 def codex_agent(config, code, item):
-    write_roles = codex_write_roles(config)
-    read_roles = [role for role in config["roles"] if role not in write_roles]
+    sandboxes = codex_plugin_sandboxes(config)
+    role_controls = "; ".join(
+        f'{", ".join(roles)}: {directive}'
+        for sandbox, directive in (("read-only", "no sandbox flag"), ("workspace-write", "add `--write`"),
+                                   ("danger-full-access", "add `--full-access`"))
+        if (roles := [role for role, value in sandboxes.items() if value == sandbox]))
     summary = f"profile {code} (Codex {item['model']}, {item['effort']})"
     return frontmatter({
         "name": agent_name(code, item),
@@ -487,13 +494,13 @@ You relay one agent-orch-router work order to {summary}. You are a forwarder, no
 
 Your prompt has a `Role:` line, a `Work order file:` line with an absolute path, and optionally a `Resume thread:` line.
 
-1. Roles {", ".join(read_roles)} run read-only. Roles {", ".join(write_roles)} add `--write`. If the role is missing or not listed, return `RELAY ERROR: missing or unknown Role` and run nothing.
+1. Use the sandbox flag for the role: {role_controls}. Never combine flags. If the role is missing or not listed, return `RELAY ERROR: missing or unknown Role` and run nothing.
 2. Use the work order file only if its path is absolute and contains no double quote, backtick, dollar sign, or line break. Otherwise return `RELAY ERROR: unusable Work order file` and run nothing.
 3. If there is a `Resume thread:` id, add `--resume-thread <id>`. Use it only if it contains just letters, digits, hyphens, and underscores. Otherwise return `RELAY ERROR: unusable Resume thread` and run nothing.
 4. Run this single-line Bash command in the foreground with the default Bash timeout. Do not run it in the background:
 
 ```bash
-node "${{CLAUDE_PLUGIN_ROOT}}/runtime/codex/scripts/codex-companion.mjs" task --json --detach --model {item['model']} --effort {item['effort']} [--write] [--resume-thread <id>] --prompt-file "<work order file>"
+node "${{CLAUDE_PLUGIN_ROOT}}/runtime/codex/scripts/codex-companion.mjs" task --json --detach --model {item['model']} --effort {item['effort']} [--write|--full-access] [--resume-thread <id>] --prompt-file "<work order file>"
 ```
 
 5. Each run returns within about 100 seconds, sooner when Codex reports new activity. While its stdout is a JSON object with `"status": "running"`, Codex is still working: run the identical command again, unchanged, and set that Bash call's description to the JSON's `description` value, copied exactly. Do not reply in between. Repeating the command waits on the same Codex run; it never starts a second one.
@@ -736,8 +743,9 @@ def main(argv=None):
                 config = deepcopy(config)
                 config["modes"]["direct-claude"] = [{"profile": code}]
                 mode = "direct-claude"
-                if args.role is None and claude_mode is None:
-                    claude_mode = config["claude"]["default_mode"]
+                if claude_mode is None:
+                    claude_mode = config["claude"]["default_mode"] if args.role is None else (
+                        "consultation" if role in REVIEW_ROLES else "implementation")
             output = resolve(config, mode=mode, code=code, slot=args.slot, role=role, design=args.design,
                              assignment_kind=args.assignment_kind, ongoing=args.ongoing_thread, final=args.final_review,
                              allow_out_of_pool=args.allow_out_of_pool, role_override=args.role_override, claude_mode=claude_mode,

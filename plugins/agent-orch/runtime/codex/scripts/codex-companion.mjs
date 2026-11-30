@@ -90,7 +90,7 @@ function printUsage() {
       "  node scripts/codex-companion.mjs setup [--enable-review-gate|--disable-review-gate] [--json]",
       "  node scripts/codex-companion.mjs review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>]",
       "  node scripts/codex-companion.mjs adversarial-review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>] [focus text]",
-      "  node scripts/codex-companion.mjs task [--background] [--write] [--resume-last|--resume|--fresh|--resume-thread <thread-id>] [--model <model|spark>] [--effort <none|minimal|low|medium|high|xhigh|max>] [prompt]",
+      "  node scripts/codex-companion.mjs task [--background] [--write|--full-access] [--resume-last|--resume|--fresh|--resume-thread <thread-id>] [--model <model|spark>] [--effort <none|minimal|low|medium|high|xhigh|max>] [prompt]",
       "  node scripts/codex-companion.mjs task --detach|--attach [--wait-ms <ms>] [task options] --prompt-file <file>",
       "  node scripts/codex-companion.mjs transfer [--source <claude-jsonl>] [--json]",
       "  node scripts/codex-companion.mjs status [job-id] [--all] [--json]",
@@ -511,7 +511,8 @@ async function executeTaskRun(request) {
     defaultPrompt: resumeThreadId ? DEFAULT_CONTINUE_PROMPT : "",
     model: request.model,
     effort: request.effort,
-    sandbox: request.write ? "workspace-write" : "read-only",
+    sandbox: request.fullAccess ? "danger-full-access" : request.write ? "workspace-write" : "read-only",
+    verifySandbox: true,
     onProgress: request.onProgress,
     persistThread: true,
     threadName: resumeThreadId ? null : buildPersistentTaskThreadName(request.prompt || DEFAULT_CONTINUE_PROMPT)
@@ -627,13 +628,14 @@ function buildTaskJob(workspaceRoot, taskMetadata, write) {
   });
 }
 
-function buildTaskRequest({ cwd, model, effort, prompt, write, resumeLast, resumeThreadId = null, jobId }) {
+function buildTaskRequest({ cwd, model, effort, prompt, write, fullAccess, resumeLast, resumeThreadId = null, jobId }) {
   return {
     cwd,
     model,
     effort,
     prompt,
     write,
+    fullAccess,
     resumeLast,
     resumeThreadId,
     jobId
@@ -725,9 +727,10 @@ function workOrderJobFile(cwd, options) {
 }
 
 function workOrderFingerprint(request) {
-  const { cwd, model, effort, write, resumeLast, resumeThreadId, prompt } = request;
+  const { cwd, model, effort, write, fullAccess, resumeLast, resumeThreadId, prompt } = request;
+  // Preserve existing read-only and workspace-write fingerprints during live plugin updates.
   return crypto.createHash("sha256")
-    .update(JSON.stringify([cwd, model, effort, write, resumeLast, resumeThreadId, prompt]))
+    .update(JSON.stringify([cwd, model, effort, fullAccess ? "danger-full-access" : write, resumeLast, resumeThreadId, prompt]))
     .digest("hex");
 }
 
@@ -883,6 +886,10 @@ async function handleDetachedTask({ cwd, workspaceRoot, options, request, taskMe
     jobId = marker.jobId;
     jobRoot = marker.workspaceRoot;
   } else {
+    if (marker?.fingerprint && [false, true, "full"].some(permission =>
+      marker.fingerprint === workOrderFingerprint({ ...request, write: Boolean(permission), fullAccess: permission === "full" }))) {
+      throw new Error("This work order already has a job with different permissions. Use a new work order file for a new assignment.");
+    }
     fs.rmSync(resultFile, { force: true });
     fs.rmSync(markerFile, { force: true });
     ensureCodexAvailable(cwd);
@@ -998,7 +1005,7 @@ async function handleReview(argv) {
 async function handleTask(argv) {
   const { options, positionals } = parseCommandInput(argv, {
     valueOptions: ["model", "effort", "cwd", "prompt-file", "resume-thread", "wait-ms"],
-    booleanOptions: ["json", "write", "resume-last", "resume", "fresh", "background", "detach", "attach"],
+    booleanOptions: ["json", "write", "full-access", "resume-last", "resume", "fresh", "background", "detach", "attach"],
     aliasMap: {
       m: "model"
     }
@@ -1019,7 +1026,9 @@ async function handleTask(argv) {
   if (resumeThreadId && (resumeLast || fresh)) {
     throw new Error("Choose only one of --resume-thread, --resume/--resume-last, or --fresh.");
   }
-  const write = Boolean(options.write);
+  const fullAccess = Boolean(options["full-access"]);
+  if (fullAccess && options.write) throw new Error("Choose either --write or --full-access.");
+  const write = Boolean(options.write || fullAccess);
   const taskMetadata = buildTaskRunMetadata({
     prompt,
     resumeLast: resumeLast || Boolean(resumeThreadId)
@@ -1036,7 +1045,7 @@ async function handleTask(argv) {
       cwd,
       workspaceRoot,
       options,
-      request: { cwd, model, effort, prompt, write, resumeLast, resumeThreadId },
+      request: { cwd, model, effort, prompt, write, fullAccess, resumeLast, resumeThreadId },
       taskMetadata
     });
     return;
@@ -1053,6 +1062,7 @@ async function handleTask(argv) {
       effort,
       prompt,
       write,
+      fullAccess,
       resumeLast,
       resumeThreadId,
       jobId: job.id
@@ -1078,6 +1088,7 @@ async function handleTask(argv) {
           effort,
           prompt,
           write,
+          fullAccess,
           resumeLast,
           resumeThreadId,
           jobId: job.id,

@@ -86,7 +86,7 @@ class RoutingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "role/lifecycle"):
                 self.resolve(mode="restricted-review", code="OX", role="qa", **kwargs)
         result = self.resolve(mode="restricted-review", code="OX", role="qa", ongoing=True, final=True)
-        self.assertEqual(result["choices"][0]["claude_mode"], "consultation")
+        self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
 
     def test_astra_has_general_eligibility_without_browser_preemption(self):
         browser = self.resolve(mode="performance", role="browser")
@@ -473,7 +473,7 @@ class VariantTests(unittest.TestCase):
                         catalog = bundle.profile(self.config, choice["code"])
                         self.assertEqual((choice["model"], choice["effort"]), (catalog["model"], catalog["effort"]))
                         if choice["provider"] == "claude":
-                            self.assertEqual(choice["execution"], self.config["claude"]["modes"]["consultation"])
+                            self.assertEqual(choice["execution"], self.config["claude"]["modes"]["implementation"])
                         elif choice["provider"] == "codex":
                             self.assertEqual(choice["execution"], self.config["codex"])
                         else:
@@ -563,9 +563,8 @@ class PlanTests(unittest.TestCase):
                 self.assertFalse(plan["executes"])
                 self.assertEqual(self.value(plan["argv"], "--model"), model)
                 self.assertEqual(self.value(plan["argv"], "--effort"), effort)
-                selected_mode = "consultation" if role == "qa" else "implementation"
-                self.assertEqual(plan["profile"]["execution"], self.config["claude"]["modes"][selected_mode])
-                self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
+                self.assertEqual(plan["profile"]["execution"], self.config["claude"]["modes"]["implementation"])
+                self.assertIn("--dangerously-skip-permissions", plan["argv"])
         self.assertEqual(self.config, before)
 
     def test_balanced_fm_usage_fallback_preserves_authority_and_permissions(self):
@@ -609,7 +608,7 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(bundle.resolve(config)["limits"], caps)
 
     def test_consultation_tools_and_spawn_restrictions(self):
-        plan = self.plan(code="OH", role="qa")
+        plan = self.plan(code="OH", role="qa", claude_mode="consultation")
         args = plan["argv"]
         definitions = json.loads(self.value(args, "--agents"))
         self.assertEqual(definitions["review-worker"]["tools"], ["Read", "Glob", "Grep"])
@@ -629,13 +628,13 @@ class PlanTests(unittest.TestCase):
         for code in ("OX", "FH"):
             active = "council-max" if code == "FH" else "council"
             for selected in (self.config, config):
-                plan = self.plan(config=selected, mode=active, code=code, role="planning")
+                plan = self.plan(config=selected, mode=active, code=code, role="planning", claude_mode="consultation")
                 settings = selected["claude"]["modes"]["consultation"]
                 self.assertEqual(self.value(plan["argv"], "--permission-mode"), settings["permission_mode"])
                 self.assertEqual(plan["timeout_seconds"], settings["timeout_seconds"])
                 self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
                 self.assertNotIn("--max-turns", plan["argv"])
-                resumed = self.plan(config=selected, mode=active, code=code, role="planning",
+                resumed = self.plan(config=selected, mode=active, code=code, role="planning", claude_mode="consultation",
                                     resume="12345678-1234-4234-8234-123456789abc")
                 self.assertEqual(resumed["profile"]["execution"], settings)
                 self.assertNotIn("--continue", resumed["argv"])
@@ -644,18 +643,20 @@ class PlanTests(unittest.TestCase):
 
     def test_consultation_can_disable_reviewers(self):
         config = bundle.merge(self.config, {"claude": {"modes": {"consultation": {"reviewer": {"enabled": False}}}}})
-        plan = self.plan(config=config, code="OH", role="qa")
+        plan = self.plan(config=config, code="OH", role="qa", claude_mode="consultation")
         self.assertNotIn("--agents", plan["argv"])
         self.assertEqual(self.value(plan["argv"], "--tools"), "Read,Glob,Grep")
 
-    def test_implementation_is_full_tool_auto_without_bypass(self):
+    def test_routed_review_and_authoring_default_to_full_access(self):
         plan = self.plan(mode="efficient", code="CNH")
-        self.assertEqual(self.value(plan["argv"], "--permission-mode"), "auto")
+        self.assertIn("--dangerously-skip-permissions", plan["argv"])
         self.assertEqual(self.value(plan["argv"], "--tools"), "default")
         self.assertNotIn("--restricted", plan["argv"])
-        self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
         self.assertNotIn("--max-turns", plan["argv"])
         self.assertEqual(plan["timeout_seconds"], 3600)
+        review = self.plan(code="OH", role="qa")
+        self.assertIn("--dangerously-skip-permissions", review["argv"])
+        self.assertEqual(self.value(review["argv"], "--tools"), "default")
 
     def test_custom_consultation_approvals_and_reviewer_tools(self):
         config = bundle.merge(self.config, {"claude": {"modes": {"consultation": {
@@ -664,7 +665,7 @@ class PlanTests(unittest.TestCase):
             "permission_prompts": "host", "reviewer": {"tools": ["Read", "Bash"], "permission_mode": "manual"}
         }}}})
         bundle.validate(config)
-        plan = self.plan(config=config, code="OH", role="qa")
+        plan = self.plan(config=config, code="OH", role="qa", claude_mode="consultation")
         args = plan["argv"]
         definitions = json.loads(self.value(args, "--agents"))
         self.assertEqual(self.value(args, "--tools"), "default")
@@ -676,11 +677,11 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("--restricted", args)
         self.assertIn("configured host permission responder is available", plan["required_checks"])
 
-    def test_configured_implementation_bypass_needs_explicit_authorization(self):
-        config = bundle.merge(self.config, {"claude": {"modes": {"implementation": {"permission_mode": "bypassPermissions"}}}})
+    def test_configured_implementation_can_use_narrower_permissions(self):
+        config = bundle.merge(self.config, {"claude": {"modes": {"implementation": {"permission_mode": "auto"}}}})
         plan = self.plan(config=config, mode="efficient", code="CNH")
-        self.assertIn("--dangerously-skip-permissions", plan["argv"])
-        self.assertIn("explicit assignment-level permission-bypass authorization", plan["required_checks"])
+        self.assertEqual(self.value(plan["argv"], "--permission-mode"), "auto")
+        self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
 
     def test_codex_permissions_and_deadline_are_independent_configuration(self):
         config = bundle.merge(self.config, {"codex": {"sandbox_by_role": {"qa": "workspace-write"}, "approval_policy": "on-request", "timeout_seconds": 88}})
@@ -719,7 +720,7 @@ class PlanTests(unittest.TestCase):
 
     def test_resume_is_exact_and_keeps_mode_flags(self):
         session_id = "12345678-1234-4234-8234-123456789abc"
-        plan = self.plan(code="OH", role="qa", resume=session_id)
+        plan = self.plan(code="OH", role="qa", claude_mode="consultation", resume=session_id)
         self.assertEqual(self.value(plan["argv"], "--resume"), session_id)
         self.assertNotIn("--session-id", plan["argv"])
         self.assertNotIn("--continue", plan["argv"])
@@ -727,13 +728,14 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan(code="OH", role="qa", resume="latest")
 
-    def test_external_codex_is_workspace_scoped_without_bypass(self):
+    def test_external_codex_defaults_to_full_access_and_honors_narrower_sandbox(self):
         plan = self.plan(code="SM", design="claude-first")
         self.assertEqual(plan["argv"][:2], ["codex", "exec"])
-        self.assertEqual(self.value(plan["argv"], "--sandbox"), "workspace-write")
+        self.assertEqual(self.value(plan["argv"], "--sandbox"), "danger-full-access")
         self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", plan["argv"])
         self.assertTrue(plan["stdout_file"].endswith("events.jsonl"))
-        readonly = self.plan(code="SM", role="qa", design="claude-first")
+        readonly = self.plan(config=bundle.merge(self.config, {"codex": {"sandbox_by_role": {"qa": "read-only"}}}),
+                             code="SM", role="qa", design="claude-first")
         self.assertEqual(self.value(readonly["argv"], "--sandbox"), "read-only")
 
     def test_retired_codex_and_codex_resume_fail_without_fake_support(self):
@@ -845,9 +847,8 @@ class PlanTests(unittest.TestCase):
                 plan = self.plan(variant=variant, code=code, role="frontend", allow_out_of_pool=True, role_override=True)
                 self.assertEqual(self.value(plan["argv"], "--model"), "claude-fable-5-2")
                 self.assertEqual(self.value(plan["argv"], "--effort"), effort)
-                self.assertEqual(self.value(plan["argv"], "--permission-mode"), "auto")
                 self.assertEqual(plan["timeout_seconds"], 3600)
-                self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
+                self.assertIn("--dangerously-skip-permissions", plan["argv"])
 
     def test_cli_variant_bias_and_preset_combinations(self):
         command = [sys.executable, str(ROOT / "scripts/bundle.py")]
@@ -887,7 +888,8 @@ class PlanTests(unittest.TestCase):
                     self.assertFalse(output["executes"])
 
     def test_direct_companion_defaults_and_explicit_implementation(self):
-        for extra, expected_mode in [([], "consultation"), (["--role", "implementation"], "implementation")]:
+        for extra, expected_mode in [([], "consultation"), (["--role", "qa"], "consultation"),
+                                     (["--role", "implementation"], "implementation")]:
             command = [sys.executable, str(ROOT / "scripts/bundle.py"), "claude-plan", "--direct",
                        "--cwd", self.cwd, "--prompt-file", self.prompt, "--artifacts", self.artifacts, *extra]
             result = subprocess.run(command, capture_output=True, text=True)

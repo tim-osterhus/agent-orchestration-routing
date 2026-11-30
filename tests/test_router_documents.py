@@ -171,9 +171,9 @@ class RouterDocumentTests(unittest.TestCase):
         self.assertIn("](muse.md)", shared)
         claude = (SKILL / "references/claude-execution.md").read_text()
         self.assertIn("installed Claude Delegation skill", claude)
-        self.assertIn("QA/spec review defaults to Consultation", claude)
-        self.assertIn("Frontier Research research/review", claude)
-        self.assertIn("Authored work defaults to Implementation", claude)
+        self.assertIn("use the Implementation launch settings by default", claude)
+        self.assertIn("An explicit Consultation uses its own controls", claude)
+        self.assertIn("A review work order still does not authorize edits", claude)
         three_d = (SKILL / "modes/3d.md").read_text()
         self.assertIn("No controller model", three_d)
         self.assertNotIn("--design", three_d)
@@ -220,8 +220,8 @@ class RouterDocumentTests(unittest.TestCase):
 
     def test_muse_checks_keep_permission_choice_separate_from_privacy(self):
         checks = (SKILL / "references/muse.md").read_text()
-        self.assertIn("Honor the selected permission profile", checks)
-        self.assertIn("No read-only or maximum-access profile is required.", checks)
+        self.assertIn("Honor explicit narrower profiles", checks)
+        self.assertIn("Tool access does not expand work-order authority.", checks)
         self.assertIn("verify effective Contributor mode is off", checks)
         self.assertIn("Stop confidential work if effective data handling remains unknown.", checks)
 

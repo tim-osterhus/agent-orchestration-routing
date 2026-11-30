@@ -321,7 +321,7 @@ test("real CLI preserves uncertain failure in JSON, work-order result and job wi
     const companion = fileURLToPath(new URL("../scripts/codex-companion.mjs", import.meta.url));
     const env = { ...process.env, PATH: path.join(root, "bin") + path.delimiter + process.env.PATH,
       [BROKER_ENDPOINT_ENV]: endpoint, AGENT_ORCH_CODEX_DATA: path.join(root, "state") };
-    const child = spawn(process.execPath, [companion, "task", "--json", "--model", "gpt-6.1-sol", "--effort", "high", "--resume-thread", "old-thread", "--prompt-file", order], { cwd: root, env });
+    const child = spawn(process.execPath, [companion, "task", "--json", "--write", "--model", "gpt-6.1-sol", "--effort", "high", "--resume-thread", "old-thread", "--prompt-file", order], { cwd: root, env });
     let stdout = "", stderr = "";
     child.stdout.on("data", b => { stdout += b; });
     child.stderr.on("data", b => { stderr += b; });

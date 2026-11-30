@@ -1,20 +1,32 @@
 # Agent Orchestration Routing
 
-Explicit-invocation skills for developers delegating work across Codex and Claude Code.
+An opt-in model router for Codex and Claude Code that draws on OpenAI, Anthropic, Google, and other providers. Each mode lists the exact model and reasoning-effort combinations the owning thread can call, with guidance on where each fits and where it falls short. The thread decides how to delegate and stays responsible for the result.
 
-Select exact model/effort profiles using the [Artificial Analysis capability–cost Pareto frontier](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index): choose the least-cost suitable capability, then account for tools, latency, and access.
+**The router requests full access by default in trusted workspaces** to reduce approval churn and let workers use the tools they need. [Permissions](docs/configuration.md#approvals-are-a-separate-choice) remain configurable and subject to the host. Tool access never expands the assignment.
 
-Start with [Agent Orchestration Router](skills/agent-orch-router/SKILL.md), its [shared dispatch rules](skills/agent-orch-router/references/dispatch.md), and one selected mode. Native routing needs no script or configuration read. Keep the router folder intact. Use the full checkout for optional [installation/configuration](docs/configuration.md), [controller adapters](docs/controller-designs.md), or Claude companion tooling.
+[Install the router or Claude Code plugin](docs/configuration.md), then try:
 
-In Claude Code, the [agent-orch plugin](docs/configuration.md#claude-code-plugin) runs the router with pinned Codex app-server and Claude profile agents: `/plugin install agent-orch --marketplace tim-osterhus/agent-orchestration-routing`.
+> Use `$agent-orch-router` in Balanced + Thorough to fix the export flow and verify that saved files reopen correctly.
 
-Opt-in [Thorough](skills/agent-orch-router/references/thorough.md) adds independent Codex, Claude, and Gemini coverage to Balanced or Performance artifact review.
+## Which mode?
 
-Opt-in [Frontier Research](skills/agent-orch-router/modes/frontier-research.md) pairs competing technical mechanisms with independent challenge and decisive experiments. It retains the current controller and resolves disagreements through evidence, not model votes.
+| Mode | Use it for |
+| --- | --- |
+| [Efficient](skills/agent-orch-router/modes/efficient.md) | Bounded work with clear, inexpensive checks. |
+| [Balanced](skills/agent-orch-router/modes/balanced.md) | Everyday delegation. Low, Default, and High adjust selection bias, not the pool or effort settings. |
+| [Performance](skills/agent-orch-router/modes/performance.md) | Hard implementation, debugging, or integration that warrants deeper reasoning and verification. |
+| [UI-Pro](skills/agent-orch-router/modes/ui-pro.md) | Improve an interface through independent critique, focused fixes, and live checks of the same build. |
+| [Council](skills/agent-orch-router/modes/council.md) / [Max](skills/agent-orch-router/modes/council-max.md) | Have models critique and revise a decision across rounds. Max adds more decision members. |
+| [Frontier Research](skills/agent-orch-router/modes/frontier-research.md) | Test competing explanations for a hard technical question. |
+| [3D: Browser / Complex](skills/agent-orch-router/modes/3d.md) | Build an interactive browser scene or deliver editable scenes, animations, renders, or engine builds. |
+| [Codex](skills/agent-orch-router/modes/codex-burn.md) / [Claude](skills/agent-orch-router/modes/claude-burn.md) / [Gemini](skills/agent-orch-router/modes/gemini-burn.md) Burn | Work through authorized backlog using a named provider account until the agreed stopping point. |
 
-```sh
-python3 scripts/bundle.py validate
-python3 scripts/bundle.py resolve --mode balanced --role implementation
-```
+[Thorough](skills/agent-orch-router/references/thorough.md) adds independent cross-provider review to Balanced or Performance without changing who builds.
+
+## Why these models?
+
+The [Artificial Analysis frontier](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index) is the primary input for selecting model and effort profiles by intelligence and cost. [Experienced users' observations](skills/agent-orch-router/references/evidence.md) add a secondary, qualitative view of where each profile works well or falls short.
+
+See the [skill guide](skills/agent-orch-router/SKILL.md) for exact profiles and the [controller designs](docs/controller-designs.md) for native and external routes. The Python inspector reports eligibility without launching workers.
 
 [MIT License](LICENSE) · Tim Osterhus
