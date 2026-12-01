@@ -73,6 +73,7 @@ Acceptance also requires same-build evidence of:
 - Supported viewport sizes and light/dark themes where applicable.
 - Keyboard operation, visible focus, and applicable contrast/accessibility checks.
 - Relevant regression checks.
+- If motion materially affects use, give reviewers a short same-build recording or a replayable interaction alongside screenshots so they can inspect the transition in motion.
 
 **For model-generated UI only:** Keep generated output within approved components and actions. Keep data validation and authorization in the application. Give reviewers the same build and replayable inputs. Verify the live journey during streaming, after completion, and when output is slow, interrupted, or invalid. Capture time to first usable UI and verify the fallback. A cached screenshot is not evidence that live generation works.
 
