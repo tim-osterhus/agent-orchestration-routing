@@ -65,6 +65,8 @@ The modes use one shared catalog. The [router entrypoint](../skills/agent-orch-r
 
 [3D](../skills/agent-orch-router/modes/3d.md) shares one workflow across Browser and Complex without selecting a controller model. Use `--mode browser-3d` or `--mode complex-3d` in the inspector. GNH is first for suitable authoring with verified tools. Select GNX explicitly for implementation or diagnosis that warrants escalation.
 
+[Swarm](../skills/agent-orch-router/modes/swarm.md) uses Antigravity's native `/swarm`. Inspect the fixed GNX coordinator with `--mode swarm --role planning`. SH and OH are explicit review seats for Gemini Gauntlet Thorough only. GNX selects the Neon worker pairs and efforts at runtime; the inspector does not launch or size the swarm.
+
 Balanced uses FM for difficult implementation. FH can reason, implement, or review in Performance. FX/FMAX remain on-call. No Fable profile appears in the Opus/Haiku preset.
 
 The [Fable usage-cap policy](../skills/agent-orch-router/references/fable-prompting.md#automatic-usage-cap-fallback) preauthorizes FM→OH, FH→OX, FX→OMAX, and FMAX→OMAX only after explicit provider usage exhaustion. Pool catalogs remain unchanged. Coordinators apply the trigger, terminal-run, neutral-review, diversity, and disclosure rules. The mapped Opus profile continues the original authorized Fable role/lifecycle, overriding its normal eligibility fences without expanding authority or capabilities. Offline tools neither detect exhaustion nor execute retries. Record mapped role/lifecycle exceptions with `--role-override` even in-pool. Add `--allow-out-of-pool` when needed, retaining the original role and selected Claude workflow.

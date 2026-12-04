@@ -82,6 +82,11 @@
     "codex-primary": {"modes": {}}
   },
   "modes": {
+    "swarm": [
+      {"slot": "swarm-coordinator", "roles": ["planning"], "requires_verified_adapter": true, "fit": "Coordinate native Antigravity pairs. Select Neon variants and verify each pair's evidence."},
+      {"slot": "codex-acceptance", "roles": ["qa", "spec-review"], "explicit_only": true, "independent_review": true, "fit": "Thorough only. Check systemic correctness, invariants, regressions, and behavioral proof outside the swarm."},
+      {"slot": "claude-review", "roles": ["qa", "spec-review"], "explicit_only": true, "independent_review": true, "fit": "Thorough only. Check cross-component behavior, maintainability, scope, and missing proof outside the swarm."}
+    ],
     "frontier-research": [
       {"slot": "frontier-proposer", "roles": ["research", "planning"], "fit": "Propose a mechanism, its hardest assumption, and the cheapest decisive test."},
       {"slot": "neon-counterhypothesis", "roles": ["research", "planning"], "requires_verified_adapter": true, "fit": "Develop an independent competing explanation and say what distinguishes it from alternatives."},
@@ -260,6 +265,7 @@
     "glm:public_api_or_self_hosted_weights": {"verified": false}
   },
   "slots": {
+    "swarm-coordinator": {"description": "Coordinate native Antigravity Swarm workers."},
     "scene-author": {"description": "Primary author for scoped 3D scenes and features with verified tools."},
     "scene-escalation": {"description": "Explicit escalation for coupled 3D implementation or discriminating diagnosis."},
     "neon-diagnosis": {"description": "Trace a scoped repository issue or critique a fix. Return source anchors and a check that distinguishes competing causes."},
@@ -313,6 +319,7 @@
   },
   "bindings": {
     "shared": {
+      "swarm": {"swarm-coordinator": "GNX", "codex-acceptance": "SH", "claude-review": "OH"},
       "frontier-research": {
         "frontier-proposer": "AMAX",
         "neon-counterhypothesis": "GNX",

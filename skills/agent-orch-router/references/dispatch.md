@@ -14,7 +14,7 @@ Role/lifecycle exceptions require user authorization and an exact profile. Out-o
 
 Use native workers for the host provider. Verify model, effort, tools, and session access. For external Codex under Claude, use the [controller adapter](../../../docs/controller-designs.md) when supported.
 
-Give workers scope, inputs, disjoint write ownership, checks, profiles, and deadlines. Sequence dependent writes. The controller integrates and requires author-independent acceptance. Reviewers need reassignment to fix. Tools do not expand authority.
+Give workers scope, inputs, disjoint write ownership, checks, profiles, and deadlines. Sequence dependent writes. The controller integrates and requires author-independent acceptance unless the mode stops at verification. Reviewers need reassignment to fix. Tools do not expand authority.
 
 Investigation handoffs cite sources, constraints, edge cases, and gaps.
 

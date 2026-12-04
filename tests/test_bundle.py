@@ -253,6 +253,7 @@ class VariantTests(unittest.TestCase):
             "efficient": "HL GHM GNM CNH SM AL",
             "balanced": "SM GNM OM OH FM GNH SH AH AL FH MFH",
             "performance": "GNH GNX OH SX OX AX FH",
+            "swarm": "GNX SH OH",
             "browser-3d": "GNH SM SX AL AMAX OM FH GNX",
             "complex-3d": "GNH SH SX OH OX AMAX FH GNX",
             "ui-pro": "AL AL SM OM SX OX MFX GNH",
@@ -303,6 +304,28 @@ class VariantTests(unittest.TestCase):
         browser = bundle.resolve(self.config, mode="browser-3d", role="browser")
         self.assertEqual([choice["code"] for choice in browser["choices"]], ["AL"])
 
+    def test_swarm_inspects_fixed_seats_without_routing_native_pairs(self):
+        coordinator = bundle.resolve(self.config, mode="swarm", role="planning")
+        self.assertEqual([entry["code"] for entry in coordinator["choices"]], ["GNX"])
+        gnx = coordinator["choices"][0]
+        self.assertEqual((gnx["cli_model_id"], gnx["effort"]), ("gemini-4-neon-xhigh", "xhigh"))
+        self.assertFalse(gnx["execution"]["launch_plan_supported"])
+        with self.assertRaisesRegex(ValueError, "No bundled launch adapter"):
+            bundle.launch_plan(coordinator, ROOT, __file__, ROOT / ".runs/test")
+        for role in ("implementation", "qa", "spec-review"):
+            with self.subTest(role=role), self.assertRaisesRegex(ValueError, "No eligible profile"):
+                bundle.resolve(self.config, mode="swarm", role=role)
+        for seat in ("SH", "OH"):
+            with self.subTest(seat=seat):
+                reviewer = bundle.resolve(self.config, mode="swarm", code=seat, role="qa")["choices"][0]
+                self.assertTrue(reviewer["independent_review"])
+                self.assertTrue(reviewer["explicit_only"])
+                with self.assertRaisesRegex(ValueError, "role/lifecycle"):
+                    bundle.resolve(self.config, mode="swarm", code=seat, role="implementation")
+        for worker in ("GNM", "GNH"):
+            with self.subTest(worker=worker), self.assertRaisesRegex(ValueError, "outside the active pool"):
+                bundle.resolve(self.config, mode="swarm", code=worker)
+
     def test_exact_catalog_ids_efforts_and_retained_meanings(self):
         families = {
             "gpt-6-luna": {"LM": "medium", "L": "max"},
@@ -333,7 +356,8 @@ class VariantTests(unittest.TestCase):
                         kwargs = {"burn_account": "work", "burn_endpoint": "queue end"} if mode in bundle.BURN_PROVIDERS else {}
                         excluded_roles = {"council": {"implementation", "frontend", "integration", "browser"},
                                           "council-max": {"implementation", "frontend", "integration", "browser"},
-                                          "frontier-research": {"frontend", "browser"}, "gemini-burn": {"frontend", "integration", "browser"}}
+                                          "frontier-research": {"frontend", "browser"}, "gemini-burn": {"frontend", "integration", "browser"},
+                                          "swarm": set(self.config["roles"]) - {"planning"}}
                         if role in excluded_roles.get(mode, set()):
                             with self.assertRaisesRegex(ValueError, "No eligible profile"):
                                 bundle.resolve(self.config, variant=variant, mode=mode, role=role, design=design, **kwargs)

@@ -1,6 +1,6 @@
 ---
 name: agent-orch-router
-description: Explicit-only routing for delegated work through exact model/effort profiles, stable job slots, and role-aware mode pools. Catalog discovery does not establish an available provider adapter.
+description: Explicit-only delegation through exact model/effort profiles and role-aware pools, including Swarm (Gemini Gauntlet). Catalog presence does not prove adapter access.
 disable-model-invocation: true
 ---
 
@@ -10,11 +10,11 @@ Activate only by explicit invocation. Default: **Balanced Default, pure orchestr
 
 Load [Thorough](references/thorough.md) only for explicit `Balanced + Thorough` or `Performance + Thorough` artifact review.
 
-Other modes: [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [3D (Browser / Complex)](modes/3d.md) · [Codex Burn](modes/codex-burn.md) · [Claude Burn](modes/claude-burn.md) · [Gemini Burn](modes/gemini-burn.md).
+Other modes: [Swarm (Gemini Gauntlet / Thorough)](modes/swarm.md) · [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [3D (Browser / Complex)](modes/3d.md) · [Codex Burn](modes/codex-burn.md) · [Claude Burn](modes/claude-burn.md) · [Gemini Burn](modes/gemini-burn.md).
 
 ## Exact profile index
 
-Bundled pool profiles. Efforts: l=low, m=medium, h=high, x=xhigh, max=max. The selected mode controls eligibility.
+Fixed pool profiles. Efforts: l=low, m=medium, h=high, x=xhigh, max=max. The selected mode controls eligibility.
 
 | Exact model | Aliases → efforts |
 | --- | --- |

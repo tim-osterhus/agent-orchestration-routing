@@ -1,6 +1,6 @@
 # Local Antigravity CLI
 
-Read for GHM, GNM, GNH, or GNX. Default to standalone `agy` on the existing Google subscription, not the Gemini API, a relay, Orchestrator (Neon), or `/swarm`. For optional editor integration, see [3D authoring](#3d-authoring).
+Read for GHM, GNM, GNH, or GNX. Default to standalone `agy` on the existing Google subscription, not the Gemini API, a relay, or Orchestrator (Neon). Use native `/swarm` only for explicit [Swarm mode](../modes/swarm.md) via its [launch reference](antigravity-swarm.md). For optional editor integration, see [3D authoring](#3d-authoring).
 
 | Alias | Exact `agy --model` ID | Effort |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ jq -cn --rawfile prompt "$run_dir/prompt.txt" '{event:"user",message:{content:$p
     > "$run_dir/result.jsonl" 2> "$run_dir/stderr.log"
 ```
 
-For narrower assignments, omit both full-access options and apply the selected controls. If using plan mode, leave slash command expansion enabled. Start the prompt with a plain-text work-order header, not a slash command.
+For narrower assignments, omit both full-access options and apply the selected controls. If using plan mode, leave slash command expansion enabled. For standalone work, start the prompt with a plain-text work-order header, not a slash command.
 
 Check process exit, reported model and permission mode, terminal result, and conversation ID. Verify required tool access and material claims separately. For continuity, resume only the recorded conversation with the same controls. Never resume an earlier conversation for independent review.
 

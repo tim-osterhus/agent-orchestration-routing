@@ -1,6 +1,6 @@
 # Agent Orchestration Routing
 
-An opt-in model router for Codex and Claude Code that draws on OpenAI, Anthropic, Google, and other providers. Each mode lists the exact model and reasoning-effort combinations the owning thread can call, with guidance on where each fits and where it falls short. The thread decides how to delegate and stays responsible for the result.
+An opt-in model router for Codex and Claude Code that draws on OpenAI, Anthropic, Google, and other providers. Each mode defines which models and reasoning efforts the owning thread can use, with guidance on where they fit. The thread decides how to delegate and stays responsible for the result.
 
 **The router requests full access by default in trusted workspaces** to reduce approval churn and let workers use the tools they need. [Permissions](docs/configuration.md#approvals-are-a-separate-choice) remain configurable and subject to the host. Tool access never expands the assignment.
 
@@ -15,6 +15,7 @@ An opt-in model router for Codex and Claude Code that draws on OpenAI, Anthropic
 | [Efficient](skills/agent-orch-router/modes/efficient.md) | Bounded work with clear, inexpensive checks. |
 | [Balanced](skills/agent-orch-router/modes/balanced.md) | Everyday delegation. Low, Default, and High adjust selection bias, not the pool or effort settings. |
 | [Performance](skills/agent-orch-router/modes/performance.md) | Hard implementation, debugging, or integration that warrants deeper reasoning and verification. |
+| [Swarm: Gemini Gauntlet / Thorough](skills/agent-orch-router/modes/swarm.md) | Run adaptive Neon implementation/review pairs in Antigravity. Thorough adds independent Codex and Claude review. |
 | [UI-Pro](skills/agent-orch-router/modes/ui-pro.md) | Improve an interface through independent critique, focused fixes, and live checks of the same build. |
 | [Council](skills/agent-orch-router/modes/council.md) / [Max](skills/agent-orch-router/modes/council-max.md) | Have models critique and revise a decision across rounds. Max adds more decision members. |
 | [Frontier Research](skills/agent-orch-router/modes/frontier-research.md) | Test competing explanations for a hard technical question. |
