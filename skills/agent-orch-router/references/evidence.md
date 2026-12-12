@@ -50,7 +50,7 @@ The 2026-11-09 AAI v5.0.1 snapshot reports rounded score/API task cost: FM 56/$3
 
 ## Configuration versus execution
 
-Catalog IDs and efforts are documented separately from adapter availability. `S` is the shorthand prefix for Sol 6.2; `A` is the prefix for Astra 6.2. Both bind directly to their [GPT-6.2 model IDs](https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol). The bundled profiles cover Low through Max; Ultra is not bundled.
+Catalog IDs and efforts are documented separately from adapter availability. `S` selects [Sol 6.2](https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol); `A` selects [Astra 6.3](https://developers.openai.com/api/docs/models/gpt-6.3-astra). The bundled profiles cover Low through Max; Ultra is not bundled.
 
 Native behavior and external planning follow [OpenAI subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [Codex exec](https://learn.chatgpt.com/docs/developer-commands#codex-exec), and the [Claude CLI reference](https://code.claude.com/docs/en/cli-reference). Offline plans never prove account access, effective effort, tools, service tier, timeout cleanup, or completed-task outcomes. Requested Standard tier must be verified on the actual route without changing global speed settings.
 

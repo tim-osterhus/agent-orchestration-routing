@@ -21,9 +21,9 @@ All **19 raw-score nondominated configurations** from the November 17 four-provi
 | SH | gpt-6.2-sol | high |
 | SX | gpt-6.2-sol | xhigh |
 | SMAX | gpt-6.2-sol | max |
-| AH | gpt-6.2-astra | high |
-| AX | gpt-6.2-astra | xhigh |
-| AMAX | gpt-6.2-astra | max |
+| AH | gpt-6.3-astra | high |
+| AX | gpt-6.3-astra | xhigh |
+| AMAX | gpt-6.3-astra | max |
 | FX | claude-fable-5-2 | xhigh |
 | FMAX | claude-fable-5-2 | max |
 <!-- END GENERATED:catalog-frontier -->

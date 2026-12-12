@@ -6,7 +6,7 @@ Opt in for hard technical questions needing competing mechanisms, falsifiable ex
 <!-- BEGIN GENERATED:pool:frontier-research -->
 | Slot | Exact profile | Eligibility | Task fit |
 | --- | --- | --- | --- |
-| frontier-proposer | AMAX: gpt-6.2-astra / max | research, planning | Propose a mechanism, its hardest assumption, and the cheapest decisive test. |
+| frontier-proposer | AMAX: gpt-6.3-astra / max | research, planning | Propose a mechanism, its hardest assumption, and the cheapest decisive test. |
 | neon-counterhypothesis | GNX: gemini-4-neon / xhigh | research, planning; verified adapter | Develop an independent competing explanation and say what distinguishes it from alternatives. |
 | frontier-reviewer | FH: claude-fable-5-2 / high | qa, spec-review; independent review | Challenge the evidence and constraints. Use OX only on qualifying Fable usage exhaustion. |
 | hard | SX: gpt-6.2-sol / xhigh | implementation, integration, qa | Build or reproduce the smallest decisive probe with explicit write ownership and checks. |

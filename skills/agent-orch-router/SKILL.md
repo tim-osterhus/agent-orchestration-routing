@@ -18,7 +18,7 @@ Fixed pool profiles. Efforts: l=low, m=medium, h=high, x=xhigh, max=max. The sel
 | Exact model | Aliases → efforts |
 | --- | --- |
 | gpt-6.2-sol | SM/SH/SX/SMAX → m/h/x/max |
-| gpt-6.2-astra | AL/AH/AX/AMAX → l/h/x/max |
+| gpt-6.3-astra | AL/AH/AX/AMAX → l/h/x/max |
 | claude-haiku-5-5 | HL/HMAX → l/max |
 | claude-sonnet-5-5 | CNH → h |
 | claude-opus-5-5 | OM/OH/OX/OMAX → m/h/x/max |

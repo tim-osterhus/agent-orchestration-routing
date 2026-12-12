@@ -8,8 +8,8 @@ Opt in for UI improvement through independent critique, focused implementation, 
 <!-- BEGIN GENERATED:pool:ui-pro -->
 | Slot | Exact profile | Eligibility | Task fit |
 | --- | --- | --- | --- |
-| browser | AL: gpt-6.2-astra / low | browser; specialist | Capture screenshots and run interaction, keyboard, and focus checks with browser/computer-control tools. Record build, route, viewport, theme, and state for each capture. |
-| visual-deep | AL: gpt-6.2-astra / low | research, planning, qa, spec-review | Diagnose concrete defects in supplied screenshots during baseline and intermediate critique, escalating unresolved framing to the coordinator. This role does not replace the final council. |
+| browser | AL: gpt-6.3-astra / low | browser; specialist | Capture screenshots and run interaction, keyboard, and focus checks with browser/computer-control tools. Record build, route, viewport, theme, and state for each capture. |
+| visual-deep | AL: gpt-6.3-astra / low | research, planning, qa, spec-review | Diagnose concrete defects in supplied screenshots during baseline and intermediate critique, escalating unresolved framing to the coordinator. This role does not replace the final council. |
 | standard | SM: gpt-6.2-sol / medium | implementation, frontend, integration | Own focused UI implementation in the project's existing design system and idioms. |
 | opus-medium | OM: claude-opus-5-5 / medium | implementation, frontend, integration | Own substantial scoped UI implementation or refactoring across related components. |
 | max-code | SX: gpt-6.2-sol / xhigh | qa, spec-review; independent review | Final council. Review the final candidate independently against the requirements, rubric, and evidence. |

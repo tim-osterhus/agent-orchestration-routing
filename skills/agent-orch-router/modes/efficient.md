@@ -12,7 +12,7 @@ Favor economical profiles for work with clear acceptance checks. Escalate within
 | bounded | GNM: gemini-4-neon / medium | research, planning, qa, spec-review; verified adapter | Diagnose a bounded issue. Return source locations and the smallest check that distinguishes likely causes. |
 | claude-general | CNH: claude-sonnet-5-5 / high | general | Make small patches where local conventions, edge cases, or incomplete requirements call for judgment. |
 | general | SM: gpt-6.2-sol / medium | general | Handle more involved work across related files or a separate QA pass. Do not review your own work. |
-| browser | AL: gpt-6.2-astra / low | browser; specialist | Use for browser interaction and visual desktop control. Verify actual tools and session access before dispatch. |
+| browser | AL: gpt-6.3-astra / low | browser; specialist | Use for browser interaction and visual desktop control. Verify actual tools and session access before dispatch. |
 <!-- END GENERATED:pool:efficient -->
 
 Return unresolved framing or repeated UI loops with the current state, attempts, and open decision. Do not spend more on an unchanged approach.

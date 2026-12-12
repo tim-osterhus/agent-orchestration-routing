@@ -331,7 +331,7 @@ class VariantTests(unittest.TestCase):
             "gpt-6-luna": {"LM": "medium", "L": "max"},
             "gpt-6.1-terra": {"TL": "low", "TM": "medium", "TH": "high", "TX": "xhigh"},
             "gpt-6.2-sol": {"SL": "low", "SM": "medium", "SH": "high", "SX": "xhigh", "SMAX": "max"},
-            "gpt-6.2-astra": {"AL": "low", "AM": "medium", "AH": "high", "AX": "xhigh", "AMAX": "max"},
+            "gpt-6.3-astra": {"AL": "low", "AM": "medium", "AH": "high", "AX": "xhigh", "AMAX": "max"},
             "claude-haiku-5-5": {"HMED": "medium", "HH": "high", "HM": "xhigh", "HK": "xhigh", "HMAX": "max"},
             "claude-sonnet-5-5": {"CNH": "high", "SNX": "xhigh"},
             "claude-opus-5-5": {"OM": "medium", "OH": "high", "OX": "xhigh", "OMAX": "max"},

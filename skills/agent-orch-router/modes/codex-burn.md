@@ -17,7 +17,7 @@ Restore the prior mode at the endpoint or backlog completion. Stop on quota, bil
 | standard | SM: gpt-6.2-sol / medium | general | Use for ordinary authorized implementation or verification with a clear change surface and acceptance checks. |
 | deep | SH: gpt-6.2-sol / high | general | Use for backlog diagnosis or integration where uncertainty warrants additional reasoning. |
 | hard | SX: gpt-6.2-sol / xhigh | general | Use for difficult authorized implementation or debugging with multiple interacting constraints. |
-| reasoning-high | AH: gpt-6.2-astra / high | general | Use for demanding cross-component diagnosis or analysis when Astra High is sufficient. |
-| reasoning | AX: gpt-6.2-astra / xhigh | general | Use for complex diagnosis or independent analysis when Astra XHigh fits the authorized backlog. |
-| broad | AMAX: gpt-6.2-astra / max | general | Consider for demanding analysis, implementation, or verification when task fit warrants Max effort. Verify tools for interactive work. Select only authorized backlog work. |
+| reasoning-high | AH: gpt-6.3-astra / high | general | Use for demanding cross-component diagnosis or analysis when Astra High is sufficient. |
+| reasoning | AX: gpt-6.3-astra / xhigh | general | Use for complex diagnosis or independent analysis when Astra XHigh fits the authorized backlog. |
+| broad | AMAX: gpt-6.3-astra / max | general | Consider for demanding analysis, implementation, or verification when task fit warrants Max effort. Verify tools for interactive work. Select only authorized backlog work. |
 <!-- END GENERATED:pool:codex-burn -->

@@ -12,7 +12,7 @@ Favor stronger judgment and verification when the task warrants them. Name the u
 | opus-author | OH: claude-opus-5-5 / high | general | Lead complex implementation or refactoring. Keep behavior and architecture constraints visible through focused tests. |
 | debugger | SX: gpt-6.2-sol / xhigh | general | Reproduce difficult failures, isolate causes, and implement focused fixes. |
 | claude-deep-review | OX: claude-opus-5-5 / xhigh | general | Handle difficult integration or independently verify cross-component behavior and acceptance evidence. |
-| reasoning | AX: gpt-6.2-astra / xhigh | general | Analyze cross-system failures or challenge a candidate against failure cases and invariants. |
+| reasoning | AX: gpt-6.3-astra / xhigh | general | Analyze cross-system failures or challenge a candidate against failure cases and invariants. |
 | fable | FH: claude-fable-5-2 / high | one-off | Consider for demanding reasoning, implementation, or fresh architectural framing when an approach stalls or offers too-similar alternatives. Return a candidate checked against the same acceptance criteria, or an independent review, within the bounded assignment. |
 <!-- END GENERATED:pool:performance -->
 

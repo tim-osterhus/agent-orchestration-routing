@@ -60,7 +60,7 @@ class SlotTests(unittest.TestCase):
                 for bias in self.config["selection"]["bias_options"]:
                     browser = bundle.resolve(self.config, role="browser", design=design, bias=bias, **kwargs)
                     self.assertEqual([(c["code"], c["model"], c["effort"]) for c in browser["choices"]],
-                                     [("AL", "gpt-6.2-astra", "low")])
+                                     [("AL", "gpt-6.3-astra", "low")])
             for role in self.config["roles"]:
                 if role != "browser":
                     with self.assertRaisesRegex(ValueError, "role/lifecycle"):
