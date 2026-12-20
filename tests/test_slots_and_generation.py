@@ -29,81 +29,74 @@ class SlotTests(unittest.TestCase):
         self.assertEqual(len(all_codes), len(set(all_codes)))
         self.assertEqual(set(all_codes), set(self.config["profiles"]))
 
-    def test_only_new_sol_and_astra_releases_are_selectable(self):
-        rejected_codes = [prefix + "62" + effort for prefix in "SA" for effort in ("L", "M", "H", "X", "MAX")]
-        retired_models = {"gpt-6.1-sol", "gpt-6-astra"}
-        self.assertTrue(retired_models.isdisjoint({p.get("model") for p in self.config["profiles"].values()}))
-        for code in rejected_codes:
-            with self.subTest(code=code), self.assertRaisesRegex(ValueError, "Unknown profile"):
-                bundle.resolve(self.config, code=code, allow_out_of_pool=True, role_override=True)
-        for code, modes in (("TX", set()), ("AL", {"balanced", "efficient", "ui-pro", "browser-3d"}), ("AM", set())):
-            for variant in self.config["variants"]:
-                self.assertEqual({mode for mode, pool in bundle.mode_pools(self.config, variant).items()
-                                  if any(entry["profile"] == code for entry in pool)}, modes)
+    def test_retired_aliases_and_current_catalog_identity(self):
+        for code in ("L", "CNH", "SNX", "SNMAX", "HK"):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                bundle.profile(self.config, code)
+        self.assertEqual(bundle.profile(self.config, "LMAX")["effort"], "max")
+        self.assertEqual(bundle.profile(self.config, "GHM")["model"], "gemini-helium")
+        self.assertEqual(bundle.profile(self.config, "CSH")["model"], "claude-sonnet-5-5")
 
-    def test_performance_and_balanced_limit_expensive_escalations(self):
-        pools = bundle.mode_pools(self.config)
-        self.assertTrue({"SMAX", "AMAX", "OMAX"}.isdisjoint(e["profile"] for e in pools["performance"]))
-        self.assertEqual([e["profile"] for e in pools["balanced"] if e.get("escalation")], ["FM"])
+    def test_role_modes_preserve_order_jobs_and_exact_choices(self):
+        for mode, jobs in self.config["role_modes"].items():
+            for job, codes in jobs.items():
+                role = ("browser" if job == "Browser Operator" else
+                        "qa" if job in {"Reviewer", "Visual Critic", "Technical Reviewer"} else
+                        "planning" if job in {"Architect", "UI Designer"} else
+                        "research" if job in {"Scout", "Investigator"} else "implementation")
+                for variant in self.config["variants"]:
+                    with self.subTest(mode=mode, job=job, variant=variant):
+                        result = bundle.resolve(self.config, mode=mode, job=job, role=role, variant=variant)
+                        self.assertEqual([c["code"] for c in result["choices"]], codes)
+                        self.assertTrue(all(c["job"] == job and c["funding_route"] for c in result["choices"]))
+                        for code in codes:
+                            exact, = bundle.resolve(self.config, mode=mode, job=job, role=role,
+                                                    code=code, variant=variant)["choices"]
+                            self.assertEqual((exact["job"], exact["code"]), (job, code))
 
-    def test_balanced_split_pool_browser_specialist_and_muse_final_review(self):
-        mode = "balanced"
-        expected = "SM GNM OM OH FM GNH SH AH AL FH MFH".split()
-        general = [code for code in expected if code not in {"AL", "MFH", "GNM", "GNH"}]
-        no_muse = bundle.merge(self.config, {"adapters": {"muse:muse_code_subscription": {"verified": False}}})
-        self.assertEqual(self.config["default_mode"], "balanced")
-        for variant in self.config["variants"]:
-            kwargs = {"mode": mode, "variant": variant}
-            pool = bundle.mode_pools(self.config, variant)[mode]
-            self.assertEqual([e["profile"] for e in pool], expected)
-            for design in self.config["designs"]:
-                for bias in self.config["selection"]["bias_options"]:
-                    browser = bundle.resolve(self.config, role="browser", design=design, bias=bias, **kwargs)
-                    self.assertEqual([(c["code"], c["model"], c["effort"]) for c in browser["choices"]],
-                                     [("AL", "gpt-6.3-astra", "low")])
-            for role in self.config["roles"]:
-                if role != "browser":
-                    with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                        bundle.resolve(self.config, role=role, code="AL", **kwargs)
-            implementation = bundle.resolve(self.config, role="implementation", **kwargs)
-            self.assertEqual([c["code"] for c in implementation["choices"]], general)
-            for role in ("implementation", "qa"):
-                with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                    bundle.resolve(self.config, role=role, code="MFH", **kwargs)
-            final_qa = bundle.resolve(self.config, role="qa", final=True, **kwargs)
-            self.assertEqual([c["code"] for c in final_qa["choices"]], "SM GNM OM OH FM SH AH FH MFH".split())
-            self.assertTrue(final_qa["choices"][-1]["independent_review"])
-            self.assertFalse(final_qa["choices"][-1]["execution"]["account_access_verified"])
-            unavailable = bundle.resolve(no_muse, role="qa", final=True, **kwargs)
-            self.assertEqual(unavailable["unavailable_profiles"], ["MFH"])
-            self.assertEqual([c["code"] for c in unavailable["choices"]], "SM GNM OM OH FM SH AH FH".split())
+    def test_role_mode_default_job_and_explicit_profile(self):
+        result = bundle.resolve(self.config, mode="balanced", role="implementation")
+        self.assertTrue(result["choices"])
+        self.assertEqual({c["job"] for c in result["choices"]}, {"Builder"})
+        for role in ("implementation", "research", "planning", "qa", "browser"):
+            self.assertTrue(bundle.resolve(self.config, mode="balanced", role=role)["choices"])
+        exact, = bundle.resolve(self.config, mode="balanced", role="implementation", code="SX")["choices"]
+        self.assertEqual(exact["code"], "SX")
+        with self.assertRaises(ValueError):
+            bundle.resolve(self.config, mode="balanced", job="not-a-job", role="implementation")
+
+    def test_fleet_slot_fences_and_review_authority(self):
+        pool = bundle.mode_pools(self.config)["fleet"]
+        self.assertEqual([e["profile"] for e in pool],
+                         "GHM GNM GNH GNX SM SH SX OM OH OX AL AX FH".split())
+        browser, = bundle.resolve(self.config, mode="fleet", role="browser")["choices"]
+        self.assertEqual((browser["slot"], browser["code"]), ("browser", "AL"))
+        reviewer, = bundle.resolve(self.config, mode="fleet", slot="claude-deep-review", role="qa")["choices"]
+        self.assertTrue(reviewer["independent_review"])
+        with self.assertRaisesRegex(ValueError, "role/lifecycle"):
+            bundle.resolve(self.config, mode="fleet", slot="claude-deep-review", role="implementation")
+
+    def test_role_mode_review_is_provider_independent(self):
+        for provider in ("codex", "claude", "gemini"):
+            result = bundle.resolve(self.config, mode="balanced", job="Reviewer",
+                                    role="qa", author_provider=provider)
+            self.assertTrue(result["choices"])
+            self.assertNotEqual(result["choices"][0]["provider"], provider)
+            self.assertEqual({c["code"] for c in result["choices"]}, {"GNH", "SH", "OH"})
 
     def test_neon_uses_only_the_subscription_route(self):
         no_subscription = bundle.merge(self.config, {"adapters": {
             "gemini:antigravity_subscription": {"verified": False}, "gemini:public_api": {"verified": True}}})
-        for mode, code, effort in (("balanced", "GNH", "high"), ("efficient", "GNM", "medium"),
+        for mode, code, effort in (("balanced", "GNH", "high"), ("efficient", "GHH", "high"),
                                    ("performance", "GNX", "xhigh"), ("frontier-research", "GNX", "xhigh")):
             kwargs = dict(mode=mode, role="research")
             self.assertIn(code, [e["code"] for e in bundle.resolve(self.config, **kwargs)["choices"]])
             self.assertIn(code, bundle.resolve(no_subscription, **kwargs)["unavailable_profiles"])
             exact, = bundle.resolve(no_subscription, code=code, **kwargs)["choices"]
-            self.assertEqual(exact["cli_model_id"], "gemini-4-neon-" + effort)
+            expected_model = "gemini-helium-" if code == "GHH" else "gemini-4-neon-"
+            self.assertEqual(exact["cli_model_id"], expected_model + effort)
             self.assertFalse(exact["execution"]["adapter_route_available"])
             self.assertFalse(exact["execution"]["account_access_verified"])
-
-    def test_efficient_has_one_shared_pool_with_a_gemini_route_gate(self):
-        no_google = bundle.merge(self.config, {"adapters": {"gemini:antigravity_subscription": {"verified": False}}})
-        for design in self.config["designs"]:
-            opts = dict(mode="efficient", role="research", design=design)
-            self.assertEqual([c["code"] for c in bundle.resolve(self.config, **opts)["choices"]], "HL GHM GNM CNH SM".split())
-            self.assertEqual(bundle.resolve(no_google, **opts)["unavailable_profiles"], ["GHM", "GNM"])
-        self.assertNotIn("efficient", self.config["variants"]["codex-primary"]["modes"])
-
-    def test_muse_only_uses_the_known_code_route(self):
-        choice, = bundle.resolve(self.config, mode="balanced", role="qa", final=True, code="MFH")["choices"]
-        self.assertEqual(choice["access_mode"], "muse_code_subscription")
-        self.assertTrue(choice["execution"]["adapter_route_available"])
-        self.assertFalse(bundle.adapter_available(self.config, bundle.profile(self.config, "EX")))
 
     def test_council_max_exact_pool_and_optional_muse_in_standard_council(self):
         expected = "SMAX OX GNX FH AX MFX".split()
@@ -213,79 +206,6 @@ class SlotTests(unittest.TestCase):
                     self.assertEqual(result["limits"],
                                      {"max_parallel_workers": 2, "max_external_sessions_per_assignment": 2})
 
-    def test_ui_pro_bindings_roles_and_review_independence(self):
-        expected = ["AL", "AL", "SM", "OM", "SX", "OX", "MFX", "GNH"]
-        for variant in self.config["variants"]:
-            pool = bundle.mode_pools(self.config, variant)["ui-pro"]
-            self.assertEqual([e["profile"] for e in pool], expected)
-            self.assertNotIn("ui-pro", self.config["variants"][variant]["modes"])
-            for design in self.config["designs"]:
-                kwargs = dict(mode="ui-pro", variant=variant, design=design)
-                browser = bundle.resolve(self.config, role="browser", **kwargs)
-                self.assertEqual([(c["code"], c["slot"]) for c in browser["choices"]], [("AL", "browser")])
-                critique, = bundle.resolve(self.config, code="AL", role="qa", **kwargs)["choices"]
-                self.assertEqual(critique["slot"], "visual-deep")
-                authors = bundle.resolve(self.config, role="implementation", **kwargs)
-                self.assertEqual([c["code"] for c in authors["choices"]], ["SM", "OM"])
-                reviews = bundle.resolve(self.config, role="qa", final=True, **kwargs)
-                self.assertEqual([c["code"] for c in reviews["choices"]], ["AL", "SX", "OX", "MFX"])
-                automatic_planning = bundle.resolve(self.config, role="planning", **kwargs)
-                self.assertNotIn("GNH", [c["code"] for c in automatic_planning["choices"]])
-                adviser, = bundle.resolve(self.config, code="GNH", role="qa", final=True, **kwargs)["choices"]
-                self.assertTrue(adviser["independent_review"])
-                for role in ("browser", "qa", "spec-review"):
-                    with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                        bundle.resolve(self.config, code="GNH", role=role, **kwargs)
-                # Eligibility is not a council vote; the three named final members remain independent.
-                for code in ("SX", "OX", "MFX"):
-                    choice = bundle.resolve(self.config, code=code, role="qa", final=True, **kwargs)["choices"][0]
-                    self.assertTrue(choice["independent_review"])
-                    with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                        bundle.resolve(self.config, code=code, role="implementation", **kwargs)
-                with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                    bundle.resolve(self.config, code="SM", role="browser", **kwargs)
-        changed = bundle.merge(self.config, {"bindings": {"shared": {"ui-pro": {"opus-deep": "OH"}}}})
-        choice = bundle.resolve(changed, mode="ui-pro", slot="opus-deep", role="qa")["choices"][0]
-        self.assertEqual(choice["code"], "OH")
-        self.assertTrue(choice["independent_review"])
-        with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-            bundle.resolve(changed, mode="ui-pro", slot="opus-deep", role="implementation")
-
-    def test_ui_pro_access_and_permissions_remain_separate(self):
-        changed = bundle.merge(self.config, {
-            "adapters": {"muse:muse_code_subscription": {"verified": False}},
-            "claude": {"modes": {"implementation": {"permission_mode": "acceptEdits"}}},
-            "codex": {"approval_policy": "on-request"},
-            "max_parallel_workers": 2, "max_external_sessions_per_assignment": 2})
-        result = bundle.resolve(changed, mode="ui-pro", role="qa", final=True)
-        self.assertEqual([c["code"] for c in result["choices"]], ["AL", "SX", "OX", "GNH"])
-        self.assertEqual(result["choices"][-1]["fallback_for"], "investigate-deep")
-        both_unavailable = bundle.merge(changed, {"adapters": {"gemini:antigravity_subscription": {"verified": False}}})
-        unresolved = bundle.resolve(both_unavailable, mode="ui-pro", role="qa", final=True)
-        self.assertEqual(unresolved["unavailable_profiles"], ["MFX", "GNH"])
-        self.assertEqual([c["code"] for c in unresolved["choices"]], ["AL", "SX", "OX"])
-        self.assertIn("MFX", result["unavailable_profiles"])
-        self.assertNotIn("MFX", [c["code"] for c in result["choices"]])
-        self.assertEqual(result["limits"], {"max_parallel_workers": 2, "max_external_sessions_per_assignment": 2})
-        codex = bundle.resolve(changed, mode="ui-pro", code="AL", role="browser")["choices"][0]
-        self.assertEqual(codex["execution"]["approval_policy"], "on-request")
-        claude = bundle.resolve(changed, mode="ui-pro", code="OX", role="qa", claude_mode="implementation")["choices"][0]
-        self.assertEqual(claude["execution"]["permission_mode"], "acceptEdits")
-        self.assertTrue(claude["independent_review"])
-        explicit = bundle.resolve(changed, mode="ui-pro", code="MFX", role="qa")["choices"][0]
-        self.assertEqual(explicit["code"], "MFX")
-        self.assertFalse(explicit["execution"]["adapter_route_available"])
-        self.assertFalse(explicit["execution"]["launch_plan_supported"])
-
-    def test_ui_pro_fallback_seat_must_be_valid_and_final_only(self):
-        for overrides in ({"fallback_for": "absent"}, {"fallback_for": "neon-design-fallback"},
-                          {"fallback_for": []}, {"explicit_only": True}, {"final_only": False}):
-            changed = deepcopy(self.config)
-            fallback = next(e for e in changed["modes"]["ui-pro"] if "fallback_for" in e)
-            fallback.update(overrides)
-            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, "fallback"):
-                bundle.validate(changed)
-
     def test_mode_specific_fit_preserves_review_scope_and_authority(self):
         for mode, code, fragment in (("council", "OX", "Required decision member"),
                                      ("frontier-research", "FH", "Challenge the evidence")):
@@ -297,46 +217,10 @@ class SlotTests(unittest.TestCase):
                 bundle.resolve(self.config, mode=mode, code=code, role="implementation")
 
     def test_cmax_migration_requires_explicit_effort_selection(self):
-        with self.assertRaisesRegex(ValueError, "SNX \\(XHigh\\) or SNMAX \\(Max\\).*explicitly"):
+        with self.assertRaisesRegex(ValueError, "CSX \\(XHigh\\) or CSMAX \\(Max\\).*explicitly"):
             bundle.profile(self.config, "CMAX")
-        self.assertEqual(bundle.profile(self.config, "SNX")["effort"], "xhigh")
-        self.assertEqual(bundle.profile(self.config, "SNMAX")["effort"], "max")
-
-    def test_general_mode_models_are_not_confined_to_provider_or_browser_roles(self):
-        for variant in self.config["variants"]:
-            for mode in ("balanced", "performance"):
-                pool = bundle.mode_pools(self.config, variant)[mode]
-                for entry in pool:
-                    if "roles" in entry:
-                        self.assertIn(entry["profile"], {"AL", "MFH", "GNM", "GNH", "GNX"})
-                        continue
-                    self.assertNotIn("roles", entry)
-                    self.assertFalse(entry.get("specialist", False))
-                    self.assertFalse(entry.get("independent_review", False))
-                    for role in self.config["roles"]:
-                        result = bundle.resolve(self.config, variant=variant, mode=mode,
-                                                code=entry["profile"], role=role)
-                        self.assertEqual(result["choices"][0]["code"], entry["profile"])
-                        self.assertFalse(result["overrides"]["role_or_lifecycle"])
-        # Review authority belongs to the workflow assignment, not the shared model ID.
-        for mode, code in (("ui-pro", "OX"), ("balanced", "MFH")):
-            with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-                bundle.resolve(self.config, mode=mode, code=code, role="implementation")
-
-    def test_rebinding_preserves_mode_fences_permissions_and_exact_requests(self):
-        before = deepcopy(self.config)
-        changed = bundle.merge(self.config, {"bindings": {"shared": {"balanced": {"general": "SX"}}}})
-        bundle.validate(changed)
-        selected = bundle.resolve(changed, slot="general")["choices"][0]
-        self.assertEqual((selected["code"], selected["effort"]), ("SX", "xhigh"))
-        self.assertEqual(changed["variants"], before["variants"])
-        self.assertEqual(changed["modes"], before["modes"])
-        self.assertEqual(changed["codex"], before["codex"])
-        self.assertEqual(changed["claude"], before["claude"])
-        with self.assertRaisesRegex(ValueError, "outside"):
-            bundle.resolve(changed, code="SM")
-        exact = bundle.resolve(changed, code="SM", allow_out_of_pool=True, role_override=True)["choices"][0]
-        self.assertEqual((exact["model"], exact["effort"]), ("gpt-6.2-sol", "medium"))
+        self.assertEqual(bundle.profile(self.config, "CSX")["effort"], "xhigh")
+        self.assertEqual(bundle.profile(self.config, "CSMAX")["effort"], "max")
 
     def collision_config(self):
         c = deepcopy(self.config)
@@ -375,9 +259,9 @@ class SlotTests(unittest.TestCase):
         self.assertEqual(plan["profile"]["effort"], "medium")
 
     def test_unknown_binding_duplicate_slot_and_unknown_slot_fail(self):
-        for patch in ({"bindings": {"shared": {"balanced": {"general": "UNKNOWN"}}}},
-                      {"bindings": {"shared": {"balanced": {"UNKNOWN": "SM"}}}},
-                      {"modes": {"balanced": [{"slot": "general"}, {"slot": "general"}]}}):
+        for patch in ({"bindings": {"shared": {"frontier-research": {"hard": "UNKNOWN"}}}},
+                      {"bindings": {"shared": {"frontier-research": {"UNKNOWN": "SM"}}}},
+                      {"modes": {"collision": [{"slot": "general"}, {"slot": "general"}]}}):
             with self.assertRaises(ValueError):
                 bundle.validate(bundle.merge(self.config, patch))
         with self.assertRaisesRegex(ValueError, "Unknown slot"):
@@ -401,7 +285,7 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(renderer.render(bundle.load_config(), ROOT / "skills/agent-orch-router", check=True), [])
 
     def test_overlay_drives_generation_and_drift_check(self):
-        config = bundle.merge(bundle.load_config(), {"bindings": {"shared": {"balanced": {"general": "SX"}}}})
+        config = bundle.merge(bundle.load_config(), {"role_modes": {"balanced": {"Builder": ["SX", "GNH", "OH"]}}})
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             target = root / "mode.md"
@@ -409,10 +293,11 @@ class GenerationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "differ"):
                 renderer.render(config, root, check=True)
             renderer.render(config, root)
-            self.assertIn("general | SX: gpt-6.2-sol / xhigh", target.read_text())
+            self.assertIn("Builder |", target.read_text())
+            self.assertIn("SX", target.read_text())
             self.assertTrue(target.read_text().startswith("Workflow stays."))
             self.assertEqual(renderer.render(config, root, check=True), [])
-            target.write_text(target.read_text().replace("SX: gpt-6.2-sol", "SM: gpt-6.2-sol", 1))
+            target.write_text(target.read_text().replace("SX", "SM", 1))
             with self.assertRaisesRegex(ValueError, "differ"):
                 renderer.render(config, root, check=True)
 

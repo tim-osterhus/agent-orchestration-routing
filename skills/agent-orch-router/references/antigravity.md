@@ -1,19 +1,22 @@
 # Local Antigravity CLI
 
-Read for GHM, GNM, GNH, or GNX. Default to standalone `agy` on the existing Google subscription, not the Gemini API, a relay, or Orchestrator (Neon). Use native `/swarm` only for explicit [Swarm mode](../modes/swarm.md) via its [launch reference](antigravity-swarm.md). For optional editor integration, see [3D authoring](#3d-authoring).
+Read for Helium or Neon. Use the verified `local.agy` executable when set. Use standalone `agy` on the existing Google subscription, not the Gemini API, a Claude relay, T3, or Orchestrator (Neon). Use native `/swarm` only for explicit [Swarm mode](../modes/swarm.md) or a separately authorized, bounded GNX [Fleet](../modes/fleet.md) packet. For 3D integration see [authoring](#3d-authoring). For swarm, follow the [launch reference](antigravity-swarm.md).
 
 | Alias | Exact `agy --model` ID | Effort |
 | --- | --- | --- |
-| GHM | `gemini-4-hydrogen-medium` | Medium |
+| GHL | `gemini-helium-low` | Low |
+| GHM | `gemini-helium-medium` | Medium |
+| GHH | `gemini-helium-high` | High |
+| GHX | `gemini-helium-xhigh` | XHigh |
 | GNM | `gemini-4-neon-medium` | Medium |
 | GNH | `gemini-4-neon-high` | High |
 | GNX | `gemini-4-neon-xhigh` | XHigh |
 
-Check `agy --version`, `agy --help`, and `agy models` in the intended workspace and login context. A listed model does not prove live entitlement. Check for API key, ADC, endpoint, or billing overrides without printing credentials. Stop on route ambiguity, access failure, or quota exhaustion. Do not switch accounts, enable billing, or substitute models.
+Check `agy --version`, `agy --help`, and `agy models` in the intended workspace and login context; reuse current applicable evidence. A listed model does not prove live entitlement. Check for API key, ADC, endpoint, or billing overrides without printing credentials. Stop the affected route on ambiguity, access failure, or quota exhaustion; tell the coordinator the specific cause. Do not switch accounts, enable billing, or substitute models inside the worker. The coordinator follows [availability rules](availability.md) for ordered roles.
 
-Use a fresh session. Pass the exact scope, allowed inputs, and required evidence. Research and review do not authorize edits. Verify loaded context and memory before claiming independent review.
+Start with a fresh session. Apply the [shared work-order instructions](dispatch.md) in the launch prompt and any authorized follow-up. Investigation and review prohibit edits by work order, even with full tools. Verify auto-loaded instructions and memory before claiming an independent review.
 
-Run from the authorized trusted workspace and store prompts and results privately. Set `agy_model` to the exact ID. Apply full access for the assignment unless narrower settings apply. These controls are session-only. Do not change global settings or widen permissions after a denial.
+Run from the authorized trusted workspace. Store prompt and results privately. Set `agy_model` to the exact ID above. Where [shared dispatch](dispatch.md) defaults to full access, use session-only settings and skip approval prompts as below, regardless of role. Never apply these settings globally. Existing provider, OS, and project controls still apply.
 
 ```sh
 jq -cn --rawfile prompt "$run_dir/prompt.txt" '{event:"user",message:{content:$prompt}}' |
@@ -23,9 +26,9 @@ jq -cn --rawfile prompt "$run_dir/prompt.txt" '{event:"user",message:{content:$p
     > "$run_dir/result.jsonl" 2> "$run_dir/stderr.log"
 ```
 
-For narrower assignments, omit both full-access options and apply the selected controls. If using plan mode, leave slash command expansion enabled. For standalone work, start the prompt with a plain-text work-order header, not a slash command.
+For an explicit narrower profile, omit the full-access flags and use the requested controls. For plan mode, use `--mode plan --sandbox` and leave slash command expansion enabled. Start the work order with plain text.
 
-Check process exit, reported model and permission mode, terminal result, and conversation ID. Verify required tool access and material claims separately. For continuity, resume only the recorded conversation with the same controls. Never resume an earlier conversation for independent review.
+Check process exit, `init.model`, terminal result, and conversation ID. Full access should report `init.permission_mode=always-proceed`. Check required access separately and report policy limits. Inspect tool actions and verify material claims. For shared deliberation, resume only the verified conversation with `--conversation ID` and the same model and permissions. If continuity fails, use a fresh packet with the debate and candidate version. Never resume for an independent opening or review.
 
 ## 3D authoring
 

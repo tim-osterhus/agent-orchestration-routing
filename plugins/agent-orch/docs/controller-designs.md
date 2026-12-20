@@ -1,6 +1,6 @@
 # Controller designs
 
-All designs share the master catalog, variants, work-order contract, and evidence checks. `--variant` chooses pool preference. `--design` describes the actual controller host and determines dispatch. Neither changes an already running conversation. Permissions and bias are independent controls.
+All designs share the master catalog, variants, work-order contract, and evidence checks. Bundled modes are shared across providers. `--variant` is for custom pools. `--design` describes the actual controller host and determines dispatch. Neither changes an already running conversation. Permissions and bias are independent controls.
 
 Muse and Gemini use separately verified external adapters under either host design. The bundled planner does not launch them. See [Muse checks](../skills/agent-orch-router/references/muse.md) and [Antigravity CLI](../skills/agent-orch-router/references/antigravity.md).
 
@@ -32,7 +32,7 @@ For secondary Codex work, preflight the native `codex` executable, relevant help
 From the bundle root, with an existing `task.txt`:
 
 ```sh
-python3 scripts/bundle.py codex-plan --design claude-first --profile SM --role implementation --cwd . --prompt-file task.txt --artifacts .runs/codex
+python3 scripts/bundle.py codex-plan --design claude-first --profile AM --role implementation --cwd . --prompt-file task.txt --artifacts .runs/codex
 ```
 
 The plan uses `codex exec` with an exact model/effort and JSONL output. The bundled sandbox requests full access and no interactive prompts. Configure a narrower sandbox or approval profile as needed. Verify effective permissions, record the session ID, and check results independently. Sandbox settings do not authorize connector side effects.
@@ -41,7 +41,7 @@ Cross-provider Codex workers are leaves by default. They must not reopen this ro
 
 ## Claude plugin
 
-Install the agent-orch plugin as described in [configuration](configuration.md#claude-code-plugin) and invoke the router in Claude Code. `--design claude-plugin` resolves every Codex and Claude profile to a pinned agent such as `agent-orch:codex-sm` or `agent-orch:claude-oh`. Codex agents are Haiku relays for persistent Codex app-server threads, so Codex counts as native here and `codex-plan` refuses these routes. Muse remains external.
+Install the agent-orch plugin as described in [configuration](configuration.md#claude-code-plugin) and invoke the router in Claude Code. `--design claude-plugin` resolves every Codex and Claude profile to a pinned agent such as `agent-orch:codex-sm` or `agent-orch:claude-oh`. Codex agents are Haiku relays for persistent Codex app-server threads, so Codex counts as native here and `codex-plan` refuses these routes. Muse and Gemini remain external.
 
 Workers share the checkout. The controller assigns disjoint Write lists, checks them with `bundle.py snapshot` and `check-ownership`, sequences overlapping or dependent work, and routes every handoff itself by resuming the owning worker's exact thread. See [Claude plugin dispatch](../skills/agent-orch-router/references/claude-plugin.md).
 

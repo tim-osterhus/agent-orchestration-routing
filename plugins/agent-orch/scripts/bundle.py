@@ -25,10 +25,10 @@ REVIEW_ROLES = {"research", "planning", "qa", "spec-review"}
 RELAY = {"model": "haiku", "effort": "low"}
 EFFORTS = {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
 PERMISSION_MODES = {"default", "manual", "dontAsk", "auto", "acceptEdits", "plan", "bypassPermissions"}
-RETIRED_PROFILES = {"LF": "L", "SF": "SM", "SMF": "SM", "SHF": "SH", "SXF": "SX",
+RETIRED_PROFILES = {"LF": "LMAX", "L": "LMAX", "HK": "HM", "SF": "SM", "SMF": "SM", "SHF": "SH", "SXF": "SX",
                     "ALF": "AL", "AMF": "AM", "AHF": "AH", "AXF": "AX",
-                    "AUF": "a verified current Astra profile", "CMAX": "SNX (XHigh) or SNMAX (Max)",
-                    "SNH": "CNH"}
+                    "AUF": "a verified current Astra profile", "CMAX": "CSX (XHigh) or CSMAX (Max)",
+                    "SNH": "CSH", "CNH": "CSH", "SNX": "CSX", "SNMAX": "CSMAX"}
 BURN_PROVIDERS = {"codex-burn": "codex", "claude-burn": "claude", "gemini-burn": "gemini"}
 LIMIT_KEYS = ("max_parallel_workers", "max_external_sessions_per_assignment")
 
@@ -68,6 +68,50 @@ def profile(config, code, seen=None):
     return deepcopy(item)
 
 
+def job_pool(config, mode, assignments):
+    entries = []
+    for job, codes in assignments.items():
+        require(job in config["jobs"], f"Unknown job: {job}")
+        definition = config["jobs"][job]
+        require(isinstance(codes, list) and len(codes) == 3 and
+                {profile(config, code)["provider"] for code in codes} == {"codex", "gemini", "claude"},
+                f"{mode}/{job} requires three different providers")
+        for code in codes:
+            item = profile(config, code)
+            require(item.get("executable", True) and (item["provider"] != "gemini" or
+                    item.get("access_mode") == "antigravity_subscription"), f"Unsupported job route: {code}")
+            entries.append({"profile": code, "job": job, **definition})
+    for exception in config.get("role_exceptions", {}).get(mode, []):
+        job = exception["job"]
+        require(job in assignments, f"Unavailable exception job: {job}")
+        entries.append({"job": job, "roles": config["jobs"][job]["roles"], "explicit_only": True,
+                        "specialist": True, **exception})
+    return entries
+
+
+def funding_route(item):
+    provider = item["provider"]
+    if provider == "claude":
+        return "claude-code"
+    if provider == "gemini" and item.get("access_mode") != "antigravity_subscription":
+        return item["access_mode"]
+    return provider
+
+
+def apply_preferences(config, patch):
+    """Personal preferences may reorder or disable candidates, never add capabilities."""
+    require(isinstance(patch, dict) and set(patch) <= {"funding", "role_modes", "local", "disabled_profiles"},
+            "Unknown preference key")
+    for key in ("funding", "role_modes", "local"):
+        require(isinstance(patch.get(key, {}), dict), f"Invalid {key} preferences")
+    for mode, jobs in patch.get("role_modes", {}).items():
+        require(mode in config["role_modes"] and isinstance(jobs, dict), f"Invalid mode override: {mode}")
+        for job, codes in jobs.items():
+            require(job in config["role_modes"][mode] and isinstance(codes, list) and
+                    sorted(codes) == sorted(config["role_modes"][mode][job]), f"Only reorder {mode}/{job}")
+    return merge(config, patch)
+
+
 def mode_pools(config, variant=None):
     variant = variant or config.get("default_variant")
     variants = config.get("variants", {})
@@ -91,6 +135,9 @@ def mode_pools(config, variant=None):
                 require("profile" in entry, f"Missing slot/profile in {mode}")
             bound.append(entry)
         result[mode] = bound
+    for mode, jobs in config.get("role_modes", {}).items():
+        require(mode not in result, f"Conflicting job and slot mode: {mode}")
+        result[mode] = job_pool(config, mode, jobs)
     return result
 
 
@@ -108,7 +155,28 @@ def adapter_available(config, item):
 
 
 def validate(config):
-    require(config.get("schema_version") == 1, "Expected schema_version 1")
+    require(config.get("schema_version") == 2, "Expected schema_version 2")
+    require(set(config["funding"]) == {"codex", "gemini", "claude-code", "antigravity-claude"} and
+            set(config["funding"].values()) <= {"preferred", "reserve", "disabled"},
+            "Invalid funding routes or preferences")
+    require(isinstance(config["disabled_profiles"], list), "disabled_profiles must be a list")
+    for code in config["disabled_profiles"]:
+        profile(config, code)
+    local = config["local"]
+    require(isinstance(local, dict) and set(local) <= {"claude_delegation", "claude_mode", "agy", "muse"},
+            "Invalid local preference")
+    for key, value in local.items():
+        if key == "claude_mode":
+            require(value in ("implementation", "orchestration", "consultation"), "Unknown local Claude mode")
+        else:
+            require(isinstance(value, str) and Path(value).is_absolute(), f"Expected absolute path for {key}")
+    require(set(config["role_exceptions"]) <= set(config["role_modes"]), "Unknown exception mode")
+    for mode, jobs in config["role_modes"].items():
+        require(not set(jobs) - set(config["jobs"]), f"Unknown job in {mode}")
+        for exception in config["role_exceptions"].get(mode, []):
+            require(not any(exception["profile"] in codes for codes in jobs.values()),
+                    "Explicit exception cannot enter an automatic job")
+
     require(config["controller_design"] in config["designs"], "Unknown controller design")
     check_mode(config["default_mode"])
     require(config["default_mode"] in mode_pools(config), "Unknown default mode")
@@ -134,7 +202,7 @@ def validate(config):
         require(item["provider"] != "claude" or item["effort"] != "ultra", f"Claude does not use the Codex ultra effort in {code}")
         require("description" not in item or isinstance(item["description"], str) and item["description"].strip(), f"Invalid description in {code}")
         require(item.get("service_tier", "standard") == "standard", f"Only Standard service tier is supported in {code}")
-        require(code != "SNX" or item["effort"] == "xhigh", "SNX retains Sonnet XHigh. Select SNMAX explicitly for Max.")
+        require(code != "CSX" or item["effort"] == "xhigh", "CSX retains Sonnet XHigh. Select CSMAX explicitly for Max.")
         target = item.get("context_target_tokens")
         require(target is None or type(target) is int and target > 0, f"Invalid context target in {code}")
     pools = []
@@ -164,7 +232,7 @@ def validate(config):
     for name, pool in pools:
         check_mode(name)
         require(isinstance(pool, list) and pool, f"Empty pool: {name}")
-        identities = [entry.get("slot", entry["profile"]) for entry in pool]
+        identities = [(entry.get("job"), entry.get("slot", entry["profile"])) for entry in pool]
         require(len(set(identities)) == len(pool), f"Duplicate slot/profile identity in {name}")
         slots = {entry["slot"]: entry for entry in pool if "slot" in entry}
         for entry in pool:
@@ -223,10 +291,14 @@ def validate(config):
     return config
 
 
-def load_config(path=None, presets=(), overlays=(), root=None, validate_config=True):
+def load_config(path=None, presets=(), overlays=(), root=None, validate_config=True, preferences=None):
     root = Path(root) if root is not None else ROOT
     with open(path or root / "config/routing.json", encoding="utf-8") as handle:
         config = json.load(handle)
+    if config.pop("registry", False):
+        folder = Path(path).parent if path else root / "config"
+        for filename in ("models.json", "roles.json", "preferences.example.json"):
+            config = merge(config, json.loads((folder / filename).read_text(encoding="utf-8")))
     for name in presets:
         require(name and name.replace("-", "").isalnum(), "Preset names must be simple names")
         with open(root / "config/presets" / (name + ".json"), encoding="utf-8") as handle:
@@ -234,6 +306,8 @@ def load_config(path=None, presets=(), overlays=(), root=None, validate_config=T
     for path in overlays:
         with open(path, encoding="utf-8") as handle:
             config = merge(config, json.load(handle))
+    if preferences is not None:
+        config = apply_preferences(config, json.loads(Path(preferences).read_text(encoding="utf-8")))
     return validate(config) if validate_config else config
 
 
@@ -244,7 +318,7 @@ def eligible(entry, role, assignment_kind, ongoing, final):
             and not (entry.get("final_only") and not final))
 
 
-def resolve(config, *, mode=None, code=None, slot=None, role="implementation", design=None,
+def resolve(config, *, mode=None, code=None, slot=None, role=None, design=None, job=None, author_provider=None,
             assignment_kind="bounded", ongoing=False, final=False,
             allow_out_of_pool=False, role_override=False, claude_mode=None,
             burn_account=None, burn_endpoint=None, variant=None, bias=None):
@@ -258,6 +332,7 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
     require(bias in config["selection"]["bias_options"], "Invalid selection bias")
     require(mode in pools, f"Unknown routing mode: {mode}")
     require(design in config["designs"], f"Unknown controller design: {design}")
+    role = role or (config["jobs"][job]["roles"][0] if job in config["jobs"] else "implementation")
     require(role in config["roles"], f"Unknown task role: {role}")
     require(assignment_kind in {"bounded", "controller"}, "Invalid assignment kind")
     require(not final or role in {"qa", "spec-review"}, "Final review must have a review role")
@@ -270,13 +345,37 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
         require(burn_account is None and burn_endpoint is None, "Burn account and endpoint apply only to burn modes")
     pool = pools[mode]
     require(not (code and slot), "Select a slot or exact profile, not both")
+    require(not role_override or code, "Role override requires an explicit profile")
+    if job:
+        require(not slot and mode in config["role_modes"] and job in config["role_modes"][mode],
+                f"Unknown or incompatible job: {job}")
+        pool = [e for e in pool if e["job"] == job]
+        require(not allow_out_of_pool and not role_override, "A named job cannot override its pool or role")
+    if author_provider:
+        require(author_provider in {"codex", "gemini", "claude"} and role in {"qa", "spec-review"}
+                and mode in config["role_modes"], "Author preference applies to review jobs only")
+    plugin = config["designs"][design].get("plugin_agents")
+    def status(code):
+        item = profile(config, code)
+        if code in config["disabled_profiles"] or (plugin and item["provider"] == "codex"
+                and config["funding"]["claude-code"] == "disabled"):
+            return "disabled"
+        return config["funding"].get(funding_route(item), "preferred")
+    # Apply the same job preference before exact pins and automatic choices.
+    if mode in config["role_modes"] and not job:
+        default = {"planning": "Architect", "research": "Investigator", "qa": "Reviewer",
+                   "spec-review": "Reviewer", "frontend": "UI Builder"}.get(role)
+        if mode == "ui-pro" and role in {"qa", "spec-review"}:
+            default = "Technical Reviewer"
+        pool.sort(key=lambda e: e["job"] != default)
     unavailable = []
     if slot:
+        require(mode not in config["role_modes"], f"Unknown slot: {slot}. Use --job with {mode} in v0.2.0.")
         require(slot in config.get("slots", {}), f"Unknown slot: {slot}")
         selected = [entry for entry in pool if entry.get("slot") == slot]
         require(selected, f"Slot {slot} is outside the active pool")
-        require(role_override or eligible(selected[0], role, assignment_kind, ongoing, final),
-                "Slot violates role/lifecycle restrictions; explicit override required")
+        require(eligible(selected[0], role, assignment_kind, ongoing, final),
+                "Slot violates role/lifecycle restrictions; an authorized override requires --profile instead of --slot, plus --role-override")
     elif code:
         requested = profile(config, code)
         matches = [entry for entry in pool if profile(config, entry["profile"]) == requested]
@@ -289,26 +388,39 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
         # Take the first eligible job only. Never merge flags from other slots.
         selected = [{**allowed[0], "profile": code}] if allowed else [{"profile": code}]
     else:
-        require(not role_override, "Role override requires an explicit profile")
         by_slot = {entry["slot"]: entry for entry in pool if "slot" in entry}
         candidates = [entry for entry in pool
                       if not entry.get("explicit_only") and eligible(entry, role, assignment_kind, ongoing, final)
                       and ("fallback_for" not in entry
                            or not adapter_available(config, profile(config, by_slot[entry["fallback_for"]]["profile"])))]
-        unavailable = [entry["profile"] for entry in candidates if not adapter_available(config, profile(config, entry["profile"]))]
-        candidates = [entry for entry in candidates if adapter_available(config, profile(config, entry["profile"]))]
+        if mode in config["role_modes"]:
+            # A transport role can match several jobs. Never borrow a different job's fallbacks.
+            if candidates:
+                chosen = candidates[0]["job"]
+                candidates = [e for e in candidates if e["job"] == chosen]
+        unavailable = [e["profile"] for e in candidates if status(e["profile"]) == "disabled"
+                       or not adapter_available(config, profile(config, e["profile"]))]
+        candidates = [e for e in candidates if e["profile"] not in unavailable]
+        if mode in config["role_modes"]:
+            candidates.sort(key=lambda e: (profile(config, e["profile"])["provider"] == author_provider,
+                                           status(e["profile"]) == "reserve"))
         specialists = [entry for entry in candidates if entry.get("specialist")]
         selected = specialists or candidates
     require(selected, "No eligible profile with a verified adapter; do not substitute silently")
-    plugin = config["designs"][design].get("plugin_agents")
     choices = []
     for entry in selected:
         candidate = entry["profile"]
+        require(status(candidate) != "disabled", f"Disabled profile or funding route: {candidate}")
         item = profile(config, candidate)
         # A plugin design dispatches every Codex and Claude profile through its pinned host agent.
         plugin_route = bool(plugin) and item["provider"] in PLUGIN_PROVIDERS and item.get("executable", True)
         native = plugin_route or item["provider"] == config["designs"][design]["controller"]
         choice = {"code": candidate, **item, "dispatch": ("native-" if native else "external-") + item["provider"]}
+        choice["funding_route"] = funding_route(item)
+        choice["funding_preference"] = status(candidate)
+        if "job" in entry:
+            choice["job"] = entry["job"]
+            choice["fit"] = entry["fit"]
         if "slot" in entry:
             choice["slot"] = entry["slot"]
         if "fallback_for" in entry:
@@ -316,17 +428,27 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
         if plugin_route:
             if item["provider"] == "codex":
                 codex_plugin_sandboxes(config)
+                choice["relay_funding_route"] = "claude-code"
+                choice["relay_funding_preference"] = config["funding"]["claude-code"]
             choice["agent"] = plugin + ":" + agent_name(candidate, item)
         for flag in ("specialist", "independent_review", "escalation", "explicit_only"):
             if entry.get(flag):
                 choice[flag] = True
-        if item["provider"] == "claude":
+        if item["provider"] == "claude" and not native and not claude_mode and config["local"].get("claude_mode"):
+            choice["claude_mode"] = config["local"]["claude_mode"]
+            choice["execution"] = {"external_companion": True, "launch_plan_supported": False}
+        elif item["provider"] == "claude":
             selected_mode = claude_mode or "implementation"
             require(selected_mode in config["claude"]["modes"], "Unknown Claude mode")
             settings = deepcopy(config["claude"]["modes"][selected_mode])
             if selected_mode == "orchestration":
                 require(settings.get("enabled"), "Orchestration is disabled; select an opt-in preset")
                 require(candidate in settings["controller_profiles"], "Profile cannot control this orchestration preset")
+                worker = settings["worker"]
+                for disabled in config["disabled_profiles"]:
+                    target = profile(config, disabled)
+                    require((worker["model"], worker["effort"]) != (target["model"], target["effort"]),
+                            f"Disabled orchestration worker: {disabled}")
             choice.update(claude_mode=selected_mode, execution=settings)
             if plugin_route:
                 choice["permission_mode_inherited"] = True
@@ -357,6 +479,7 @@ def resolve(config, *, mode=None, code=None, slot=None, role="implementation", d
 def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
     require(len(resolved["choices"]) == 1, "Select one explicit --profile for a launch plan")
     choice = resolved["choices"][0]
+    require(not choice["execution"].get("external_companion"), "Use the configured external Claude companion recipe")
     require(choice.get("executable", True), "Documentary catalog record has no verified executable configuration")
     require(choice["provider"] in {"codex", "claude"},
             f"No bundled launch adapter for provider {choice['provider']}; use a separately verified provider adapter")
@@ -492,9 +615,9 @@ def codex_agent(config, code, item):
         "model": RELAY["model"], "effort": RELAY["effort"], "tools": "Bash"}) + f"""
 You relay one agent-orch-router work order to {summary}. You are a forwarder, not a worker.
 
-Your prompt has a `Role:` line, a `Work order file:` line with an absolute path, and optionally a `Resume thread:` line.
+Your prompt has a `Role:` line, an optional `Access:` line, a `Work order file:` line with an absolute path, and optionally a `Resume thread:` line.
 
-1. Use the sandbox flag for the role: {role_controls}. Never combine flags. If the role is missing or not listed, return `RELAY ERROR: missing or unknown Role` and run nothing.
+1. Use the sandbox flag for the role: {role_controls}. An explicit Access may only narrow that setting: `read-only` omits both flags, `workspace-write` adds `--write`, `full-access` adds `--full-access`. Reject unknown, duplicate or wider controls. Never combine flags. If the role is missing or not listed, return `RELAY ERROR: missing or unknown Role` and run nothing.
 2. Use the work order file only if its path is absolute and contains no double quote, backtick, dollar sign, or line break. Otherwise return `RELAY ERROR: unusable Work order file` and run nothing.
 3. If there is a `Resume thread:` id, add `--resume-thread <id>`. Use it only if it contains just letters, digits, hyphens, and underscores. Otherwise return `RELAY ERROR: unusable Resume thread` and run nothing.
 4. Run this single-line Bash command in the foreground with the default Bash timeout. Do not run it in the background:
@@ -523,7 +646,7 @@ You are an agent-orch-router worker for profile {code}: `{item['model']}` at eff
 
 - Change only files matching its `Write:` list. Treat `Forbidden:` paths and changes that existed before you started as read-only.
 - If the work needs a change outside your `Write:` list, stop and return a handoff request naming the file, the change, and the reason. Do not make the change.
-- Roles {", ".join(role for role in config["roles"] if role in REVIEW_ROLES)} do not edit files unless the work order explicitly authorizes edits.
+- Roles {", ".join(role for role in config["roles"] if role in REVIEW_ROLES)} are non-writing assignments. Never edit in a review role.
 - Run the listed acceptance checks. Return changed files, checks with results, findings, handoff requests, and anything unverified.
 - Claude helpers may delegate within inherited variant, mode, pool, role, scope, ownership, permissions, tools, context isolation, and remaining limits/deadlines. Pass these fences to descendants. Review helpers receive neutral packets and add no votes. Under positive assignment-wide concurrency caps, use only coordinator-allocated remaining capacity; without an allocation, return a capacity request instead of launching helpers. Null/omitted caps add no quota or allocation gate. Do not start nested Codex controllers or another top-level coordinator.
 """
@@ -698,6 +821,9 @@ def main(argv=None):
     parser.add_argument("--burn-account", help="Non-secret account identifier for the selected burn provider")
     parser.add_argument("--burn-endpoint", help="Identified reset/deadline or authorized queue endpoint")
     parser.add_argument("--profile")
+    parser.add_argument("--job", help="Role-table assignment, e.g. Expert Builder")
+    parser.add_argument("--author-provider", choices=["codex", "gemini", "claude"])
+    parser.add_argument("--preferences", type=Path, help="Optional local preferences JSON for inspection only")
     parser.add_argument("--slot", help="Stable job slot from the active mode's bindings")
     parser.add_argument("--role")
     parser.add_argument("--design")
@@ -719,10 +845,10 @@ def main(argv=None):
     parser.add_argument("--owners", help="check-ownership: JSON mapping each worker to its Write patterns")
     args = parser.parse_args(argv)
     try:
-        config = load_config(args.config, args.preset, args.overlay)
+        config = load_config(args.config, args.preset, args.overlay, preferences=args.preferences)
         require(not args.direct or args.action == "claude-plan", "--direct applies only to claude-plan")
         if args.action == "plugin":
-            require(not (args.config or args.preset or args.overlay), "The plugin copy is generated from the bundled configuration only")
+            require(not (args.config or args.preset or args.overlay or args.preferences), "The plugin copy is generated from the bundled configuration only")
             output = sync_plugin(config, args.check)
         elif args.action == "snapshot":
             require(args.cwd and args.out, "snapshot requires --cwd and --out")
@@ -734,11 +860,12 @@ def main(argv=None):
             output = {"valid": True, "profiles": len(config["profiles"]), "variant": args.variant or config.get("default_variant"),
                       "modes": list(mode_pools(config, args.variant))}
         else:
-            role = args.role or ("qa" if args.action == "claude-plan" else "implementation")
-            code = args.profile or (config["claude"]["default_profile"] if args.action == "claude-plan" and not args.slot else None)
+            role = args.role or (None if args.job else "qa" if args.action == "claude-plan" else "implementation")
+            code = args.profile or (config["claude"]["default_profile"] if args.action == "claude-plan" and not args.slot and not args.job else None)
             mode = args.mode
             claude_mode = args.claude_mode
             if args.direct:
+                require(not args.job and not args.slot, "--direct cannot select a job or slot")
                 require(not mode, "Standalone --direct does not use a router --mode")
                 config = deepcopy(config)
                 config["modes"]["direct-claude"] = [{"profile": code}]
@@ -746,7 +873,7 @@ def main(argv=None):
                 if claude_mode is None:
                     claude_mode = config["claude"]["default_mode"] if args.role is None else (
                         "consultation" if role in REVIEW_ROLES else "implementation")
-            output = resolve(config, mode=mode, code=code, slot=args.slot, role=role, design=args.design,
+            output = resolve(config, job=args.job, author_provider=args.author_provider, mode=mode, code=code, slot=args.slot, role=role, design=args.design,
                              assignment_kind=args.assignment_kind, ongoing=args.ongoing_thread, final=args.final_review,
                              allow_out_of_pool=args.allow_out_of_pool, role_override=args.role_override, claude_mode=claude_mode,
                              burn_account=args.burn_account, burn_endpoint=args.burn_endpoint, variant=args.variant, bias=args.bias)

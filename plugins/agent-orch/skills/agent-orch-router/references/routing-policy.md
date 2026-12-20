@@ -6,9 +6,7 @@ For a burn assignment, retain the selected mode's account, endpoint, backlog, pr
 
 For an explicit on-call trial outside the selected pool, select the exact catalog profile with user-authorized pool and role/lifecycle exceptions. The optional inspector records these as `--allow-out-of-pool --role-override`.
 
-The invoked router preauthorizes the narrow [Fable usage-cap fallback](fable-prompting.md#automatic-usage-cap-fallback): FM→OH, FH→OX, FX→OMAX, FMAX→OMAX. Follow its trigger, terminal-run, permission, independent-review, diversity, and receipt rules. This exception overrides required-profile, outside-pool, no-alternate, and mapped Opus role/lifecycle fences only for explicit provider usage exhaustion. Continue the same authorized Fable role and lifecycle without expanding scope, permissions, or capabilities. Offline plans record mapped-role exceptions with `--role-override` even in-pool; add `--allow-out-of-pool` when needed. They do not execute retries.
-
-FH can reason, implement, integrate, or review in Performance. Frontier Research assigns FH independent evidence challenge. Standard Council uses SMAX/OX/GNX. Council Max adds FH and AX, with MFX when available. Balanced uses FM for hard implementation escalation.
+For an eligible delegated Fable assignment, follow the [usage-cap exception](fable-prompting.md#automatic-usage-cap-fallback). It never overrides a user's exact pin, no-substitute instruction, or funding restriction. Use the selected mode's current table for eligibility.
 
 Other in-pool role/lifecycle exceptions require an explicit profile and user-authorized `--role-override`. Do not use standalone `--direct` calls to evade an active router.
 

@@ -1,24 +1,26 @@
 # Claude plugin dispatch
 
-For design `claude-plugin` only: a Claude Code controller with the agent-orch plugin installed. `<plugin-root>` is two directories above this skill's folder.
+For design `claude-plugin`, use the shared mode, dispatch and funding rules. `<plugin-root>` is two levels above this skill. These instructions change transport only.
 
 ## Dispatch
 
-Every Codex and Claude catalog profile has a pinned agent named `agent-orch:<provider>-<code>` in lowercase, for example `agent-orch:codex-sm` or `agent-orch:claude-fh`. Dispatch with the Agent tool's `subagent_type` set to that name. Do not pass model or effort overrides; the agent definition fixes them. Muse has no agent and still needs its separately verified adapter.
-
-Codex agents are Haiku relays. Each starts or resumes one Codex app-server thread on the user's Codex login, then returns the companion's JSON. A detached companion worker runs the turn. The relay checks on it in calls of 30 to 100 seconds, under Claude Code's 2-minute Bash timeout, so it stays active until Codex finishes. In the terminal UI, each Codex relay's agent row shows Codex's current action, Codex token total, and elapsed time. It refreshes about every 5 seconds in a trusted workspace. Elsewhere the relay's activity line carries the same text at each check-in. Under this design, never use `codex exec` or `bundle.py codex-plan`. Codex threads are native workers, not external sessions. Honor actual runtime, provider, project, and explicit configured concurrency limits across descendants. The router adds no default ceiling. Claude helpers may delegate within selected permissions, tools, pool, scope, and role fences. Codex workers remain leaves unless assigned a team role. Do not start nested Codex controllers.
+- Match the loaded agent to the exact catalog pin and effort before dispatch. Stop on drift. Maintainers can run `python3 scripts/bundle.py plugin --check` in the source checkout, regenerate and reload.
+- For executable Codex or Claude pins use Agent with `subagent_type: agent-orch:<provider>-<lowercase-code>`, e.g. `agent-orch:codex-am` or `agent-orch:claude-csh`. No model/effort override. Verify actual model, effort, tools, account and permissions; record missing proof. Don’t use similarly named legacy agents.
+- **Claude:** a native Claude Code worker is already on the controller’s route. Require the [subscription and overage checks](claude-execution.md); don’t recursively launch Claude Code. Inherit this session’s permissions, with full access preferred within authority; never claim a permission change. Preserve narrower requests. If isolation, access, a specifically requested launch recipe, or session continuity cannot be met natively, use the shared Claude execution reference’s authorized fresh or exact continuation recipe only where supported; otherwise report the gap. Confirmed quota handoff and Fable exceptions follow the shared rules, never a generic retry.
+- **Codex:** the Bash-only Haiku agent forwards the order to a Codex app-server thread. The relay is not the worker or a reviewer seat. Use the signed-in Codex route; include the Claude relay’s actual usage/limits in planning, including in Burn. A reserve for Claude work permits Haiku forwarding overhead on authorized Codex assignments. If the relay’s funding is unavailable or excluded, that route is unavailable. Do not improvise a direct CLI replacement. Codex workers are leaves unless the user authorizes otherwise.
+- **Gemini and Muse:** use the [Antigravity](antigravity.md) and [Muse](muse.md) references directly, not Claude Agent names. Swarm requires explicit selection or a separately authorized Fleet packet. Apply all specialist gates, account constraints and named review requirements. Never bypass a disabled funding route. Enforce fresh context, same-candidate evidence, and actual provider diversity independently of transport.
 
 ## Work order
 
-Give each worker one self-contained work order in this shape. Send Claude agents the work order itself. For a Codex agent, write the work order to a new file in a private run directory outside the project, one file per dispatch including resumes, then send the relay only `Role:`, `Work order file: <absolute path>`, and any `Resume thread:` line. The relay passes the file to Codex unchanged, so the work order never appears in a shell command.
+Give Claude the full packet. For Codex write one fresh private packet outside the project per dispatch, even on resume. Send the relay only `Role:`, `Access:`, `Work order file:` (absolute path) and, only for a verified continuation, `Resume thread:` (exact ID). Use the same path on every wait for that dispatch. Respect the generated sandbox ceiling for the role; use `full-access` by default where allowed, or `workspace-write` / `read-only` for narrower grants. Do not widen on resume. Access never grants review edit rights.
 
-Codex relays request the generated sandbox. Claude agents inherit the parent session's permissions. Start the parent with the intended mode before dispatch. Do not resume with a wider permission profile. Continue under the original settings or start a fresh authorized assignment.
+Map the job to a transport Role: Scout or Investigator → research; Architect or UI Designer → planning; Builder, Expert Builder or Debugger → implementation; UI builds → frontend; Browser Operator → browser; Visual Critic, Reviewer or Technical Reviewer → qa. For specialized work use its actual function, including integration or spec-review as appropriate. Keep the exact job, ownership, non-goals, proof and stop conditions in the packet.
 
 ```text
 Role: implementation
 Profile: SM
 Assignment: <originating assignment id>
-Variant / mode: <selected variant and mode>
+Mode / job: <selected mode, bias, modifier and exact job>
 Pool / role fences: <eligible exact profiles and inherited role/lifecycle restrictions>
 Objective: <outcome>
 Write: <files or patterns this worker may change>

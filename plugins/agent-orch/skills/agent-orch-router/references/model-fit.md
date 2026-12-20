@@ -20,14 +20,16 @@ The [OpenAI Terra guidance](https://developers.openai.com/api/docs/guides/latest
 
 Known workflows may be substantial. Prefer another eligible profile for unresolved problem framing, then return executable work to Terra when the approach is established. These are routing preferences, not bans on exploratory or creative work. See the [Terra practitioner anecdote](evidence.md#terra-practitioner-anecdote) for evidence and effort limits.
 
-## Nine specialist records
+- Gemini Helium: use Medium for bounded evidence gathering and High for focused checks or routine implementation where eligible. Neon covers harder investigations, cross-component work, and visual critique. Check the selected tool surface.
+
+## Specialist records
 
 | Code | Evidence type and observation | Routing limit |
 | --- | --- | --- |
 | OH | Human preference, agentic: DesignArena agentic 1459, #1, explicitly High. | Frontend/full-stack candidate. Preference Elo is not objective task success. |
 | MWM | Human preference, single-file websites: 1367, #1, 6,265 battles. | Visual website generation. Wonder API is not Wonder Full. |
 | MSX | Human preference, single-file websites: 1352, #2, 31,249 battles, explicitly XHigh. | Lower-cost UI candidate, not a Max-specific claim. |
-| SNMAX | Agentic knowledge work: AA-Briefcase 1816, #1, Max, Default Fallback. | Professional deliverables. Preserve the evaluation's fallback label. |
+| CSMAX | Agentic knowledge work: AA-Briefcase 1816, #1, Max, Default Fallback. | Professional deliverables. Preserve the evaluation's fallback label. |
 | MFMAX | GDP.pdf 32.6% all-pass plus user-supplied prose/delegation preference. | GDP.pdf does not test orchestration. Prose claims remain anecdotal. Muse Code Power/Maximum access only. |
 | KK31 | Terminal-Bench 4.0: 67.2%, #1. Benchmark effort unspecified. | Choose runtime Low/High/Max explicitly. Do not invent a fixed-effort API contract. |
 | GA4H | Scale visual reasoning: HSS High 55.4%. MCP Atlas 90.7% omits effort. | Visual/MCP candidate. Do not attribute the MCP result specifically to High. |
@@ -43,9 +45,9 @@ Keep these for explicit comparisons, not automatic priority:
 <!-- BEGIN GENERATED:catalog-conditional -->
 | Code | Exact model | Effort | Task exception | Access |
 | --- | --- | --- | --- | --- |
-| GLMMAX | glm-5.3 | max | Writing preference and private hosting trials | public_api_or_self_hosted_weights |
-| MSMAX | muse-spark-1.3 | max | Source-checked professional-document trials | public_api_standard |
-| CYBER | gpt-6-cyber | unspecified | Restricted authorized security work | daybreak_red_organization_approval |
+| GLMMAX | glm-5.3 | max | Blind writing-preference/private-hosting trials only. No default reasoning priority. | public_api_or_self_hosted_weights |
+| MSMAX | muse-spark-1.3 | max | Reviewed professional finance/legal documents with source-grounded validation. Evidence lacks effort labels and does not prove a Max advantage. | public_api_standard |
+| CYBER | gpt-6-cyber | unspecified | Authorized security only. Verify Daybreak RED organizational approval, scope, installed route, and supported effort. Blue access alone is insufficient. | daybreak_red_organization_approval |
 <!-- END GENERATED:catalog-conditional -->
 
 GLMMAX's [ToneBench observation](https://benchmark.towardsai.com/models/glm-5-3-or.html) is 82.4/100, configuration #22 of 151, not a leaderboard lead. MSMAX's Scale finance/legal observations omit effort, so they do not establish a Max advantage. Source-grounded professional review remains necessary.

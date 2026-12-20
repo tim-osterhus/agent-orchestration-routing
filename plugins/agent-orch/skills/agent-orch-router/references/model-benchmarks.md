@@ -46,7 +46,6 @@ Artificial Analysis Intelligence Index **v5.0.1** / Cost per Intelligence Index 
 | --- | --- | --- | --- | --- | --- | --- |
 | Gemini 3.5 Flash-Lite | [12 / $0.69](https://artificialanalysis.ai/models/gemini-3-5-flash-lite) | — | — | — | — | — |
 | Gemini 3.8 Flash | — | [23 / —](https://artificialanalysis.ai/models/gemini-3-8-flash-low) | [30 / $6.26](https://artificialanalysis.ai/models/gemini-3-8-flash-medium) | [31 / $7.77](https://artificialanalysis.ai/models/gemini-3-8-flash) | — | — |
-| Gemini 4 Hydrogen | — | [27 / $0.29](https://artificialanalysis.ai/models/gemini-4-hydrogen-low) | [41 / $0.80](https://artificialanalysis.ai/models/gemini-4-hydrogen-medium) | [51 / $1.87](https://artificialanalysis.ai/models/gemini-4-hydrogen-high) | [54 / $3.16](https://artificialanalysis.ai/models/gemini-4-hydrogen) | — |
 | Gemini 4 Argon | — | — | — | [50 / $4.97](https://artificialanalysis.ai/models/gemini-4-argon) | — | — |
 | Gemini 4 Carbon | — | [54 / $5.22](https://artificialanalysis.ai/models/gemini-4-carbon-low) | [58 / $4.68](https://artificialanalysis.ai/models/gemini-4-carbon-medium) | [60 / $5.48](https://artificialanalysis.ai/models/gemini-4-carbon) | — | — |
 | [Gemini 4 Neon](https://artificialanalysis.ai/providers/google) | — | 44 / $0.75 | 55 / $1.90 | 60 / $3.74 | 61 / $6.44 | — |
@@ -67,6 +66,19 @@ Artificial Analysis Intelligence Index **v5.0.1** / Cost per Intelligence Index 
 | Muse Glimmer | — | — | — | [6 / $0.17](https://artificialanalysis.ai/models/muse-glimmer) | — | — |
 
 AA labels Spark 1.3 deprecated and points to Wonder; [Meta’s model guide](https://dev.meta.ai/docs/choose-a-model) still lists `muse-spark-1.3` as its recommended Spark ID. Do not substitute the old v4.3 XHigh score into this v5.0.1 table. Wonder Full has no published API cost/task; it is a Muse Code-only variant in Meta’s guide. Ember and Wonder refer to the releases whose API IDs are `muse-ember-1.0` and `muse-wonder-1.0`.
+
+## Gemini Helium release — 2026-12-18
+
+Artificial Analysis Intelligence Index **v5.1** / weighted **USD per Intelligence Index task**. This release-only check does not refresh the older comparisons above. Sources: [AA release analysis](https://artificialanalysis.ai/articles/gemini-helium) and [Google model comparison](https://artificialanalysis.ai/models/creators/google).
+
+| Alias | Gemini Helium effort | Index | Cost/task |
+| --- | --- | ---: | ---: |
+| GHL | Low | 25 | $0.21 |
+| GHM | Medium | 40 | $0.91 |
+| GHH | High | 50 | $2.28 |
+| GHX | XHigh | 55 | $3.80 |
+
+These figures do not establish installed picker access, Antigravity subscription usage, or cost per accepted assignment.
 
 ## Updating
 

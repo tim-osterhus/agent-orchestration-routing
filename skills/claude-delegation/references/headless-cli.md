@@ -46,6 +46,6 @@ The caller must enforce a configured deadline on the exact owned process group/t
 
 Check saved session ID and terminal state before resuming. Reapply mode, tools, model, effort, and configuration. Preserve normal history for recovery. If configuration changes during an assignment, do not silently broaden the saved session's permissions. Preserve partial work and stop on auth, billing, quota, rate-limit, and exact-model errors, except for the invoked router's preauthorized Fable usage-cap fallback. Follow its trigger, terminal-run, neutral-review, diversity, and disclosure rules. Standalone companion calls have no automatic fallback.
 
-Validate returned model metadata instead of self-identification. Effective effort and context limits may not be observable. HK's 100K target is soft unless supported controls are independently verified; do not advertise a hard cap. This initial plan generator does not enable Ultracode or auto-refresh benchmarks.
+Validate returned model metadata instead of self-identification. Effective effort and context limits may not be observable. This initial plan generator does not enable Ultracode or auto-refresh benchmarks.
 
 References: [Claude CLI](https://code.claude.com/docs/en/cli-reference), [subagents](https://code.claude.com/docs/en/sub-agents), [permission modes](https://code.claude.com/docs/en/permission-modes).

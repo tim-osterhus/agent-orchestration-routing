@@ -2,7 +2,7 @@
 
 Apply [shared dispatch](../references/dispatch.md).
 
-Select **Swarm** or **Gemini Gauntlet** for the base workflow. Select **Gemini Gauntlet Thorough** for the same workflow with independent systemic review. Neither selection changes Performance, Balanced, or Gemini Burn.
+Select **Swarm** or **Gemini Gauntlet** for the base workflow. Select **Gemini Gauntlet Thorough** for the same workflow with independent systemic review. Use the pinned roster, not ordinary mode fallbacks; a missing required route or seat is a blocker. Neither selection changes Performance, Balanced, or Gemini Burn.
 
 <!-- BEGIN GENERATED:pool:swarm -->
 | Slot | Exact profile | Eligibility | Task fit |
@@ -22,7 +22,7 @@ The table lists the fixed seats. GNX selects and starts the paired workers insid
 
 2. Start one GNX Antigravity session with native `/swarm`. Follow the [Swarm launch reference](../references/antigravity-swarm.md). GNX divides the assignment into work packets and chooses how many pairs to run. Each pair has one Gemini Neon implementer and one Gemini Neon planner/reviewer. GNX chooses each worker's reasoning effort. Only the coordinator has a preset effort within the swarm.
 
-   Each implementer owns its packet's edits and focused tests. Its planner/reviewer helps shape the plan, inspects the result, and sends findings back to the implementer. Run independent pairs in parallel and add pairs as work becomes ready. Give shared files and integration one named implementation owner. GNX and planner/reviewers do not make production edits.
+   Each implementer owns its packet's edits and focused tests. Its planner/reviewer helps shape the plan, inspects the result, and sends findings back to the implementer. Pairs handle evidenced corrections within their packet under [coding acceptance](../references/coding-acceptance.md#from-findings-to-repairs). GNX coordinates cross-packet changes, shared-file ownership, and substantial implementation expansion, then checks the cumulative diff. Run independent pairs in parallel and add pairs as work becomes ready. Give shared files and integration one named implementation owner. GNX and planner/reviewers do not make production edits. GNX returns proposed changes beyond the assignment to the main thread for any needed authority.
 
 3. GNX returns the candidate identity, changed paths, raw check evidence, and unresolved risks. The main thread checks the candidate against [coding acceptance](../references/coding-acceptance.md). Base Gauntlet ends at controller verification, not independent sign-off. Project and user review and publication requirements still apply.
 

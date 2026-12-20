@@ -1,194 +1,57 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "controller_design": "codex-first",
   "default_mode": "balanced",
   "default_variant": "codex-primary",
   "execution_style": "pure-orchestration",
   "max_parallel_workers": null,
   "max_external_sessions_per_assignment": null,
-  "roles": ["research", "planning", "implementation", "frontend", "integration", "qa", "spec-review", "browser"],
+  "roles": [
+    "research",
+    "planning",
+    "implementation",
+    "frontend",
+    "integration",
+    "qa",
+    "spec-review",
+    "browser"
+  ],
   "designs": {
-    "codex-first": {"controller": "codex", "native_workers": "codex", "external_workers": "claude"},
-    "claude-first": {"controller": "claude", "native_workers": "claude", "external_workers": "codex"},
-    "claude-plugin": {"controller": "claude", "native_workers": "claude", "external_workers": "codex", "plugin_agents": "agent-orch"}
+    "codex-first": {
+      "controller": "codex",
+      "native_workers": "codex",
+      "external_workers": "claude"
+    },
+    "claude-first": {
+      "controller": "claude",
+      "native_workers": "claude",
+      "external_workers": "codex"
+    },
+    "claude-plugin": {
+      "controller": "claude",
+      "native_workers": "claude",
+      "external_workers": "codex",
+      "plugin_agents": "agent-orch"
+    }
   },
   "selection": {
     "method": "dated-raw-pareto-frontier-with-specialist-exceptions",
     "source": "https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index",
     "methodology": "https://artificialanalysis.ai/methodology",
     "reviewed_on": "2026-11-17",
-    "status": "19 configurations on the raw AAI v5.0.1 frontier of the selected four-provider Standard comparison after replacing the retired Sol and Astra releases. This is not an account-access test.",
+    "status": "19 aliases from the historical AAI v5.0.1 comparison. Astra now pins 6.3; no 6.2 results transfer. This is not an account-access test.",
     "automatic_refresh": false,
     "bias": "default",
-    "bias_options": ["low", "default", "high"]
-  },
-  "profiles": {
-    "LM": {"provider": "codex", "model": "gpt-6-luna", "effort": "medium", "service_tier": "standard", "description": "Candidate for trivial, tightly bounded work with inexpensive acceptance checks."},
-    "L": {"provider": "codex", "model": "gpt-6-luna", "effort": "max", "service_tier": "standard", "description": "Retained Luna Max profile for explicit selection or custom pools, not a synonym for Luna Medium."},
-    "TL": {"provider": "codex", "model": "gpt-6.1-terra", "effort": "low", "service_tier": "standard", "description": "Use for small, specified changes, source transformations, or straightforward visual interpretation following an established pattern, with inexpensive checks. Prefer another eligible profile when substantial interpretation or reframing is needed."},
-    "TM": {"provider": "codex", "model": "gpt-6.1-terra", "effort": "medium", "service_tier": "standard", "description": "Execute established implementation or screen-based workflows and structure source-rich writing, including substantial multi-step work. Supply relevant patterns, decision boundaries, and acceptance checks, and surface unresolved choices instead of narrowing the task."},
-    "TH": {"provider": "codex", "model": "gpt-6.1-terra", "effort": "high", "service_tier": "standard", "description": "Handle harder bounded diagnosis, implementation, synthesis, or visual analysis with explicit ownership and checks. Ask the coordinator to reframe unresolved problems rather than assuming more Terra effort will resolve them."},
-    "TX": {"provider": "codex", "model": "gpt-6.1-terra", "effort": "xhigh", "service_tier": "standard", "description": "Explicit higher-effort comparison for a well-framed Terra task. Verify any gains against the same acceptance checks."},
-    "SL": {"provider": "codex", "model": "gpt-6.2-sol", "effort": "low", "service_tier": "standard", "description": "Candidate for routine bounded work with clear acceptance checks."},
-    "SM": {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "service_tier": "standard", "description": "General implementation, analysis, debugging, and verification candidate at Medium effort."},
-    "SH": {"provider": "codex", "model": "gpt-6.2-sol", "effort": "high", "service_tier": "standard", "description": "General implementation, analysis, debugging, and verification candidate at High effort. Additional effort is a routing choice, not a proven task-specific advantage."},
-    "SX": {"provider": "codex", "model": "gpt-6.2-sol", "effort": "xhigh", "service_tier": "standard", "description": "General implementation, analysis, debugging, and verification candidate at XHigh effort. Choose it when the assignment justifies testing additional reasoning."},
-    "SMAX": {"provider": "codex", "model": "gpt-6.2-sol", "effort": "max", "service_tier": "standard", "description": "General implementation, analysis, debugging, and verification candidate at Max effort. Max does not imply review-only work or guaranteed improvement."},
-    "AL": {"provider": "codex", "model": "gpt-6.3-astra", "effort": "low", "service_tier": "standard", "description": "General reasoning, implementation, and analysis candidate at Low effort. Browser work requires verified tools, not an Astra-specific assignment."},
-    "AM": {"provider": "codex", "model": "gpt-6.3-astra", "effort": "medium", "service_tier": "standard", "description": "Astra Medium for explicit selection or custom pools."},
-    "AH": {"provider": "codex", "model": "gpt-6.3-astra", "effort": "high", "service_tier": "standard", "description": "General reasoning, implementation, debugging, and analysis candidate at High effort. No browser-only specialization is implied."},
-    "AX": {"provider": "codex", "model": "gpt-6.3-astra", "effort": "xhigh", "service_tier": "standard", "description": "General reasoning, implementation, and analysis candidate at XHigh effort. Compare checked results rather than assuming a distinct task specialty."},
-    "AMAX": {"provider": "codex", "model": "gpt-6.3-astra", "effort": "max", "service_tier": "standard", "description": "General reasoning, implementation, and verification candidate at Max effort. Particular modes may assign independent review, without limiting the model to that role."},
-    "HMED": {"provider": "claude", "model": "claude-haiku-5-5", "effort": "medium", "context_target_tokens": null, "description": "Candidate for small, well-scoped worker assignments with concrete checks."},
-    "HH": {"provider": "claude", "model": "claude-haiku-5-5", "effort": "high", "context_target_tokens": null, "description": "Candidate for bounded delegation when additional Haiku reasoning may reduce controller repair work."},
-    "HM": {"provider": "claude", "model": "claude-haiku-5-5", "effort": "xhigh", "context_target_tokens": null, "description": "Bounded Haiku XHigh worker candidate, also used by the optional Opus/Haiku preset."},
-    "HK": {"provider": "claude", "model": "claude-haiku-5-5", "effort": "xhigh", "context_target_tokens": 100000, "description": "Retained Haiku XHigh profile with a soft 100K context target, not an independently enforced cap."},
-    "HMAX": {"provider": "claude", "model": "claude-haiku-5-5", "effort": "max", "context_target_tokens": null, "description": "Candidate for bounded delegation where higher Haiku reasoning is worth testing against accepted-task throughput."},
-    "CNH": {"provider": "claude", "model": "claude-sonnet-5-5", "effort": "high", "context_target_tokens": null, "description": "Middle-pool candidate for work needing stronger judgment than a bounded Haiku assignment."},
-    "SNX": {"provider": "claude", "model": "claude-sonnet-5-5", "effort": "xhigh", "context_target_tokens": null, "description": "Exact retained Sonnet XHigh option for economical knowledge-work comparison."},
-    "OM": {"provider": "claude", "model": "claude-opus-5-5", "effort": "medium", "context_target_tokens": null, "description": "General-purpose implementation and planned integration candidate."},
-    "OH": {"provider": "claude", "model": "claude-opus-5-5", "effort": "high", "context_target_tokens": null, "description": "General implementation, analysis, and independent review candidate. Separate frontend preference evidence supports a targeted trial, not exclusive eligibility.", "specialty": "Agentic frontend and full-stack implementation", "evidence_type": "human_preference_agentic", "access_mode": "public_api"},
-    "OX": {"provider": "claude", "model": "claude-opus-5-5", "effort": "xhigh", "context_target_tokens": null, "description": "General implementation, architecture, debugging, and independent review candidate at XHigh effort."},
-    "OMAX": {"provider": "claude", "model": "claude-opus-5-5", "effort": "max", "context_target_tokens": null, "description": "Candidate for demanding Claude work or an explicitly selected escalation."},
-    "FM": {"provider": "claude", "model": "claude-fable-5-2", "effort": "medium", "context_target_tokens": null, "description": "Selective candidate for open-ended reasoning, architecture, implementation, and review at Medium effort."},
-    "FH": {"provider": "claude", "model": "claude-fable-5-2", "effort": "high", "context_target_tokens": null, "description": "Preferred Fable trial for demanding reasoning, architecture, implementation, or independent review. The work order determines authorship and delegation authority."},
-    "FX": {"provider": "claude", "model": "claude-fable-5-2", "effort": "xhigh", "context_target_tokens": null, "description": "Optional XHigh comparison for demanding reasoning, implementation, or review. Higher effort is not a demonstrated universal advantage over High."},
-    "FMAX": {"provider": "claude", "model": "claude-fable-5-2", "effort": "max", "context_target_tokens": null, "description": "Exceptional on-call comparison for demanding reasoning, implementation, or review when the expected benefit warrants its cost."},
-    "MFH": {"provider": "muse", "model": "muse-wonder-full-1.0", "effort": "high", "description": "Investigate repository structure, existing fixes, and root causes using source evidence. Default to diagnosis and focused checks. Implement when the work order authorizes edits.", "access_mode": "muse_code_subscription", "api_model_id": null, "adapter_required": true, "specialty": "Independent final QA for copywriting, documentation, and UI design"},
-    "MFX": {"provider": "muse", "model": "muse-wonder-full-1.0", "effort": "xhigh", "description": "Examine cross-system failures with competing hypotheses and challenge a proposed plan against evidence. Default to discriminating checks, not a second dispatcher. Implement when the work order authorizes edits.", "access_mode": "muse_code_subscription", "api_model_id": null, "adapter_required": true},
-    "LL": {"provider": "codex", "model": "gpt-6-luna", "effort": "low", "service_tier": "standard", "description": "Trivial extraction and mechanical edits with cheap checks."},
-    "HL": {"provider": "claude", "model": "claude-haiku-5-5", "effort": "low", "service_tier": "standard", "description": "Cheap bounded work with explicit inputs and inexpensive checks."},
-    "EX": {"provider": "muse", "model": "muse-ember-1.0", "effort": "xhigh", "service_tier": "standard", "description": "Bounded reasoning candidate when an exact Muse adapter is verified.", "access_mode": "public_api_standard", "adapter_required": true},
-    "EMAX": {"provider": "muse", "model": "muse-ember-1.0", "effort": "max", "service_tier": "standard", "description": "Higher-effort Ember candidate for checked comparison.", "access_mode": "public_api_standard", "adapter_required": true},
-    "GCM": {"provider": "gemini", "model": "gemini-4-carbon", "effort": "medium", "service_tier": "standard", "description": "General reasoning candidate with verified Gemini tools and account access.", "access_mode": "public_api", "adapter_required": true},
-    "GCH": {"provider": "gemini", "model": "gemini-4-carbon", "effort": "high", "service_tier": "standard", "description": "General reasoning candidate with verified Gemini tools and account access.", "access_mode": "public_api", "adapter_required": true},
-    "MWM": {"provider": "muse", "model": "muse-wonder-1.0", "effort": "max", "service_tier": "standard", "description": "Website visual-generation candidate.", "specialty": "Website design and visual aesthetics", "evidence_type": "human_preference_single_file_web", "access_mode": "public_api_standard", "adapter_required": true},
-    "MSX": {"provider": "muse", "model": "muse-spark-1.3", "effort": "xhigh", "service_tier": "standard", "description": "Economical website/UI-generation candidate.", "specialty": "Lower-cost website and UI generation", "evidence_type": "human_preference_single_file_web", "access_mode": "public_api_standard", "adapter_required": true},
-    "SNMAX": {"provider": "claude", "model": "claude-sonnet-5-5", "effort": "max", "service_tier": "standard", "description": "Professional deliverable candidate.", "specialty": "Professional deliverables and knowledge work", "evidence_type": "agentic_knowledge_work_default_fallback", "access_mode": "public_api"},
-    "MFMAX": {"provider": "muse", "model": "muse-wonder-full-1.0", "effort": "max", "service_tier": "standard", "description": "Orchestration and steerable-prose preference trial through a verified Muse Code subscription adapter.", "label": "Muse Wonder Full", "specialty": "Orchestration and steerable prose trials", "evidence_type": "pdf_benchmark_plus_user_anecdote", "access_mode": "muse_code_subscription", "api_model_id": null, "adapter_required": true},
-    "KK31": {"provider": "kimi", "model": "kimi-k3.1-pro", "effort": null, "service_tier": "standard", "description": "Terminal-engineering candidate. Choose an explicit supported runtime effort before dispatch.", "specialty": "Terminal-intensive engineering", "evidence_type": "agentic_terminal_benchmark_effort_unspecified", "access_mode": "public_api_or_self_hosted_weights", "effort_options": ["low", "high", "max"], "executable": false},
-    "GNH": {"provider": "gemini", "model": "gemini-4-neon", "effort": "high", "service_tier": "standard", "description": "Repository diagnosis and architectural critique.", "access_mode": "antigravity_subscription", "cli_model_id": "gemini-4-neon-high", "adapter_required": true},
-    "GNX": {"provider": "gemini", "model": "gemini-4-neon", "effort": "xhigh", "service_tier": "standard", "description": "Counterhypotheses for unresolved technical questions.", "specialty": "Counterhypotheses for unresolved technical questions", "access_mode": "antigravity_subscription", "cli_model_id": "gemini-4-neon-xhigh", "adapter_required": true},
-    "GA4H": {"provider": "gemini", "model": "gemini-4-argon", "effort": "high", "service_tier": "standard", "description": "Visual-reasoning and MCP-tool-use candidate.", "specialty": "Visual reasoning and MCP tool use", "evidence_type": "visual_reasoning_and_tool_use", "access_mode": "public_api", "adapter_required": true},
-    "DSFH": {"provider": "deepseek", "model": "deepseek-flash", "effort": "high", "service_tier": "standard", "description": "Budget workflow-automation experiment. Rolling alias currently maps to V4.1 Flash 1017.", "specialty": "Budget workflow automation experiments", "evidence_type": "supplied_benchmark_candidate", "access_mode": "public_api_rolling_alias_or_self_hosted_weights", "adapter_required": true},
-    "G38FH": {"provider": "gemini", "model": "gemini-3.8-flash", "effort": "high", "service_tier": "standard", "description": "Audio-understanding intake with text output.", "specialty": "Audio understanding with text output", "evidence_type": "audio_input_text_output_benchmark", "access_mode": "public_api", "adapter_required": true},
-    "GLMMAX": {"provider": "glm", "model": "glm-5.3", "effort": "max", "service_tier": "standard", "description": "Blind writing-preference or private-hosting trial.", "specialty": "Writing preference and private hosting trials", "evidence_type": "creative_writing_preference", "access_mode": "public_api_or_self_hosted_weights", "adapter_required": true},
-    "MSMAX": {"provider": "muse", "model": "muse-spark-1.3", "effort": "max", "service_tier": "standard", "description": "Reviewed professional-document trial. Professional-reasoning evidence does not specify effort.", "specialty": "Source-checked professional-document trials", "evidence_type": "professional_reasoning_effort_unspecified", "access_mode": "public_api_standard", "adapter_required": true},
-    "CYBER": {"provider": "codex", "model": "gpt-6-cyber", "effort": null, "service_tier": "standard", "description": "Restricted authorized-security candidate. No runtime effort is pinned.", "specialty": "Restricted authorized security work", "evidence_type": "provider_report_restricted", "access_mode": "daybreak_red_organization_approval", "executable": false},
-    "GHM": {"provider": "gemini", "model": "gemini-4-hydrogen", "effort": "medium", "description": "Bounded routine work with clear inputs and checks.", "access_mode": "antigravity_subscription", "cli_model_id": "gemini-4-hydrogen-medium", "service_tier": "standard", "adapter_required": true},
-    "GNM": {"provider": "gemini", "model": "gemini-4-neon", "effort": "medium", "description": "Source-grounded investigation of scoped questions.", "access_mode": "antigravity_subscription", "cli_model_id": "gemini-4-neon-medium", "service_tier": "standard", "adapter_required": true}
+    "bias_options": [
+      "low",
+      "default",
+      "high"
+    ]
   },
   "variants": {
-    "codex-primary": {"modes": {}}
-  },
-  "modes": {
-    "swarm": [
-      {"slot": "swarm-coordinator", "roles": ["planning"], "requires_verified_adapter": true, "fit": "Coordinate native Antigravity pairs. Select Neon variants and verify each pair's evidence."},
-      {"slot": "codex-acceptance", "roles": ["qa", "spec-review"], "explicit_only": true, "independent_review": true, "fit": "Thorough only. Check systemic correctness, invariants, regressions, and behavioral proof outside the swarm."},
-      {"slot": "claude-review", "roles": ["qa", "spec-review"], "explicit_only": true, "independent_review": true, "fit": "Thorough only. Check cross-component behavior, maintainability, scope, and missing proof outside the swarm."}
-    ],
-    "frontier-research": [
-      {"slot": "frontier-proposer", "roles": ["research", "planning"], "fit": "Propose a mechanism, its hardest assumption, and the cheapest decisive test."},
-      {"slot": "neon-counterhypothesis", "roles": ["research", "planning"], "requires_verified_adapter": true, "fit": "Develop an independent competing explanation and say what distinguishes it from alternatives."},
-      {"slot": "frontier-reviewer", "roles": ["qa", "spec-review"], "independent_review": true, "fit": "Challenge the evidence and constraints. Use OX only on qualifying Fable usage exhaustion."},
-      {"slot": "hard", "roles": ["implementation", "integration", "qa"], "fit": "Build or reproduce the smallest decisive probe with explicit write ownership and checks."},
-      {"slot": "neon-escalation", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "fit": "Resolve a named remaining question after the evidence or probe has narrowed it."}
-    ],
-    "ui-pro": [
-      {"slot": "browser", "fit": "Capture screenshots and run interaction, keyboard, and focus checks with browser/computer-control tools. Record build, route, viewport, theme, and state for each capture.", "roles": ["browser"], "specialist": true},
-      {"slot": "visual-deep", "fit": "Diagnose concrete defects in supplied screenshots during baseline and intermediate critique, escalating unresolved framing to the coordinator. This role does not replace the final council.", "roles": ["research", "planning", "qa", "spec-review"]},
-      {"slot": "standard", "fit": "Own focused UI implementation in the project's existing design system and idioms.", "roles": ["implementation", "frontend", "integration"]},
-      {"slot": "opus-medium", "fit": "Own substantial scoped UI implementation or refactoring across related components.", "roles": ["implementation", "frontend", "integration"]},
-      {"slot": "max-code", "fit": "Final council. Review the final candidate independently against the requirements, rubric, and evidence.", "roles": ["qa", "spec-review"], "independent_review": true},
-      {"slot": "opus-deep", "fit": "Final council. Critique visual design, interaction, and the rendering code from a separate provider's perspective.", "roles": ["qa", "spec-review"], "independent_review": true},
-      {"slot": "investigate-deep", "fit": "Default design seat. Critique the final build against its design system, hierarchy, wording, and interaction flow.", "roles": ["qa", "spec-review"], "requires_verified_adapter": true, "independent_review": true},
-      {"slot": "neon-design-fallback", "roles": ["qa", "spec-review"], "independent_review": true, "final_only": true, "requires_verified_adapter": true, "fit": "Fill the same design seat on confirmed MFX or Muse-route unavailability, or on explicit request. Apply the same rubric and report a verdict on the final build.", "fallback_for": "investigate-deep"}
-    ],
-    "browser-3d": [
-      {"slot": "scene-author", "roles": ["implementation", "frontend", "integration"], "requires_verified_adapter": true, "fit": "Lead scene kits, lighting, and bounded gameplay or procedural tooling within the existing architecture."},
-      {"slot": "standard", "fit": "Handle routine web code, asset imports, integration, and repairs."},
-      {"slot": "hard", "fit": "Reproduce and fix shader, runtime interaction, and frame-performance defects."},
-      {"slot": "browser", "roles": ["browser"], "specialist": true, "fit": "Exercise live interactions and capture the target build with verified browser tools."},
-      {"slot": "broad", "fit": "Challenge topology, transitions, and spatial invariants independently. Author difficult fixes when assigned."},
-      {"slot": "opus-medium", "fit": "Keep asset imports, manifests, and scene assembly maintainable."},
-      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Try a different visual direction or a different solution to stalled engineering work."},
-      {"slot": "scene-escalation", "roles": ["research", "planning", "implementation", "integration", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "Investigate or build changes coupling navigation, collision, and persistence. Distinguish competing causes before fixing."}
-    ],
-    "complex-3d": [
-      {"slot": "scene-author", "roles": ["implementation", "frontend", "integration"], "requires_verified_adapter": true, "fit": "Lead environment slices, modular assets, materials, lighting, and environmental animation. Prove the intended view."},
-      {"slot": "deep", "fit": "Build modular asset pipelines, repeatable exports, and production tooling."},
-      {"slot": "hard", "fit": "Reproduce and fix shader, build, and performance defects in the target toolchain."},
-      {"slot": "opus-author", "fit": "Serve as an alternate author for substantial engine behavior or tooling."},
-      {"slot": "opus-deep", "fit": "Handle difficult integration or independently verify the final artifact."},
-      {"slot": "broad", "fit": "Resolve difficult geometry or scene defects. Independently verify high-risk spatial behavior when not the author."},
-      {"slot": "fable", "roles": ["research", "planning", "implementation"], "escalation": true, "one_off_only": true, "fit": "Try a different visual direction or a different solution to stalled engineering work."},
-      {"slot": "scene-escalation", "roles": ["research", "planning", "implementation", "integration", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "explicit_only": true, "fit": "Investigate or build tightly constrained geometry and rigs. Isolate failures across authoring, export, and engine import."}
-    ],
-    "council": [
-      {"slot": "max-code", "fit": "`gpt-6.2-sol` at `max`. Required decision member.", "roles": ["research", "planning", "qa", "spec-review"]},
-      {"slot": "opus-deep", "fit": "`claude-opus-5-5` at `xhigh`. Required decision member.", "roles": ["research", "planning", "qa", "spec-review"]},
-      {"slot": "neon-member", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Required decision member. Challenge assumptions and compare a distinct, source-backed option."}
-    ],
-    "council-max": [
-      {"slot": "max-code", "fit": "`gpt-6.2-sol` at `max`. Required decision member.", "roles": ["research", "planning", "qa", "spec-review"]},
-      {"slot": "opus-deep", "fit": "`claude-opus-5-5` at `xhigh`. Required decision member.", "roles": ["research", "planning", "qa", "spec-review"]},
-      {"slot": "neon-member", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Required decision member. Challenge assumptions and compare a distinct, source-backed option."},
-      {"slot": "fable", "roles": ["research", "planning", "qa", "spec-review"], "fit": "Reframe the decision and propose a materially different approach. Address objections and ratify the final version."},
-      {"slot": "astra-member", "roles": ["research", "planning", "qa", "spec-review"], "fit": "Stress-test the decision against cross-system constraints and failure cases."},
-      {"slot": "investigate-deep", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Required sixth member if its exact route is verified and available before openings. Weigh competing hypotheses and ratify the final version."}
-    ],
-    "codex-burn": [
-      {"slot": "standard", "fit": "Use for ordinary authorized implementation or verification with a clear change surface and acceptance checks."},
-      {"slot": "deep", "fit": "Use for backlog diagnosis or integration where uncertainty warrants additional reasoning."},
-      {"slot": "hard", "fit": "Use for difficult authorized implementation or debugging with multiple interacting constraints."},
-      {"slot": "reasoning-high", "fit": "Use for demanding cross-component diagnosis or analysis when Astra High is sufficient."},
-      {"slot": "reasoning", "fit": "Use for complex diagnosis or independent analysis when Astra XHigh fits the authorized backlog."},
-      {"slot": "broad", "fit": "Consider for demanding analysis, implementation, or verification when task fit warrants Max effort. Verify tools for interactive work. Select only authorized backlog work."}
-    ],
-    "claude-burn": [
-      {"slot": "haiku-max", "one_off_only": true, "fit": "Use for a bounded one-off backlog packet with concrete inputs, ownership, and acceptance checks."},
-      {"slot": "sonnet", "fit": "Use for scoped authorized implementation or analysis needing more judgment than a small Haiku packet."},
-      {"slot": "opus-medium", "fit": "Use for general-purpose authorized implementation and integration spanning related files."},
-      {"slot": "opus", "fit": "Use for uncertain backlog implementation or debugging where additional reasoning is justified."},
-      {"slot": "opus-deep", "fit": "Use for difficult authorized analysis, implementation, or integration with interacting requirements."},
-      {"slot": "opus-max", "fit": "Use for demanding authorized work when sustained reasoning fits the backlog, not merely to consume allowance."}
-    ],
-    "balanced": [
-      {"slot": "general", "fit": "Implement scoped features or fixes. Run focused behavior checks against clear acceptance criteria."},
-      {"slot": "bounded", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Trace bounded issues and verify focused changes against source evidence and concrete checks. Do not implement or sign off on general acceptance."},
-      {"slot": "opus-author", "fit": "Lead planned integration or maintenance-sensitive changes. Fit the work to existing contracts and conventions."},
-      {"slot": "complex", "fit": "Own multi-file fixes with interacting constraints. Preserve affected contracts and verify behavior across the changed components."},
-      {"slot": "fable-build", "escalation": true, "fit": "Take the hardest implementation work when the standard build lane cannot settle both the approach and the patch. Prove the result against the same acceptance criteria."},
-      {"slot": "neon-diagnosis", "roles": ["research", "planning"], "requires_verified_adapter": true, "fit": "Diagnose ambiguous failures or critique a proposed fix. Return source anchors and a check that distinguishes competing causes. Do not sign off on general acceptance."},
-      {"slot": "codex-acceptance", "fit": "Lead independent acceptance review. Compare the final candidate and test evidence against the requirements. Report gaps without editing."},
-      {"slot": "adversarial-review", "fit": "Adversarial technical verification. Challenge a high-stakes candidate with failure cases, cross-system invariants, and neglected assumptions."},
-      {"slot": "browser", "roles": ["browser"], "specialist": true, "fit": "Use for visual desktop control and browser interaction. Verify actual tools and session access before dispatch. Report missing capabilities rather than silently substituting another profile."},
-      {"slot": "fable", "fit": "Architectural reframing. Compare materially different approaches and test the most consequential tradeoff with a bounded probe."},
-      {"slot": "muse-artifact-review", "roles": ["qa"], "independent_review": true, "final_only": true, "requires_verified_adapter": true, "fit": "Specialist final QA for copywriting, documentation, and UI design only. Review the final candidate against the brief. Use rendered evidence for UI design and report what remains unverified."}
-    ],
-    "efficient": [
-      {"slot": "claude-extraction", "fit": "Extract or organize facts from supplied inputs. Check claims against their source."},
-      {"slot": "routine", "requires_verified_adapter": true, "fit": "Make routine edits and run focused tests when the intended behavior and implementation pattern are clear."},
-      {"slot": "bounded", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Diagnose a bounded issue. Return source locations and the smallest check that distinguishes likely causes."},
-      {"slot": "claude-general", "fit": "Make small patches where local conventions, edge cases, or incomplete requirements call for judgment."},
-      {"slot": "general", "fit": "Handle more involved work across related files or a separate QA pass. Do not review your own work."},
-      {"slot": "browser", "roles": ["browser"], "specialist": true, "fit": "Use for browser interaction and visual desktop control. Verify actual tools and session access before dispatch."}
-    ],
-    "performance": [
-      {"slot": "neon-diagnosis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Ground the plan or critique in source evidence. Identify the constraints and checks that would change the approach."},
-      {"slot": "neon-counterhypothesis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Investigate a difficult unresolved question. Develop competing explanations and identify what would distinguish them."},
-      {"slot": "opus-author", "fit": "Lead complex implementation or refactoring. Keep behavior and architecture constraints visible through focused tests."},
-      {"slot": "debugger", "fit": "Reproduce difficult failures, isolate causes, and implement focused fixes."},
-      {"slot": "claude-deep-review", "fit": "Handle difficult integration or independently verify cross-component behavior and acceptance evidence."},
-      {"slot": "reasoning", "fit": "Analyze cross-system failures or challenge a candidate against failure cases and invariants."},
-      {"slot": "fable", "fit": "Consider for demanding reasoning, implementation, or fresh architectural framing when an approach stalls or offers too-similar alternatives. Return a candidate checked against the same acceptance criteria, or an independent review, within the bounded assignment.", "one_off_only": true}
-    ],
-    "gemini-burn": [
-      {"slot": "routine", "roles": ["implementation", "research"], "requires_verified_adapter": true, "fit": "Handle small authorized changes or concrete extraction with focused checks."},
-      {"slot": "bounded", "roles": ["implementation", "research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Implement bounded changes on the authorized queue, or trace a scoped question. Return focused checks or precise evidence."},
-      {"slot": "neon-diagnosis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "fit": "Diagnose a difficult issue or independently critique a plan or fix."},
-      {"slot": "neon-counterhypothesis", "roles": ["research", "planning", "qa", "spec-review"], "requires_verified_adapter": true, "escalation": true, "fit": "Resolve a named uncertainty that cheaper checks could not settle."}
-    ]
+    "codex-primary": {
+      "modes": {}
+    }
   },
   "codex": {
     "sandbox_by_role": {
@@ -205,15 +68,28 @@
       "consultation": {
         "permission_mode": "dontAsk",
         "permission_prompts": "none",
-        "tools": ["Read", "Glob", "Grep"],
-        "allowed_tools": ["Read", "Glob", "Grep", "Agent(review-worker)"],
+        "tools": [
+          "Read",
+          "Glob",
+          "Grep"
+        ],
+        "allowed_tools": [
+          "Read",
+          "Glob",
+          "Grep",
+          "Agent(review-worker)"
+        ],
         "disallowed_tools": [],
         "restricted": true,
         "suppress_mcp": true,
         "no_chrome": true,
         "reviewer": {
           "enabled": true,
-          "tools": ["Read", "Glob", "Grep"],
+          "tools": [
+            "Read",
+            "Glob",
+            "Grep"
+          ],
           "permission_mode": "dontAsk",
           "model": "inherit",
           "prompt": "Review the assigned work and return evidence and uncertainties. Honor the requested role, authorized checks, file ownership, and any shared deadline. Available tools do not authorize unrelated edits."
@@ -248,180 +124,30 @@
       }
     }
   },
-  "catalogs": {
-    "frontier": ["LL", "LM", "HL", "TL", "EX", "EMAX", "TM", "SL", "TH", "TX", "SM", "SH", "SX", "SMAX", "AH", "AX", "AMAX", "FX", "FMAX"],
-    "specialists": ["OH", "MWM", "MSX", "SNMAX", "MFMAX", "KK31", "GA4H", "MFH", "GNX", "DSFH", "G38FH"],
-    "conditional": ["GLMMAX", "MSMAX", "CYBER"],
-    "compatibility": ["L", "AL", "AM", "HMED", "HH", "HM", "HK", "HMAX", "SNX", "OM", "OX", "OMAX", "FM", "FH", "MFX", "GCM", "GCH"],
-    "general": ["GHM", "GNM", "GNH", "CNH"]
-  },
   "adapters": {
-    "muse:muse_code_subscription": {"verified": true, "verification_scope": "Existing Muse Code adapter route only. Current account access, model entitlement, tools, and effective effort require dispatch preflight."},
-    "muse:public_api_standard": {"verified": false},
-    "gemini:antigravity_subscription": {"verified": true, "verification_scope": "Known standalone agy CLI route. Check exact model and signed-in entitlement before dispatch."},
-    "gemini:public_api": {"verified": false},
-    "kimi:public_api_or_self_hosted_weights": {"verified": false},
-    "deepseek:public_api_rolling_alias_or_self_hosted_weights": {"verified": false},
-    "glm:public_api_or_self_hosted_weights": {"verified": false}
-  },
-  "slots": {
-    "swarm-coordinator": {"description": "Coordinate native Antigravity Swarm workers."},
-    "scene-author": {"description": "Primary author for scoped 3D scenes and features with verified tools."},
-    "scene-escalation": {"description": "Explicit escalation for coupled 3D implementation or discriminating diagnosis."},
-    "neon-diagnosis": {"description": "Trace a scoped repository issue or critique a fix. Return source anchors and a check that distinguishes competing causes."},
-    "neon-member": {"description": "Challenge assumptions and compare a distinct, source-backed option."},
-    "astra-member": {"description": "Stress-test the decision against cross-system constraints and failure cases."},
-    "neon-counterhypothesis": {"description": "For a named unresolved question, propose an alternative mechanism and the smallest test that could disprove it."},
-    "claude-review": {"description": "Independent acceptance review against the brief and evidence."},
-    "adversarial-review": {"description": "Challenge high-stakes technical work with failure cases and cross-system invariants."},
-    "muse-artifact-review": {"description": "Independent final QA of copywriting, documentation, and UI design."},
-    "frontier-proposer": {"description": "Propose a competing mechanism and a minimal discriminating experiment."},
-    "frontier-reviewer": {"description": "Independently challenge assumptions and seek decisive counterexamples."},
-    "cheap": {"description": "Trivial bounded extraction or mechanical edits with an inexpensive acceptance check."},
-    "small": {"description": "Small specified changes, source transformations, or visual interpretation following an established pattern with inexpensive checks."},
-    "ember": {"description": "Bounded reasoning only after exact Muse adapter and account access are verified."},
-    "visual": {"description": "Established implementation or screen-based workflows and source-rich writing with clear decision boundaries and acceptance evidence."},
-    "visual-deep": {"description": "Harder bounded diagnosis, implementation, synthesis, or visual analysis with focused checks and coordinator escalation for unresolved framing."},
-    "standard": {"description": "General implementation or related-file integration with explicit acceptance checks."},
-    "routine": {"description": "Routine specified implementation with a narrow change surface."},
-    "deep": {"description": "Substantive debugging or ambiguous work where repair overhead warrants more reasoning."},
-    "hard": {"description": "Difficult debugging, integration, or implementation with interacting constraints."},
-    "max-code": {"description": "Demanding code changes or independent verification requiring sustained reasoning."},
-    "browser": {"description": "Browser interaction or visual inspection with verified tools and session access."},
-    "opus": {"description": "Scoped implementation or independent review, as the active role fence permits."},
-    "broad": {"description": "Demanding analysis, visual reasoning, or implementation where task/tool fit justifies it."},
-    "opus-deep": {"description": "Difficult implementation or independent review, as the active role fence permits."},
-    "opus-max": {"description": "Justified escalation for demanding analysis or implementation."},
-    "fable-review": {"description": "Selective requirements analysis or independent review. Preserve this mode's role and lifecycle fences."},
-    "haiku-high": {"description": "Candidate for bounded delegation when additional Haiku reasoning may reduce controller repair work."},
-    "haiku-xhigh": {"description": "Bounded Haiku XHigh worker candidate, also used by the optional Opus/Haiku preset."},
-    "haiku-max": {"description": "Candidate for bounded delegation where higher Haiku reasoning is worth testing against accepted-task throughput."},
-    "sonnet": {"description": "Scoped implementation or analysis needing stronger judgment than a small worker packet."},
-    "opus-medium": {"description": "Substantive scoped implementation and integration."},
-    "investigate-deep": {"description": "Examine cross-system failures with competing hypotheses and discriminating checks."},
-    "browser-ah": {"description": "Legacy slot for general reasoning, implementation, or analysis. Browser work requires verified tools, not an AH-specific specialty."},
-    "investigate": {"description": "Investigate repository structure, existing fixes, and root causes using source evidence."},
-    "reasoning": {"description": "General reasoning, analysis, or implementation with task-appropriate tools."},
-    "fable": {"description": "Demanding reasoning, architecture, implementation, or independent review."},
-    "reasoning-high": {"description": "General reasoning, implementation, or analysis within the authorized backlog."},
-    "general": {"description": "general"},
-    "bounded": {"description": "bounded"},
-    "opus-author": {"description": "opus author"},
-    "complex": {"description": "complex"},
-    "fable-build": {"description": "Selective implementation escalation for open-ended, difficult changes."},
-    "codex-acceptance": {"description": "Independent acceptance against the requirements and final evidence."},
-    "claude-extraction": {"description": "Concrete extraction or mechanical edits with explicit checks."},
-    "claude-general": {"description": "claude general"},
-    "debugger": {"description": "debugger"},
-    "claude-deep-review": {"description": "claude deep review"},
-    "neon-escalation": {"description": "Resolve a named open question after focused checks."},
-    "neon-design-fallback": {"description": "Alternate UI-Pro final design reviewer."}
-  },
-  "bindings": {
-    "shared": {
-      "swarm": {"swarm-coordinator": "GNX", "codex-acceptance": "SH", "claude-review": "OH"},
-      "frontier-research": {
-        "frontier-proposer": "AMAX",
-        "neon-counterhypothesis": "GNX",
-        "frontier-reviewer": "FH",
-        "hard": "SX",
-        "neon-escalation": "GNH"
-      },
-      "ui-pro": {
-        "browser": "AL",
-        "visual-deep": "AL",
-        "standard": "SM",
-        "opus-medium": "OM",
-        "max-code": "SX",
-        "opus-deep": "OX",
-        "investigate-deep": "MFX",
-        "neon-design-fallback": "GNH"
-      },
-      "browser-3d": {
-        "scene-author": "GNH",
-        "standard": "SM",
-        "hard": "SX",
-        "browser": "AL",
-        "broad": "AMAX",
-        "opus-medium": "OM",
-        "fable": "FH",
-        "scene-escalation": "GNX"
-      },
-      "complex-3d": {
-        "scene-author": "GNH",
-        "deep": "SH",
-        "hard": "SX",
-        "opus-author": "OH",
-        "opus-deep": "OX",
-        "broad": "AMAX",
-        "fable": "FH",
-        "scene-escalation": "GNX"
-      },
-      "council": {
-        "max-code": "SMAX",
-        "opus-deep": "OX",
-        "neon-member": "GNX"
-      },
-      "council-max": {
-        "max-code": "SMAX",
-        "opus-deep": "OX",
-        "neon-member": "GNX",
-        "fable": "FH",
-        "astra-member": "AX",
-        "investigate-deep": "MFX"
-      },
-      "codex-burn": {
-        "standard": "SM",
-        "deep": "SH",
-        "hard": "SX",
-        "broad": "AMAX",
-        "reasoning-high": "AH",
-        "reasoning": "AX"
-      },
-      "claude-burn": {
-        "haiku-max": "HMAX",
-        "sonnet": "CNH",
-        "opus-medium": "OM",
-        "opus": "OH",
-        "opus-deep": "OX",
-        "opus-max": "OMAX"
-      },
-      "balanced": {
-        "general": "SM",
-        "bounded": "GNM",
-        "opus-author": "OM",
-        "complex": "OH",
-        "fable-build": "FM",
-        "neon-diagnosis": "GNH",
-        "codex-acceptance": "SH",
-        "adversarial-review": "AH",
-        "browser": "AL",
-        "fable": "FH",
-        "muse-artifact-review": "MFH"
-      },
-      "efficient": {
-        "claude-extraction": "HL",
-        "routine": "GHM",
-        "bounded": "GNM",
-        "claude-general": "CNH",
-        "general": "SM",
-        "browser": "AL"
-      },
-      "performance": {
-        "neon-diagnosis": "GNH",
-        "neon-counterhypothesis": "GNX",
-        "opus-author": "OH",
-        "debugger": "SX",
-        "claude-deep-review": "OX",
-        "reasoning": "AX",
-        "fable": "FH"
-      },
-      "gemini-burn": {
-        "routine": "GHM",
-        "bounded": "GNM",
-        "neon-diagnosis": "GNH",
-        "neon-counterhypothesis": "GNX"
-      }
+    "muse:muse_code_subscription": {
+      "verified": true,
+      "verification_scope": "Existing Muse Code adapter route only. Current account access, model entitlement, tools, and effective effort require dispatch preflight."
+    },
+    "muse:public_api_standard": {
+      "verified": false
+    },
+    "gemini:antigravity_subscription": {
+      "verified": true,
+      "verification_scope": "Known standalone agy CLI route. Check exact model and signed-in entitlement before dispatch."
+    },
+    "gemini:public_api": {
+      "verified": false
+    },
+    "kimi:public_api_or_self_hosted_weights": {
+      "verified": false
+    },
+    "deepseek:public_api_rolling_alias_or_self_hosted_weights": {
+      "verified": false
+    },
+    "glm:public_api_or_self_hosted_weights": {
+      "verified": false
     }
-  }
+  },
+  "registry": true
 }

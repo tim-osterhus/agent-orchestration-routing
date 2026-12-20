@@ -1,0 +1,1008 @@
+{
+  "jobs": {
+    "Scout": {
+      "roles": [
+        "research"
+      ],
+      "fit": "Gather facts or evidence. Return source anchors and gaps."
+    },
+    "Builder": {
+      "roles": [
+        "implementation",
+        "integration",
+        "frontend"
+      ],
+      "fit": "Implement a scoped change and verify its behavior."
+    },
+    "Expert Builder": {
+      "roles": [
+        "implementation",
+        "integration",
+        "frontend"
+      ],
+      "fit": "Own a complex change across interacting components and prove the affected integration."
+    },
+    "Investigator": {
+      "roles": [
+        "research",
+        "planning"
+      ],
+      "fit": "Trace an ambiguous question and name the evidence that distinguishes explanations."
+    },
+    "Debugger": {
+      "roles": [
+        "implementation"
+      ],
+      "fit": "Reproduce the failure, isolate its cause, and verify the smallest fix."
+    },
+    "Reviewer": {
+      "roles": [
+        "qa",
+        "spec-review"
+      ],
+      "fit": "Independently check a frozen candidate against requirements and raw evidence; do not edit."
+    },
+    "Architect": {
+      "roles": [
+        "planning",
+        "research"
+      ],
+      "fit": "Compare approaches, surface tradeoffs, and recommend a testable design."
+    },
+    "Browser Operator": {
+      "roles": [
+        "browser"
+      ],
+      "fit": "Use verified browser or computer tools to exercise the live candidate and capture repeatable evidence."
+    },
+    "Visual Critic": {
+      "roles": [
+        "qa",
+        "spec-review"
+      ],
+      "fit": "Identify concrete visual or interaction defects from rendered evidence; do not edit."
+    },
+    "UI Designer": {
+      "roles": [
+        "planning",
+        "frontend"
+      ],
+      "fit": "Define hierarchy, flows, and states within the existing design system."
+    },
+    "UI Builder": {
+      "roles": [
+        "implementation",
+        "frontend",
+        "integration"
+      ],
+      "fit": "Implement focused UI changes and verify affected states."
+    },
+    "Complex UI Builder": {
+      "roles": [
+        "implementation",
+        "frontend",
+        "integration"
+      ],
+      "fit": "Own cross-component UI changes and verify end-to-end behavior."
+    },
+    "Technical Reviewer": {
+      "roles": [
+        "qa",
+        "spec-review"
+      ],
+      "fit": "Independently check UI behavior, accessibility evidence, and regressions; do not edit."
+    }
+  },
+  "role_modes": {
+    "efficient": {
+      "Scout": [
+        "GHM",
+        "SL",
+        "HL"
+      ],
+      "Builder": [
+        "SM",
+        "GHH",
+        "CSH"
+      ],
+      "Investigator": [
+        "GHH",
+        "SM",
+        "CSH"
+      ],
+      "Debugger": [
+        "SM",
+        "GHH",
+        "CSH"
+      ],
+      "Reviewer": [
+        "GHH",
+        "SM",
+        "CSH"
+      ],
+      "Browser Operator": [
+        "TM",
+        "GNM",
+        "CSH"
+      ],
+      "Visual Critic": [
+        "GHH",
+        "TM",
+        "CSH"
+      ]
+    },
+    "balanced": {
+      "Scout": [
+        "GHM",
+        "SM",
+        "CSH"
+      ],
+      "Builder": [
+        "AM",
+        "GNH",
+        "OH"
+      ],
+      "Expert Builder": [
+        "AH",
+        "GNX",
+        "OH"
+      ],
+      "Investigator": [
+        "GNH",
+        "AM",
+        "OH"
+      ],
+      "Debugger": [
+        "SX",
+        "GNH",
+        "OH"
+      ],
+      "Reviewer": [
+        "GNH",
+        "SH",
+        "OH"
+      ],
+      "Architect": [
+        "AH",
+        "GNX",
+        "OH"
+      ],
+      "Browser Operator": [
+        "AL",
+        "GNH",
+        "OH"
+      ],
+      "Visual Critic": [
+        "GNH",
+        "AH",
+        "OH"
+      ]
+    },
+    "performance": {
+      "Scout": [
+        "GHH",
+        "AM",
+        "OM"
+      ],
+      "Builder": [
+        "AH",
+        "GNX",
+        "OH"
+      ],
+      "Expert Builder": [
+        "AX",
+        "GNX",
+        "OX"
+      ],
+      "Investigator": [
+        "GNX",
+        "AH",
+        "OX"
+      ],
+      "Debugger": [
+        "AH",
+        "GNX",
+        "OX"
+      ],
+      "Reviewer": [
+        "GNX",
+        "AX",
+        "OH"
+      ],
+      "Architect": [
+        "AMAX",
+        "GNX",
+        "FH"
+      ],
+      "Browser Operator": [
+        "AM",
+        "GNH",
+        "OH"
+      ],
+      "Visual Critic": [
+        "GNX",
+        "AH",
+        "OX"
+      ]
+    },
+    "ui-pro": {
+      "UI Designer": [
+        "GNH",
+        "AH",
+        "OH"
+      ],
+      "UI Builder": [
+        "AM",
+        "GNH",
+        "OH"
+      ],
+      "Complex UI Builder": [
+        "AH",
+        "GNX",
+        "OX"
+      ],
+      "Browser Operator": [
+        "AL",
+        "GNH",
+        "OH"
+      ],
+      "Visual Critic": [
+        "GNX",
+        "AH",
+        "OH"
+      ],
+      "Technical Reviewer": [
+        "SH",
+        "GNH",
+        "OH"
+      ]
+    }
+  },
+  "role_exceptions": {
+    "efficient": [
+      {
+        "profile": "TH",
+        "fit": "Complexity escalation from TM only; not a failover.",
+        "job": "Browser Operator"
+      },
+      {
+        "profile": "AL",
+        "fit": "Explicit choice only.",
+        "job": "Browser Operator"
+      }
+    ],
+    "ui-pro": [
+      {
+        "profile": "MFH",
+        "fit": "Optional specialist visual or artifact QA; not a required seat.",
+        "job": "Visual Critic"
+      },
+      {
+        "profile": "MFX",
+        "fit": "Optional specialist deeper visual or artifact QA; not a required seat.",
+        "job": "Visual Critic"
+      }
+    ]
+  },
+  "slots": {
+    "neon-diagnosis": {
+      "description": "Trace a scoped repository issue or critique a fix. Return source anchors and a check that distinguishes competing causes."
+    },
+    "neon-member": {
+      "description": "Challenge assumptions and compare a distinct, source-backed option."
+    },
+    "astra-member": {
+      "description": "Stress-test the decision against cross-system constraints and failure cases."
+    },
+    "neon-counterhypothesis": {
+      "description": "For a named unresolved question, propose an alternative mechanism and the smallest test that could disprove it."
+    },
+    "frontier-proposer": {
+      "description": "Propose a competing mechanism and a minimal discriminating experiment."
+    },
+    "frontier-reviewer": {
+      "description": "Independently challenge assumptions and seek decisive counterexamples."
+    },
+    "hard": {
+      "description": "Difficult debugging, integration, or implementation with interacting constraints."
+    },
+    "general": {
+      "description": "general"
+    },
+    "debugger": {
+      "description": "debugger"
+    },
+    "opus-author": {
+      "description": "opus author"
+    },
+    "codex-acceptance": {
+      "description": "Independent acceptance against the requirements and final evidence."
+    },
+    "browser": {
+      "description": "Browser interaction or visual inspection with verified tools and session access."
+    },
+    "claude-review": {
+      "description": "Independent acceptance review against the brief and evidence."
+    },
+    "claude-deep-review": {
+      "description": "claude deep review"
+    },
+    "bounded": {
+      "description": "bounded"
+    },
+    "routine": {
+      "description": "Routine specified implementation with a narrow change surface."
+    },
+    "complex": {
+      "description": "complex"
+    },
+    "reasoning": {
+      "description": "General reasoning, analysis, or implementation with task-appropriate tools."
+    },
+    "fable": {
+      "description": "Demanding reasoning, architecture, implementation, or independent review."
+    },
+    "reasoning-high": {
+      "description": "General reasoning, implementation, or analysis within the authorized backlog."
+    },
+    "neon-escalation": {
+      "description": "Resolve a named open question after focused checks."
+    },
+    "swarm-coordinator": {
+      "description": "Coordinate native Antigravity Swarm workers."
+    },
+    "neon-author": {
+      "description": "Own substantial implementation on a verified Neon route."
+    },
+    "scene-author": {
+      "description": "Primary author for scoped 3D scenes and features with verified tools."
+    },
+    "scene-escalation": {
+      "description": "Explicit escalation for coupled 3D implementation or discriminating diagnosis."
+    },
+    "standard": {
+      "description": "General implementation or related-file integration with explicit acceptance checks."
+    },
+    "deep": {
+      "description": "Substantive debugging or ambiguous work where repair overhead warrants more reasoning."
+    },
+    "max-code": {
+      "description": "Demanding code changes or independent verification requiring sustained reasoning."
+    },
+    "opus": {
+      "description": "Scoped implementation or independent review, as the active role fence permits."
+    },
+    "broad": {
+      "description": "Demanding analysis, visual reasoning, or implementation where task/tool fit justifies it."
+    },
+    "opus-deep": {
+      "description": "Difficult implementation or independent review, as the active role fence permits."
+    },
+    "opus-max": {
+      "description": "Justified escalation for demanding analysis or implementation."
+    },
+    "haiku-max": {
+      "description": "Candidate for bounded delegation where higher Haiku reasoning is worth testing against accepted-task throughput."
+    },
+    "sonnet": {
+      "description": "Scoped implementation or analysis needing stronger judgment than a small worker packet."
+    },
+    "opus-medium": {
+      "description": "Substantive scoped implementation and integration."
+    },
+    "investigate-deep": {
+      "description": "Examine cross-system failures with competing hypotheses and discriminating checks."
+    }
+  },
+  "bindings": {
+    "shared": {
+      "swarm": {
+        "swarm-coordinator": "GNX",
+        "codex-acceptance": "SH",
+        "claude-review": "OH"
+      },
+      "frontier-research": {
+        "frontier-proposer": "AMAX",
+        "neon-counterhypothesis": "GNX",
+        "frontier-reviewer": "FH",
+        "hard": "SX",
+        "neon-escalation": "GNH"
+      },
+      "browser-3d": {
+        "scene-author": "GNH",
+        "standard": "SM",
+        "hard": "SX",
+        "browser": "AL",
+        "broad": "AMAX",
+        "opus-medium": "OM",
+        "fable": "FH",
+        "scene-escalation": "GNX"
+      },
+      "complex-3d": {
+        "scene-author": "GNH",
+        "deep": "SH",
+        "hard": "SX",
+        "opus-author": "OH",
+        "opus-deep": "OX",
+        "broad": "AMAX",
+        "fable": "FH",
+        "scene-escalation": "GNX"
+      },
+      "council": {
+        "max-code": "SMAX",
+        "opus-deep": "OX",
+        "neon-member": "GNX"
+      },
+      "council-max": {
+        "max-code": "SMAX",
+        "opus-deep": "OX",
+        "neon-member": "GNX",
+        "fable": "FH",
+        "astra-member": "AX",
+        "investigate-deep": "MFX"
+      },
+      "codex-burn": {
+        "standard": "SM",
+        "deep": "SH",
+        "hard": "SX",
+        "broad": "AMAX",
+        "reasoning-high": "AH",
+        "reasoning": "AX"
+      },
+      "claude-burn": {
+        "haiku-max": "HMAX",
+        "sonnet": "CSH",
+        "opus-medium": "OM",
+        "opus": "OH",
+        "opus-deep": "OX",
+        "opus-max": "OMAX"
+      },
+      "gemini-burn": {
+        "routine": "GHM",
+        "bounded": "GNM",
+        "neon-diagnosis": "GNH",
+        "neon-counterhypothesis": "GNX"
+      },
+      "fleet": {
+        "routine": "GHM",
+        "bounded": "GNM",
+        "neon-author": "GNH",
+        "neon-escalation": "GNX",
+        "general": "SM",
+        "complex": "SH",
+        "debugger": "SX",
+        "opus-author": "OM",
+        "claude-review": "OH",
+        "claude-deep-review": "OX",
+        "browser": "AL",
+        "reasoning": "AX",
+        "fable": "FH"
+      }
+    }
+  },
+  "modes": {
+    "swarm": [
+      {
+        "slot": "swarm-coordinator",
+        "roles": [
+          "planning"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Coordinate native Antigravity pairs. Select Neon variants and verify each pair's evidence."
+      },
+      {
+        "slot": "codex-acceptance",
+        "roles": [
+          "qa",
+          "spec-review"
+        ],
+        "explicit_only": true,
+        "independent_review": true,
+        "fit": "Thorough only. Check systemic correctness, invariants, regressions, and behavioral proof outside the swarm."
+      },
+      {
+        "slot": "claude-review",
+        "roles": [
+          "qa",
+          "spec-review"
+        ],
+        "explicit_only": true,
+        "independent_review": true,
+        "fit": "Thorough only. Check cross-component behavior, maintainability, scope, and missing proof outside the swarm."
+      }
+    ],
+    "frontier-research": [
+      {
+        "slot": "frontier-proposer",
+        "roles": [
+          "research",
+          "planning"
+        ],
+        "fit": "Propose a mechanism, its hardest assumption, and the cheapest decisive test."
+      },
+      {
+        "slot": "neon-counterhypothesis",
+        "roles": [
+          "research",
+          "planning"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Develop an independent competing explanation and say what distinguishes it from alternatives."
+      },
+      {
+        "slot": "frontier-reviewer",
+        "roles": [
+          "qa",
+          "spec-review"
+        ],
+        "independent_review": true,
+        "fit": "Challenge the evidence and constraints. Use OX only on qualifying Fable usage exhaustion."
+      },
+      {
+        "slot": "hard",
+        "roles": [
+          "implementation",
+          "integration",
+          "qa"
+        ],
+        "fit": "Build or reproduce the smallest decisive probe with explicit write ownership and checks."
+      },
+      {
+        "slot": "neon-escalation",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "escalation": true,
+        "fit": "Resolve a named remaining question after the evidence or probe has narrowed it."
+      }
+    ],
+    "browser-3d": [
+      {
+        "slot": "scene-author",
+        "roles": [
+          "implementation",
+          "frontend",
+          "integration"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Lead scene kits, lighting, and bounded gameplay or procedural tooling within the existing architecture."
+      },
+      {
+        "slot": "standard",
+        "fit": "Handle routine web code, asset imports, integration, and repairs."
+      },
+      {
+        "slot": "hard",
+        "fit": "Reproduce and fix shader, runtime interaction, and frame-performance defects."
+      },
+      {
+        "slot": "browser",
+        "roles": [
+          "browser"
+        ],
+        "specialist": true,
+        "fit": "Exercise live interactions and capture the target build with verified browser tools."
+      },
+      {
+        "slot": "broad",
+        "fit": "Challenge topology, transitions, and spatial invariants independently. Author difficult fixes when assigned."
+      },
+      {
+        "slot": "opus-medium",
+        "fit": "Keep asset imports, manifests, and scene assembly maintainable."
+      },
+      {
+        "slot": "fable",
+        "roles": [
+          "research",
+          "planning",
+          "implementation"
+        ],
+        "escalation": true,
+        "one_off_only": true,
+        "fit": "Try a different visual direction or a different solution to stalled engineering work."
+      },
+      {
+        "slot": "scene-escalation",
+        "roles": [
+          "research",
+          "planning",
+          "implementation",
+          "integration",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "escalation": true,
+        "explicit_only": true,
+        "fit": "Investigate or build changes coupling navigation, collision, and persistence. Distinguish competing causes before fixing."
+      }
+    ],
+    "complex-3d": [
+      {
+        "slot": "scene-author",
+        "roles": [
+          "implementation",
+          "frontend",
+          "integration"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Lead environment slices, modular assets, materials, lighting, and environmental animation. Prove the intended view."
+      },
+      {
+        "slot": "deep",
+        "fit": "Build modular asset pipelines, repeatable exports, and production tooling."
+      },
+      {
+        "slot": "hard",
+        "fit": "Reproduce and fix shader, build, and performance defects in the target toolchain."
+      },
+      {
+        "slot": "opus-author",
+        "fit": "Serve as an alternate author for substantial engine behavior or tooling."
+      },
+      {
+        "slot": "opus-deep",
+        "fit": "Handle difficult integration or independently verify the final artifact."
+      },
+      {
+        "slot": "broad",
+        "fit": "Resolve difficult geometry or scene defects. Independently verify high-risk spatial behavior when not the author."
+      },
+      {
+        "slot": "fable",
+        "roles": [
+          "research",
+          "planning",
+          "implementation"
+        ],
+        "escalation": true,
+        "one_off_only": true,
+        "fit": "Try a different visual direction or a different solution to stalled engineering work."
+      },
+      {
+        "slot": "scene-escalation",
+        "roles": [
+          "research",
+          "planning",
+          "implementation",
+          "integration",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "escalation": true,
+        "explicit_only": true,
+        "fit": "Investigate or build tightly constrained geometry and rigs. Isolate failures across authoring, export, and engine import."
+      }
+    ],
+    "council": [
+      {
+        "slot": "max-code",
+        "fit": "`gpt-6.2-sol` at `max`. Required decision member.",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ]
+      },
+      {
+        "slot": "opus-deep",
+        "fit": "`claude-opus-5-5` at `xhigh`. Required decision member.",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ]
+      },
+      {
+        "slot": "neon-member",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Required decision member. Challenge assumptions and compare a distinct, source-backed option."
+      }
+    ],
+    "council-max": [
+      {
+        "slot": "max-code",
+        "fit": "`gpt-6.2-sol` at `max`. Required decision member.",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ]
+      },
+      {
+        "slot": "opus-deep",
+        "fit": "`claude-opus-5-5` at `xhigh`. Required decision member.",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ]
+      },
+      {
+        "slot": "neon-member",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Required decision member. Challenge assumptions and compare a distinct, source-backed option."
+      },
+      {
+        "slot": "fable",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "fit": "Reframe the decision and propose a materially different approach. Address objections and ratify the final version."
+      },
+      {
+        "slot": "astra-member",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "fit": "Stress-test the decision against cross-system constraints and failure cases."
+      },
+      {
+        "slot": "investigate-deep",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Required sixth member if its exact route is verified and available before openings. Weigh competing hypotheses and ratify the final version."
+      }
+    ],
+    "codex-burn": [
+      {
+        "slot": "standard",
+        "fit": "Use for ordinary authorized implementation or verification with a clear change surface and acceptance checks."
+      },
+      {
+        "slot": "deep",
+        "fit": "Use for backlog diagnosis or integration where uncertainty warrants additional reasoning."
+      },
+      {
+        "slot": "hard",
+        "fit": "Use for difficult authorized implementation or debugging with multiple interacting constraints."
+      },
+      {
+        "slot": "reasoning-high",
+        "fit": "Use for demanding cross-component diagnosis or analysis when Astra High is sufficient."
+      },
+      {
+        "slot": "reasoning",
+        "fit": "Use for complex diagnosis or independent analysis when Astra XHigh fits the authorized backlog."
+      },
+      {
+        "slot": "broad",
+        "fit": "Consider for demanding analysis, implementation, or verification when task fit warrants Max effort. Verify tools for interactive work. Select only authorized backlog work."
+      }
+    ],
+    "claude-burn": [
+      {
+        "slot": "haiku-max",
+        "one_off_only": true,
+        "fit": "Use for a bounded one-off backlog packet with concrete inputs, ownership, and acceptance checks."
+      },
+      {
+        "slot": "sonnet",
+        "fit": "Use for scoped authorized implementation or analysis needing more judgment than a small Haiku packet."
+      },
+      {
+        "slot": "opus-medium",
+        "fit": "Use for general-purpose authorized implementation and integration spanning related files."
+      },
+      {
+        "slot": "opus",
+        "fit": "Implement or review complex work. In Claude Burn only, OH may assign bounded native HM (Haiku XHigh) helpers on the same account and route within scope, reserve and limits. HM is not top-level and adds no review seat."
+      },
+      {
+        "slot": "opus-deep",
+        "fit": "Use for difficult authorized analysis, implementation, or integration with interacting requirements."
+      },
+      {
+        "slot": "opus-max",
+        "fit": "Use for demanding authorized work when sustained reasoning fits the backlog, not merely to consume allowance."
+      }
+    ],
+    "gemini-burn": [
+      {
+        "slot": "routine",
+        "roles": [
+          "implementation",
+          "research"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Handle small authorized changes or concrete extraction with focused checks."
+      },
+      {
+        "slot": "bounded",
+        "roles": [
+          "implementation",
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Implement bounded changes on the authorized queue, or trace a scoped question. Return focused checks or precise evidence."
+      },
+      {
+        "slot": "neon-diagnosis",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Diagnose a difficult issue or independently critique a plan or fix."
+      },
+      {
+        "slot": "neon-counterhypothesis",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "escalation": true,
+        "fit": "Resolve a named uncertainty that cheaper checks could not settle."
+      }
+    ],
+    "fleet": [
+      {
+        "slot": "routine",
+        "roles": [
+          "implementation",
+          "research"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Make narrow, specified changes or extract evidence with focused checks."
+      },
+      {
+        "slot": "bounded",
+        "roles": [
+          "implementation",
+          "research",
+          "qa"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Implement a bounded change or run a focused investigation or check."
+      },
+      {
+        "slot": "neon-author",
+        "roles": [
+          "implementation",
+          "integration",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Own substantial work against settled interfaces or independently examine the resulting behavior and evidence."
+      },
+      {
+        "slot": "neon-escalation",
+        "roles": [
+          "planning",
+          "implementation",
+          "qa",
+          "spec-review"
+        ],
+        "escalation": true,
+        "requires_verified_adapter": true,
+        "fit": "Resolve a named hard problem. Coordinate a native swarm only for a separately authorized and verified packet."
+      },
+      {
+        "slot": "general",
+        "roles": [
+          "implementation",
+          "integration",
+          "qa"
+        ],
+        "fit": "Implement related changes and verify their behavior against the packet contract."
+      },
+      {
+        "slot": "complex",
+        "roles": [
+          "implementation",
+          "integration",
+          "qa",
+          "spec-review"
+        ],
+        "fit": "Implement or integrate changes with interacting constraints. Independently check correctness when assigned as a reviewer."
+      },
+      {
+        "slot": "debugger",
+        "roles": [
+          "implementation",
+          "integration",
+          "qa"
+        ],
+        "fit": "Reproduce difficult runtime failures and isolate the smallest verified fix."
+      },
+      {
+        "slot": "opus-author",
+        "roles": [
+          "implementation",
+          "integration",
+          "qa"
+        ],
+        "fit": "Own scoped changes where existing patterns, interfaces, and maintainability matter."
+      },
+      {
+        "slot": "claude-review",
+        "roles": [
+          "implementation",
+          "integration",
+          "qa",
+          "spec-review"
+        ],
+        "fit": "Own architecture-sensitive work or independently assess cross-component behavior and proof."
+      },
+      {
+        "slot": "claude-deep-review",
+        "roles": [
+          "qa",
+          "spec-review"
+        ],
+        "independent_review": true,
+        "fit": "Independently review systemic regressions, interactions, and gaps in final evidence."
+      },
+      {
+        "slot": "browser",
+        "roles": [
+          "browser"
+        ],
+        "specialist": true,
+        "fit": "Exercise the live candidate and capture repeatable visual or interaction evidence with verified tools."
+      },
+      {
+        "slot": "reasoning",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "fit": "Analyze system-wide constraints and independently challenge assumptions or edge cases."
+      },
+      {
+        "slot": "fable",
+        "roles": [
+          "planning",
+          "implementation",
+          "spec-review"
+        ],
+        "one_off_only": true,
+        "fit": "Reframe a stalled, high-impact approach or take one bounded escalation with the same acceptance bar."
+      }
+    ]
+  }
+}

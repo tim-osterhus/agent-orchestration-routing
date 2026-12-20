@@ -1,18 +1,22 @@
 # Efficient
 
-Apply [shared dispatch](../references/dispatch.md).
-
-Favor economical profiles for work with clear acceptance checks. Escalate within the pool when evidence or scope requires stronger judgment. A clear outcome does not by itself make the solution path known.
+Choose for scoped work with a clear finish line and focused checks. Use the ordered profiles for the needed role, subject to [shared dispatch](../references/dispatch.md). A role is a job, not a stage.
 
 <!-- BEGIN GENERATED:pool:efficient -->
-| Slot | Exact profile | Eligibility | Task fit |
-| --- | --- | --- | --- |
-| claude-extraction | HL: claude-haiku-5-5 / low | general | Extract or organize facts from supplied inputs. Check claims against their source. |
-| routine | GHM: gemini-4-hydrogen / medium | verified adapter | Make routine edits and run focused tests when the intended behavior and implementation pattern are clear. |
-| bounded | GNM: gemini-4-neon / medium | research, planning, qa, spec-review; verified adapter | Diagnose a bounded issue. Return source locations and the smallest check that distinguishes likely causes. |
-| claude-general | CNH: claude-sonnet-5-5 / high | general | Make small patches where local conventions, edge cases, or incomplete requirements call for judgment. |
-| general | SM: gpt-6.2-sol / medium | general | Handle more involved work across related files or a separate QA pass. Do not review your own work. |
-| browser | AL: gpt-6.3-astra / low | browser; specialist | Use for browser interaction and visual desktop control. Verify actual tools and session access before dispatch. |
+| Role | Primary | Fallback 1 | Fallback 2 | Task fit |
+| --- | --- | --- | --- | --- |
+| Scout | `GHM` | `SL` | `HL` | Gather facts or evidence. Return source anchors and gaps. |
+| Builder | `SM` | `GHH` | `CSH` | Implement a scoped change and verify its behavior. |
+| Investigator | `GHH` | `SM` | `CSH` | Trace an ambiguous question and name the evidence that distinguishes explanations. |
+| Debugger | `SM` | `GHH` | `CSH` | Reproduce the failure, isolate its cause, and verify the smallest fix. |
+| Reviewer | `GHH` | `SM` | `CSH` | Independently check a frozen candidate against requirements and raw evidence; do not edit. |
+| Browser Operator | `TM` | `GNM` | `CSH` | Use verified browser or computer tools to exercise the live candidate and capture repeatable evidence. |
+| Visual Critic | `GHH` | `TM` | `CSH` | Identify concrete visual or interaction defects from rendered evidence; do not edit. |
 <!-- END GENERATED:pool:efficient -->
 
-Return unresolved framing or repeated UI loops with the current state, attempts, and open decision. Do not spend more on an unchanged approach.
+<!-- BEGIN GENERATED:exceptions:efficient -->
+- `TH` (Browser Operator only): Complexity escalation from TM only; not a failover.
+- `AL` (Browser Operator only): Explicit choice only.
+<!-- END GENERATED:exceptions:efficient -->
+
+Expert Builder and Architect are not automatic roles in Efficient. Split the assignment if that preserves the work and its proof; otherwise surface the missing role. Return stalled UI work with the current state, attempted approaches, and unresolved decision.

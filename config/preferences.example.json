@@ -1,0 +1,11 @@
+{
+  "funding": {
+    "codex": "preferred",
+    "gemini": "preferred",
+    "claude-code": "preferred",
+    "antigravity-claude": "disabled"
+  },
+  "role_modes": {},
+  "local": {},
+  "disabled_profiles": []
+}

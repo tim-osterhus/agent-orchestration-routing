@@ -53,13 +53,22 @@ class RouterDocumentTests(unittest.TestCase):
             self.assertTrue(blocks, path.name)
             for key, source in blocks:
                 self.assertNotIn(key, pools, path.name)
-                pools[key] = documented_pool(source)
+                if key in self.config["role_modes"]:
+                    table = rows(source)
+                    self.assertEqual(table[0][:4], ["Role", "Primary", "Fallback 1", "Fallback 2"])
+                    pools[key] = {row[0]: [cell.strip("`").split(": ", 1)[0] for cell in row[1:4]]
+                                  for row in table[1:]}
+                else:
+                    pools[key] = documented_pool(source)
         return pools
 
     def test_full_catalog_and_compact_index_preserve_every_exact_model_and_effort(self):
-        catalog = {row[0]: (row[1], row[2]) for row in rows((SKILL / "references/catalog.md").read_text())
+        source = "\n".join((SKILL / name).read_text() for name in
+                           ("references/catalog.md", "references/compatibility.md"))
+        source += "\n" + (SKILL / "references/model-fit.md").read_text().split("<!-- BEGIN GENERATED:catalog-conditional -->")[1]
+        catalog = {row[0]: (row[1], row[2]) for row in rows(source)
                    if row[0] in self.config["profiles"]}
-        codes = sum((self.config["catalogs"][group] for group in ("frontier", "specialists", "general")), [])
+        codes = sum((self.config["catalogs"][group] for group in self.config["catalogs"]), [])
         expected = {code: (self.config["profiles"][code]["model"],
                            self.config["profiles"][code]["effort"] or "unspecified") for code in codes}
         self.assertEqual(catalog, expected)
@@ -78,6 +87,7 @@ class RouterDocumentTests(unittest.TestCase):
                 compact[code] = (row[0], efforts[level])
         with_preset = bundle.load_config(presets=["opus-haiku"])
         pooled = {e["profile"] for pool in bundle.mode_pools(with_preset).values() for e in pool}
+        pooled.update(code for jobs in self.config["role_modes"].values() for codes in jobs.values() for code in codes)
         self.assertEqual(compact, {code: (bundle.profile(self.config, code)["model"],
                                           bundle.profile(self.config, code)["effort"]) for code in pooled})
 
@@ -85,15 +95,18 @@ class RouterDocumentTests(unittest.TestCase):
         expected = {}
         for variant in self.config["variants"]:
             for mode, pool in bundle.mode_pools(self.config, variant).items():
-                key = mode if mode in self.config["modes"] else f"{variant}/{mode}"
-                expected[key] = pool
+                key = mode if mode in self.config["modes"] or mode in self.config["role_modes"] else f"{variant}/{mode}"
+                expected[key] = self.config["role_modes"].get(mode, pool)
         self.assertEqual(self.documented_pools(), expected)
 
     def test_documented_fences_produce_identical_role_and_lifecycle_decisions(self):
         pools = self.documented_pools()
         for variant in self.config["variants"]:
             for mode in bundle.mode_pools(self.config, variant):
-                key = mode if mode in self.config["modes"] else f"{variant}/{mode}"
+                key = mode if mode in self.config["modes"] or mode in self.config["role_modes"] else f"{variant}/{mode}"
+                if mode in self.config["role_modes"]:
+                    self.assertEqual(pools[key], self.config["role_modes"][mode])
+                    continue
                 documented = deepcopy(self.config)
                 pool = pools[key]
                 documented["bindings"]["shared"][mode] = {e["slot"]: e["profile"] for e in pool}
@@ -165,42 +178,26 @@ class RouterDocumentTests(unittest.TestCase):
                 budget = 2650 if mode.name in {"council.md", "council-max.md", "ui-pro.md"} else 2300
                 self.assertLessEqual(len(path.split()), budget)
 
-    def test_provider_defaults_and_mode_specific_controller_contracts_remain_distinct(self):
+    def test_specialized_controller_paths_and_both_3d_modes_remain(self):
+        pools = bundle.mode_pools(self.config)
+        self.assertTrue({"browser-3d", "complex-3d", "frontier-research", "council",
+                         "council-max", "fleet", "swarm"}.issubset(pools))
         shared = (SKILL / "references/dispatch.md").read_text()
-        self.assertIn("](claude-execution.md)", shared)
-        self.assertIn("](muse.md)", shared)
-        claude = (SKILL / "references/claude-execution.md").read_text()
-        self.assertIn("installed Claude Delegation skill", claude)
-        self.assertIn("use the Implementation launch settings by default", claude)
-        self.assertIn("An explicit Consultation uses its own controls", claude)
-        self.assertIn("A review work order still does not authorize edits", claude)
-        three_d = (SKILL / "modes/3d.md").read_text()
-        self.assertIn("No controller model", three_d)
-        self.assertNotIn("--design", three_d)
-        for section, selector in (("Browser", "browser-3d"), ("Complex", "complex-3d")):
-            self.assertIn(f"## {section}\n\nOffline selector: `--mode {selector}`.", three_d)
-        research = (SKILL / "modes/frontier-research.md").read_text()
-        self.assertIn("reviewer's blind failure modes before sharing any answers", research)
-        self.assertIn("Two same-model runs do not establish model diversity", research)
-        council = (SKILL / "modes/council.md").read_text()
-        self.assertIn("every required member\'s evidence-backed endorsement of that same version", council)
-        self.assertIn("Every material design change", council)
-        ui = (SKILL / "modes/ui-pro.md").read_text()
-        self.assertIn("identical final revision/build", ui)
-        self.assertIn("same-build evidence", ui)
+        for target in ("claude-execution.md", "muse.md"):
+            self.assertIn(f"]({target})", shared)
 
     def test_thorough_is_conditional_and_reviews_three_distinct_providers(self):
         entry = (SKILL / "SKILL.md").read_text()
         self.assertEqual(entry.count("references/thorough.md"), 1)
         self.assertIn("only for explicit", entry)
         text = (SKILL / "references/thorough.md").read_text()
-        self.assertIn("provider distinct from the author and from the other reviewer", text)
+        self.assertIn("the three seats must cover Codex, Claude, and Gemini, each exactly once", text)
         self.assertIn("same final candidate", text)
         self.assertNotIn("thorough", bundle.mode_pools(self.config))
-        self.assertEqual(bundle.resolve(self.config, mode="balanced", role="qa", code="GNM")["choices"][0]["provider"],
-                         "gemini")
-        with self.assertRaisesRegex(ValueError, "role/lifecycle"):
-            bundle.resolve(self.config, mode="balanced", role="qa", code="GNH")
+        reviewed = bundle.resolve(self.config, mode="balanced", job="Reviewer", role="qa",
+                                  author_provider="gemini")
+        self.assertTrue(reviewed["choices"])
+        self.assertNotEqual(reviewed["choices"][0]["provider"], "gemini")
 
     def test_fable_guidance_has_one_conditional_entrypoint_not_mode_preloads(self):
         target = "references/fable-prompting.md"

@@ -1,6 +1,6 @@
 # Native Antigravity Swarm
 
-Read only for [Swarm mode](../modes/swarm.md). Apply the [Antigravity subscription preflight](antigravity.md) and [shared dispatch](dispatch.md). Neither a listed model nor a successful CLI exit proves the swarm ran as assigned.
+Read for [Swarm mode](../modes/swarm.md) or a separately authorized, bounded GNX [Fleet](../modes/fleet.md) packet. In Fleet, restrict GNX and its descendants to the packet's reserved surfaces and resources. Report the roster, session IDs, and evidence to the Fleet controller for its ledger and acceptance. Apply the [Antigravity subscription preflight](antigravity.md) and [shared dispatch](dispatch.md). Neither a listed model nor a successful CLI exit proves the swarm ran as assigned.
 
 ## Start and verify
 
@@ -8,9 +8,9 @@ Read only for [Swarm mode](../modes/swarm.md). Apply the [Antigravity subscripti
 
 2. Tell GNX to add substantive workers in implementer and planner/reviewer pairs. GNX chooses the number of pairs and each worker's available Gemini Neon picker variant. Record the pair, packet ownership, selected model, and effort on the board. Both workers report results or blockers to `@coordinator`.
 
-   Each planner/reviewer covers verification for its packet. The native monitor is auxiliary, not a substantive seat. Preserve applicable limits across all sessions.
+   Include the [shared work-order instructions](dispatch.md) in GNX's launch prompt and have GNX carry them into each pair's brief. Each planner/reviewer covers verification for its packet. The native monitor is auxiliary, not a substantive seat. Preserve applicable limits across all sessions.
 
-3. Confirm the coordinator model, effective session permissions, and workspace. Check the board and runtime roster for complete pairs, actual Neon variants, required access, and results for each packet. Check tool traces and the scoped diff for edits outside the implementers' ownership. Do not accept self-identification as a model check. Pause on a mismatch, missing evidence, or quota limits. Do not switch accounts, routes, or billing.
+3. Confirm the coordinator model, effective session permissions, and workspace. Check the board and runtime roster for complete pairs, actual Neon variants, required access, and results for each packet. Check tool traces and the scoped diff for edits outside the implementers' ownership. Do not accept self-identification as a model check. Pause on a mismatch, missing evidence, or quota limits. Do not substitute coordinator or worker families or switch accounts, routes, or billing.
 
 Native workers share the workspace by default. Give parallel implementers disjoint writes. Use separate working copies only when needed to protect concurrent work. Preserve the candidate before removing a worker, since Antigravity can delete its working copy.
 

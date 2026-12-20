@@ -2,7 +2,7 @@
 
 ## Standard frontier
 
-All **19 raw-score nondominated configurations** from the November 17 four-provider Standard comparison of selected releases. Membership does not establish task fit, subscription cost, or dispatch availability.
+The 19 aliases below track the November 17 comparison. Astra now points to 6.3, not the 6.2 release measured then; these are not new benchmark results. Membership does not establish task fit, subscription cost, or dispatch availability.
 
 <!-- BEGIN GENERATED:catalog-frontier -->
 | Code | Exact model | Effort |
@@ -30,38 +30,41 @@ All **19 raw-score nondominated configurations** from the November 17 four-provi
 
 ## Specialist exceptions
 
-These disjoint exceptions neither expand pools nor authorize spending. See [model fit and specialist evidence](model-fit.md) for evidence, limitations, and conditional candidates.
+These disjoint exceptions neither expand pools nor authorize spending. Access describes the evidence source or required adapter, not permission to use that funding route. For Claude, `public_api` is benchmark metadata; route actual work through [Claude execution](claude-execution.md). See [model fit and specialist evidence](model-fit.md) for evidence, limitations, and conditional candidates.
 
 <!-- BEGIN GENERATED:catalog-specialists -->
 | Code | Exact model | Effort | Task exception | Access |
 | --- | --- | --- | --- | --- |
-| OH | claude-opus-5-5 | high | Agentic frontend and full-stack implementation | public_api |
+| OH | claude-opus-5-5 | high | Agentic frontend and full-stack development | public_api |
 | MWM | muse-wonder-1.0 | max | Website design and visual aesthetics | public_api_standard |
-| MSX | muse-spark-1.3 | xhigh | Lower-cost website and UI generation | public_api_standard |
-| SNMAX | claude-sonnet-5-5 | max | Professional deliverables and knowledge work | public_api |
-| MFMAX | muse-wonder-full-1.0 | max | Orchestration and steerable prose trials | muse_code_subscription |
-| KK31 | kimi-k3.1-pro | unspecified | Terminal-intensive engineering | public_api_or_self_hosted_weights |
+| MSX | muse-spark-1.3 | xhigh | Economical website and UI generation | public_api_standard |
+| CSMAX | claude-sonnet-5-5 | max | Professional deliverables and knowledge work | public_api |
+| MFMAX | muse-wonder-full-1.0 | max | Delegation prompts, skill authoring, and steerable prose | muse_code_subscription |
+| KK31 | kimi-k3.1-pro | unspecified | Terminal-intensive engineering and tool execution | public_api_or_self_hosted_weights |
 | GA4H | gemini-4-argon | high | Visual reasoning and MCP tool use | public_api |
 | MFH | muse-wonder-full-1.0 | high | Independent final QA for copywriting, documentation, and UI design | muse_code_subscription |
 | GNX | gemini-4-neon | xhigh | Counterhypotheses for unresolved technical questions | antigravity_subscription |
-| DSFH | deepseek-flash | high | Budget workflow automation experiments | public_api_rolling_alias_or_self_hosted_weights |
-| G38FH | gemini-3.8-flash | high | Audio understanding with text output | public_api |
+| DSFH | deepseek-flash | high | Budget workflow experiments | public_api_rolling_alias_or_self_hosted_weights |
+| G38FH | gemini-3.8-flash | high | Audio understanding and multimodal intake | public_api |
 <!-- END GENERATED:catalog-specialists -->
 
-Kimi needs a supported runtime effort. Wonder Full uses Muse Code subscription, not Wonder's API. Verify adapter, account, tools, effort, and data handling. Unavailable routes fail without substitution except the Fable usage-cap fallback and UI-Pro's alternate design seat. Permissions remain independently configurable.
+Kimi needs a supported runtime effort. Wonder Full uses Muse Code subscription, not Wonder's API. Verify adapter, account, tools, effort, and data handling. For ordered jobs use [funding and availability](availability.md); pins never silently change. Permissions remain independently configurable.
 
 ## General profiles
 
 <!-- BEGIN GENERATED:catalog-general -->
 | Code | Exact model | Effort |
 | --- | --- | --- |
-| GHM | gemini-4-hydrogen | medium |
+| GHL | gemini-helium | low |
+| GHM | gemini-helium | medium |
+| GHH | gemini-helium | high |
+| GHX | gemini-helium | xhigh |
 | GNM | gemini-4-neon | medium |
 | GNH | gemini-4-neon | high |
-| CNH | claude-sonnet-5-5 | high |
+| CSH | claude-sonnet-5-5 | high |
 <!-- END GENERATED:catalog-general -->
 
-See [other exact profiles](compatibility.md) for models that modes and custom pools can use outside the benchmark frontier. Outside-pool selections require an explicit request. Retired Fast codes, `fast`, `tokenburn`, and `CMAX` fail with migration guidance.
+See [other exact profiles](compatibility.md) for models that modes and custom pools can use outside the benchmark frontier. Outside-pool selections require an explicit request. See the [v0.2.0 alias and job migrations](../../../docs/configuration.md#v020-migration). Retired Fast codes, `fast`, `tokenburn`, and `CMAX` fail with migration guidance.
 
 Eligible Fable profiles may reason, implement, or review. Prefer FH for selective trials. FX/FMAX are optional higher-effort comparisons.
 

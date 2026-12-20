@@ -1,0 +1,549 @@
+{
+  "profiles": {
+    "LM": {
+      "provider": "codex",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "service_tier": "standard",
+      "description": "Candidate for trivial, tightly bounded work with inexpensive acceptance checks."
+    },
+    "LMAX": {
+      "provider": "codex",
+      "model": "gpt-6-luna",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "Retained Luna Max profile for explicit selection or custom pools, not a synonym for Luna Medium."
+    },
+    "TL": {
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "low",
+      "service_tier": "standard",
+      "description": "Use for small, specified changes, source transformations, or straightforward visual interpretation following an established pattern, with inexpensive checks. Prefer another eligible profile when substantial interpretation or reframing is needed."
+    },
+    "TM": {
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "service_tier": "standard",
+      "description": "Execute established implementation or screen-based workflows and structure source-rich writing, including substantial multi-step work. Supply relevant patterns, decision boundaries, and acceptance checks, and surface unresolved choices instead of narrowing the task."
+    },
+    "TH": {
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "Handle harder bounded diagnosis, implementation, synthesis, or visual analysis with explicit ownership and checks. Ask the coordinator to reframe unresolved problems rather than assuming more Terra effort will resolve them."
+    },
+    "TX": {
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "service_tier": "standard",
+      "description": "Explicit higher-effort comparison for a well-framed Terra task. Verify any gains against the same acceptance checks."
+    },
+    "SL": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "service_tier": "standard",
+      "description": "Candidate for routine bounded work with clear acceptance checks."
+    },
+    "SM": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "service_tier": "standard",
+      "description": "General implementation, analysis, debugging, and verification candidate at Medium effort."
+    },
+    "SH": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "General implementation, analysis, debugging, and verification candidate at High effort. Additional effort is a routing choice, not a proven task-specific advantage."
+    },
+    "SX": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "service_tier": "standard",
+      "description": "General implementation, analysis, debugging, and verification candidate at XHigh effort. Choose it when the assignment justifies testing additional reasoning."
+    },
+    "SMAX": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "General implementation, analysis, debugging, and verification candidate at Max effort. Max does not imply review-only work or guaranteed improvement."
+    },
+    "AL": {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "low",
+      "service_tier": "standard",
+      "description": "General reasoning, implementation, and analysis candidate at Low effort. Browser work requires verified tools, not an Astra-specific assignment."
+    },
+    "AM": {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium",
+      "service_tier": "standard",
+      "description": "Astra Medium for explicit selection or custom pools."
+    },
+    "AH": {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "General reasoning, implementation, debugging, and analysis candidate at High effort. No browser-only specialization is implied."
+    },
+    "AX": {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "service_tier": "standard",
+      "description": "General reasoning, implementation, and analysis candidate at XHigh effort. Compare checked results rather than assuming a distinct task specialty."
+    },
+    "AMAX": {
+      "provider": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "General reasoning, implementation, and verification candidate at Max effort. Particular modes may assign independent review, without limiting the model to that role."
+    },
+    "HMED": {
+      "provider": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "medium",
+      "context_target_tokens": null,
+      "description": "Candidate for small, well-scoped worker assignments with concrete checks."
+    },
+    "HH": {
+      "provider": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "high",
+      "context_target_tokens": null,
+      "description": "Candidate for bounded delegation when additional Haiku reasoning may reduce controller repair work."
+    },
+    "HM": {
+      "provider": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "xhigh",
+      "context_target_tokens": null,
+      "description": "Bounded Haiku XHigh worker candidate, also used by the optional Opus/Haiku preset."
+    },
+    "HMAX": {
+      "provider": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "max",
+      "context_target_tokens": null,
+      "description": "Candidate for bounded delegation where higher Haiku reasoning is worth testing against accepted-task throughput."
+    },
+    "CSH": {
+      "provider": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "context_target_tokens": null,
+      "description": "Middle-pool candidate for work needing stronger judgment than a bounded Haiku assignment."
+    },
+    "CSX": {
+      "provider": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "context_target_tokens": null,
+      "description": "Exact retained Sonnet XHigh option for economical knowledge-work comparison."
+    },
+    "OM": {
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "context_target_tokens": null,
+      "description": "General-purpose implementation and planned integration candidate."
+    },
+    "OH": {
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "context_target_tokens": null,
+      "description": "General implementation, analysis, and independent review candidate. Separate frontend preference evidence supports a targeted trial, not exclusive eligibility.",
+      "specialty": "Agentic frontend and full-stack development",
+      "evidence_type": "human_preference_agentic",
+      "access_mode": "public_api"
+    },
+    "OX": {
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "context_target_tokens": null,
+      "description": "General implementation, architecture, debugging, and independent review candidate at XHigh effort."
+    },
+    "OMAX": {
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "max",
+      "context_target_tokens": null,
+      "description": "Candidate for demanding Claude work or an explicitly selected escalation."
+    },
+    "FM": {
+      "provider": "claude",
+      "model": "claude-fable-5-2",
+      "effort": "medium",
+      "context_target_tokens": null,
+      "description": "Selective candidate for open-ended reasoning, architecture, implementation, and review at Medium effort."
+    },
+    "FH": {
+      "provider": "claude",
+      "model": "claude-fable-5-2",
+      "effort": "high",
+      "context_target_tokens": null,
+      "description": "Preferred Fable trial for demanding reasoning, architecture, implementation, or independent review. The work order determines authorship and delegation authority."
+    },
+    "FX": {
+      "provider": "claude",
+      "model": "claude-fable-5-2",
+      "effort": "xhigh",
+      "context_target_tokens": null,
+      "description": "Optional XHigh comparison for demanding reasoning, implementation, or review. Higher effort is not a demonstrated universal advantage over High."
+    },
+    "FMAX": {
+      "provider": "claude",
+      "model": "claude-fable-5-2",
+      "effort": "max",
+      "context_target_tokens": null,
+      "description": "Exceptional on-call comparison for demanding reasoning, implementation, or review when the expected benefit warrants its cost."
+    },
+    "MFH": {
+      "provider": "muse",
+      "model": "muse-wonder-full-1.0",
+      "effort": "high",
+      "description": "Investigate repository structure, existing fixes, and root causes using source evidence. Default to diagnosis and focused checks. Implement when the work order authorizes edits.",
+      "access_mode": "muse_code_subscription",
+      "api_model_id": null,
+      "adapter_required": true,
+      "specialty": "Independent final QA for copywriting, documentation, and UI design"
+    },
+    "MFX": {
+      "provider": "muse",
+      "model": "muse-wonder-full-1.0",
+      "effort": "xhigh",
+      "description": "Examine cross-system failures with competing hypotheses and challenge a proposed plan against evidence. Default to discriminating checks, not a second dispatcher. Implement when the work order authorizes edits.",
+      "access_mode": "muse_code_subscription",
+      "api_model_id": null,
+      "adapter_required": true
+    },
+    "LL": {
+      "provider": "codex",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "service_tier": "standard",
+      "description": "Trivial extraction and mechanical edits with cheap checks."
+    },
+    "HL": {
+      "provider": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "low",
+      "service_tier": "standard",
+      "description": "Cheap bounded work with explicit inputs and inexpensive checks."
+    },
+    "EX": {
+      "provider": "muse",
+      "model": "muse-ember-1.0",
+      "effort": "xhigh",
+      "service_tier": "standard",
+      "description": "Bounded reasoning candidate when an exact Muse adapter is verified.",
+      "access_mode": "public_api_standard",
+      "adapter_required": true
+    },
+    "EMAX": {
+      "provider": "muse",
+      "model": "muse-ember-1.0",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "Higher-effort Ember candidate for checked comparison.",
+      "access_mode": "public_api_standard",
+      "adapter_required": true
+    },
+    "GCM": {
+      "provider": "gemini",
+      "model": "gemini-4-carbon",
+      "effort": "medium",
+      "service_tier": "standard",
+      "description": "General reasoning candidate with verified Gemini tools and account access.",
+      "access_mode": "public_api",
+      "adapter_required": true
+    },
+    "GCH": {
+      "provider": "gemini",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "General reasoning candidate with verified Gemini tools and account access.",
+      "access_mode": "public_api",
+      "adapter_required": true
+    },
+    "CSMAX": {
+      "provider": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "Professional deliverables. AA-Briefcase Max Default Fallback, not guaranteed task success.",
+      "specialty": "Professional deliverables and knowledge work",
+      "evidence_type": "agentic_knowledge_work_default_fallback",
+      "access_mode": "public_api"
+    },
+    "MFMAX": {
+      "provider": "muse",
+      "model": "muse-wonder-full-1.0",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "Steerable prose, delegation and skill-authoring preference trials. GDP.pdf is PDF-task evidence, not orchestration proof.",
+      "label": "Muse Wonder Full",
+      "specialty": "Delegation prompts, skill authoring, and steerable prose",
+      "evidence_type": "pdf_benchmark_plus_user_anecdote",
+      "access_mode": "muse_code_subscription",
+      "api_model_id": null,
+      "adapter_required": true
+    },
+    "CYBER": {
+      "provider": "codex",
+      "model": "gpt-6-cyber",
+      "effort": null,
+      "service_tier": "standard",
+      "description": "Restricted authorized-security candidate. No runtime effort is pinned.",
+      "specialty": "Authorized security only. Verify Daybreak RED organizational approval, scope, installed route, and supported effort. Blue access alone is insufficient.",
+      "evidence_type": "provider_report_restricted",
+      "access_mode": "daybreak_red_organization_approval",
+      "executable": false
+    },
+    "MWM": {
+      "provider": "muse",
+      "model": "muse-wonder-1.0",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "Single-file website aesthetics. Wonder is not Wonder Full.",
+      "specialty": "Website design and visual aesthetics",
+      "evidence_type": "human_preference_single_file_web",
+      "access_mode": "public_api_standard",
+      "adapter_required": true
+    },
+    "MSX": {
+      "provider": "muse",
+      "model": "muse-spark-1.3",
+      "effort": "xhigh",
+      "service_tier": "standard",
+      "description": "Economical website/UI generation candidate. Keep the tested XHigh effort.",
+      "specialty": "Economical website and UI generation",
+      "evidence_type": "human_preference_single_file_web",
+      "access_mode": "public_api_standard",
+      "adapter_required": true
+    },
+    "KK31": {
+      "provider": "kimi",
+      "model": "kimi-k3.1-pro",
+      "effort": null,
+      "service_tier": "standard",
+      "description": "Terminal engineering candidate. AA effort unspecified. Select and verify a provider-supported effort before dispatch.",
+      "specialty": "Terminal-intensive engineering and tool execution",
+      "evidence_type": "agentic_terminal_benchmark_effort_unspecified",
+      "access_mode": "public_api_or_self_hosted_weights",
+      "effort_options": [
+        "low",
+        "high",
+        "max"
+      ],
+      "executable": false
+    },
+    "GNH": {
+      "provider": "gemini",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "Repository diagnosis and architectural critique.",
+      "access_mode": "antigravity_subscription",
+      "cli_model_id": "gemini-4-neon-high",
+      "adapter_required": true
+    },
+    "GNX": {
+      "provider": "gemini",
+      "model": "gemini-4-neon",
+      "effort": "xhigh",
+      "service_tier": "standard",
+      "description": "Counterhypotheses for unresolved technical questions.",
+      "specialty": "Counterhypotheses for unresolved technical questions",
+      "access_mode": "antigravity_subscription",
+      "cli_model_id": "gemini-4-neon-xhigh",
+      "adapter_required": true
+    },
+    "GA4H": {
+      "provider": "gemini",
+      "model": "gemini-4-argon",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "Visual reasoning/MCP candidate. MCP result does not establish High-specific performance.",
+      "specialty": "Visual reasoning and MCP tool use",
+      "evidence_type": "visual_reasoning_and_tool_use",
+      "access_mode": "public_api",
+      "adapter_required": true
+    },
+    "DSFH": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "Budget workflow experiments. Rolling alias currently V4.1 Flash 1017, not a pinned snapshot. Supplied score comparison remains unverified.",
+      "specialty": "Budget workflow experiments",
+      "evidence_type": "supplied_benchmark_candidate",
+      "access_mode": "public_api_rolling_alias_or_self_hosted_weights",
+      "adapter_required": true
+    },
+    "G38FH": {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "effort": "high",
+      "service_tier": "standard",
+      "description": "Audio-input/text-output understanding. Video/PDF support does not establish superiority on those modalities.",
+      "specialty": "Audio understanding and multimodal intake",
+      "evidence_type": "audio_input_text_output_benchmark",
+      "access_mode": "public_api",
+      "adapter_required": true
+    },
+    "GLMMAX": {
+      "provider": "glm",
+      "model": "glm-5.3",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "Blind writing-preference or private-hosting trial.",
+      "specialty": "Blind writing-preference/private-hosting trials only. No default reasoning priority.",
+      "evidence_type": "creative_writing_preference",
+      "access_mode": "public_api_or_self_hosted_weights",
+      "adapter_required": true
+    },
+    "MSMAX": {
+      "provider": "muse",
+      "model": "muse-spark-1.3",
+      "effort": "max",
+      "service_tier": "standard",
+      "description": "Reviewed professional-document trial. Professional-reasoning evidence does not specify effort.",
+      "specialty": "Reviewed professional finance/legal documents with source-grounded validation. Evidence lacks effort labels and does not prove a Max advantage.",
+      "evidence_type": "professional_reasoning_effort_unspecified",
+      "access_mode": "public_api_standard",
+      "adapter_required": true
+    },
+    "GHM": {
+      "provider": "gemini",
+      "model": "gemini-helium",
+      "effort": "medium",
+      "description": "Bounded routine work with clear inputs and checks.",
+      "access_mode": "antigravity_subscription",
+      "cli_model_id": "gemini-helium-medium",
+      "service_tier": "standard",
+      "adapter_required": true
+    },
+    "GNM": {
+      "provider": "gemini",
+      "model": "gemini-4-neon",
+      "effort": "medium",
+      "description": "Source-grounded investigation of scoped questions.",
+      "access_mode": "antigravity_subscription",
+      "cli_model_id": "gemini-4-neon-medium",
+      "service_tier": "standard",
+      "adapter_required": true
+    },
+    "GHL": {
+      "model": "gemini-helium",
+      "effort": "low",
+      "access_mode": "antigravity_subscription",
+      "cli_model_id": "gemini-helium-low",
+      "provider": "gemini",
+      "service_tier": "standard",
+      "adapter_required": true
+    },
+    "GHH": {
+      "model": "gemini-helium",
+      "effort": "high",
+      "access_mode": "antigravity_subscription",
+      "cli_model_id": "gemini-helium-high",
+      "provider": "gemini",
+      "service_tier": "standard",
+      "adapter_required": true
+    },
+    "GHX": {
+      "model": "gemini-helium",
+      "effort": "xhigh",
+      "access_mode": "antigravity_subscription",
+      "cli_model_id": "gemini-helium-xhigh",
+      "provider": "gemini",
+      "service_tier": "standard",
+      "adapter_required": true
+    }
+  },
+  "catalogs": {
+    "frontier": [
+      "LL",
+      "LM",
+      "HL",
+      "TL",
+      "EX",
+      "EMAX",
+      "TM",
+      "SL",
+      "TH",
+      "TX",
+      "SM",
+      "SH",
+      "SX",
+      "SMAX",
+      "AH",
+      "AX",
+      "AMAX",
+      "FX",
+      "FMAX"
+    ],
+    "specialists": [
+      "OH",
+      "MWM",
+      "MSX",
+      "CSMAX",
+      "MFMAX",
+      "KK31",
+      "GA4H",
+      "MFH",
+      "GNX",
+      "DSFH",
+      "G38FH"
+    ],
+    "conditional": [
+      "GLMMAX",
+      "MSMAX",
+      "CYBER"
+    ],
+    "compatibility": [
+      "LMAX",
+      "AL",
+      "AM",
+      "HMED",
+      "HH",
+      "HM",
+      "HMAX",
+      "CSX",
+      "OM",
+      "OX",
+      "OMAX",
+      "FM",
+      "FH",
+      "MFX",
+      "GCM",
+      "GCH"
+    ],
+    "general": [
+      "GHL",
+      "GHM",
+      "GHH",
+      "GHX",
+      "GNM",
+      "GNH",
+      "CSH"
+    ]
+  }
+}

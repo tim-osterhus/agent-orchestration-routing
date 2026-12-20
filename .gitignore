@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 config/local.json
+config/preferences.json
 .runs/
 .env
 .env.*

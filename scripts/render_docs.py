@@ -58,6 +58,10 @@ def pool_table(config, key):
         variant, mode = key.split("/", 1)
     else:
         variant, mode = config.get("default_variant"), key
+    if mode in config.get("role_modes", {}):
+        return table(["Role", "Primary", "Fallback 1", "Fallback 2", "Task fit"],
+                     [[job, *(f"`{code}`" for code in codes), config["jobs"][job]["fit"]]
+                      for job, codes in config["role_modes"][mode].items()])
     # A private/document-only registry may supply the same pool shape directly.
     if "mode_entries" in config and not config.get("modes"):
         view = {**config, "modes": config["mode_entries"]}
@@ -83,7 +87,24 @@ def render_documents(config, skill_root):
             continue
         def replace(match):
             name = match[1]
-            if name.startswith("catalog-"):
+            if name == "index":
+                efforts = {"low": "l", "medium": "m", "high": "h", "xhigh": "x", "max": "max"}
+                groups = {}
+                for pool in bundle.mode_pools(config).values():
+                    for entry in pool:
+                        code = entry["profile"]
+                        item = bundle.profile(config, code)
+                        groups.setdefault(exact(item), {})[code] = efforts[item["effort"]]
+                rows = []
+                for model, pairs in sorted(groups.items()):
+                    codes = sorted(pairs, key=lambda key: list(efforts.values()).index(pairs[key]))
+                    rows.append([model, "/".join(codes) + " → " + "/".join(pairs[k] for k in codes)])
+                body = table(["Exact model", "Aliases → efforts"], rows)
+            elif name == "roles":
+                body = table(["Role", "Task fit"], [[k, v["fit"]] for k, v in config["jobs"].items()])
+            elif name.startswith("exceptions:"):
+                body = "\n".join(f"- `{e['profile']}` ({e['job']} only): {e['fit']}" for e in config["role_exceptions"][name.split(":")[1]])
+            elif name.startswith("catalog-"):
                 body = catalog_table(config, name[len("catalog-"):])
             elif name.startswith("pool:"):
                 body = pool_table(config, name[len("pool:"):])

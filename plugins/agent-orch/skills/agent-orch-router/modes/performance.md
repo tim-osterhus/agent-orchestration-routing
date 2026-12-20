@@ -1,21 +1,19 @@
 # Performance
 
-Apply [shared dispatch](../references/dispatch.md).
-
-Favor stronger judgment and verification when the task warrants them. Name the unresolved question or check before escalating. After a stall, say what the next pass will do differently. For optimization, compare the primary metric and guardrails against the same baseline under matching conditions.
+Use for demanding work needing stronger judgment or verification. Name the unresolved question or missing proof before escalating. For optimization, compare the primary metric and guardrails against the same baseline under matching conditions.
 
 <!-- BEGIN GENERATED:pool:performance -->
-| Slot | Exact profile | Eligibility | Task fit |
-| --- | --- | --- | --- |
-| neon-diagnosis | GNH: gemini-4-neon / high | research, planning, qa, spec-review; verified adapter | Ground the plan or critique in source evidence. Identify the constraints and checks that would change the approach. |
-| neon-counterhypothesis | GNX: gemini-4-neon / xhigh | research, planning, qa, spec-review; verified adapter | Investigate a difficult unresolved question. Develop competing explanations and identify what would distinguish them. |
-| opus-author | OH: claude-opus-5-5 / high | general | Lead complex implementation or refactoring. Keep behavior and architecture constraints visible through focused tests. |
-| debugger | SX: gpt-6.2-sol / xhigh | general | Reproduce difficult failures, isolate causes, and implement focused fixes. |
-| claude-deep-review | OX: claude-opus-5-5 / xhigh | general | Handle difficult integration or independently verify cross-component behavior and acceptance evidence. |
-| reasoning | AX: gpt-6.3-astra / xhigh | general | Analyze cross-system failures or challenge a candidate against failure cases and invariants. |
-| fable | FH: claude-fable-5-2 / high | one-off | Consider for demanding reasoning, implementation, or fresh architectural framing when an approach stalls or offers too-similar alternatives. Return a candidate checked against the same acceptance criteria, or an independent review, within the bounded assignment. |
+| Role | Primary | Fallback 1 | Fallback 2 | Task fit |
+| --- | --- | --- | --- | --- |
+| Scout | `GHH` | `AM` | `OM` | Gather facts or evidence. Return source anchors and gaps. |
+| Builder | `AH` | `GNX` | `OH` | Implement a scoped change and verify its behavior. |
+| Expert Builder | `AX` | `GNX` | `OX` | Own a complex change across interacting components and prove the affected integration. |
+| Investigator | `GNX` | `AH` | `OX` | Trace an ambiguous question and name the evidence that distinguishes explanations. |
+| Debugger | `AH` | `GNX` | `OX` | Reproduce the failure, isolate its cause, and verify the smallest fix. |
+| Reviewer | `GNX` | `AX` | `OH` | Independently check a frozen candidate against requirements and raw evidence; do not edit. |
+| Architect | `AMAX` | `GNX` | `FH` | Compare approaches, surface tradeoffs, and recommend a testable design. |
+| Browser Operator | `AM` | `GNH` | `OH` | Use verified browser or computer tools to exercise the live candidate and capture repeatable evidence. |
+| Visual Critic | `GNX` | `AH` | `OX` | Identify concrete visual or interaction defects from rendered evidence; do not edit. |
 <!-- END GENERATED:pool:performance -->
 
-FH may author or review a bounded assignment. No profile is a required stage. Use a fresh reviewer for independent acceptance.
-
-Prove the fix changes the intended behavior. Compare the final diff with the scoped baseline. Explain what requirement or regression risk each new abstraction, guard, or piece of test scaffolding covers. Remove additions that do not earn their place without weakening necessary coverage.
+Use the needed roles and the shared author-independent reviewer selection rule in [shared dispatch](../references/dispatch.md). Use [Thorough](../references/thorough.md) only when explicitly requested. Apply [coding acceptance](../references/coding-acceptance.md) for behavior checks and cumulative proof.
