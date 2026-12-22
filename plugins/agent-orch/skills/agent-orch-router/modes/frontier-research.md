@@ -8,18 +8,19 @@ Opt in for hard technical questions needing competing mechanisms, falsifiable ex
 | --- | --- | --- | --- |
 | frontier-proposer | AMAX: gpt-6.3-astra / max | research, planning | Propose a mechanism, its hardest assumption, and the cheapest decisive test. |
 | neon-counterhypothesis | GNX: gemini-4-neon / xhigh | research, planning; verified adapter | Develop an independent competing explanation and say what distinguishes it from alternatives. |
-| frontier-reviewer | FH: claude-fable-5-2 / high | qa, spec-review; independent review | Challenge the evidence and constraints. Use OX only on qualifying Fable usage exhaustion. |
+| frontier-reviewer | OX: claude-opus-5-6 / xhigh | qa, spec-review; independent review | Challenge the evidence and constraints independently. |
+| fable | FH: claude-fable-5-2 / high | qa, spec-review; independent review; explicit selection | Challenge the framing instead of OX when a different premise could change the conclusion. |
 | hard | SX: gpt-6.2-sol / xhigh | implementation, integration, qa | Build or reproduce the smallest decisive probe with explicit write ownership and checks. |
 | neon-escalation | GNH: gemini-4-neon / high | research, planning, qa, spec-review; escalation; verified adapter | Resolve a named remaining question after the evidence or probe has narrowed it. |
 <!-- END GENERATED:pool:frontier-research -->
 
 ## Proposal and independent challenge
 
-Use AMAX for the opening mechanism, GNX for an independent competing explanation, and FH to challenge evidence and constraints. Give all three the same requirements, pinned inputs, and raw evidence, including failed probes and refuted hypotheses. Reopen refutations only with new data or changed assumptions.
+Use AMAX for the opening mechanism, GNX for an independent competing explanation, and OX to challenge evidence and constraints. Give all three the same requirements, pinned inputs, and raw evidence, including failed probes and refuted hypotheses. Reopen refutations only with new data or changed assumptions.
 
 Use fresh isolated openings without preferred answers, peer opinions, or prior verdicts. Check auto-loaded context and disclose contamination. Collect both mechanisms and the reviewer's blind failure modes before sharing any answers. Then share proposed mechanisms and evidence for informed critique. This may resume the exact reviewer session. Routine follow-ups need not repeat blind openings.
 
-Use OX for FH's challenge only on qualifying Fable usage exhaustion under the [cap fallback](../references/fable-prompting.md#automatic-usage-cap-fallback). It is not an extra pass. SX builds the smallest authorized discriminating probe. Use GNH for a named unresolved question that focused evidence or the probe could not settle.
+Select FH explicitly instead of OX for a materially different framing. Use one challenger, not both, and respect exact pins. SX builds the smallest authorized discriminating probe. Use GNH for a named unresolved question that focused evidence or the probe could not settle.
 
 Keep author and acceptance reviewer distinct after rebinding or fallback. Disclose shared-model overlap and prefer cross-family challenge where useful, without requiring it universally. Critically review the evaluator or probe when overlap could hide shared errors. Two same-model runs do not establish model diversity.
 

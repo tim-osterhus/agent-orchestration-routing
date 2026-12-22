@@ -42,7 +42,7 @@ Reviewed 2026-11-10 from captions and 49 scene frames. These are practitioner an
 
 ## Fable interpretation
 
-FM/FH/FX/FMAX select `claude-fable-5-2`. [Official model guidance](https://platform.claude.com/docs/en/models/fable-5-2/overview) and [effort documentation](https://platform.claude.com/docs/en/build-with-claude/effort) support the exact configuration contract and High preference.
+FH/FX select `claude-fable-5-2`. [Official model guidance](https://platform.claude.com/docs/en/models/fable-5-2/overview) and [effort documentation](https://platform.claude.com/docs/en/build-with-claude/effort) support the exact configuration contract and High preference.
 
 No priced Fable 5.2 effort is on this v5.1 frontier. Opus 5.6 XHigh scores slightly above Fable Max before rounding, at a lower benchmark cost. Keep alternate framing distinct from score-based selection; the earlier practitioner comparison below did not test Opus 5.6.
 

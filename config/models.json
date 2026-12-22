@@ -190,33 +190,23 @@
       "context_target_tokens": null,
       "description": "Exceptional challenges where capability outweighs latency and usage. Specify a concrete endpoint."
     },
-    "FM": {
-      "provider": "claude",
-      "model": "claude-fable-5-2",
-      "effort": "medium",
-      "context_target_tokens": null,
-      "description": "Selective candidate for open-ended reasoning, architecture, implementation, and review at Medium effort."
-    },
     "FH": {
       "provider": "claude",
       "model": "claude-fable-5-2",
       "effort": "high",
       "context_target_tokens": null,
-      "description": "Preferred Fable trial for demanding reasoning, architecture, implementation, or independent review. The work order determines authorship and delegation authority."
+      "description": "Challenge assumptions and propose a materially different approach.",
+      "specialty": "Challenge assumptions and propose a materially different approach",
+      "access_mode": "public_api"
     },
     "FX": {
       "provider": "claude",
       "model": "claude-fable-5-2",
       "effort": "xhigh",
       "context_target_tokens": null,
-      "description": "Optional XHigh comparison for demanding reasoning, implementation, or review. Higher effort is not a demonstrated universal advantage over High."
-    },
-    "FMAX": {
-      "provider": "claude",
-      "model": "claude-fable-5-2",
-      "effort": "max",
-      "context_target_tokens": null,
-      "description": "Exceptional on-call comparison for demanding reasoning, implementation, or review when the expected benefit warrants its cost."
+      "description": "Explore a high-value alternative in depth after conventional approaches stall.",
+      "specialty": "Explore a high-value alternative in depth after conventional approaches stall",
+      "access_mode": "public_api"
     },
     "MFH": {
       "provider": "muse",
@@ -507,7 +497,9 @@
       "MFH",
       "GNX",
       "DSFH",
-      "G38FH"
+      "G38FH",
+      "FH",
+      "FX"
     ],
     "conditional": [
       "GLMMAX",
@@ -521,10 +513,6 @@
       "HM",
       "HMAX",
       "CSX",
-      "FM",
-      "FH",
-      "FX",
-      "FMAX",
       "MFX",
       "GCM",
       "GCH"

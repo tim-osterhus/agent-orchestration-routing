@@ -347,7 +347,7 @@
       "description": "General reasoning, analysis, or implementation with task-appropriate tools."
     },
     "fable": {
-      "description": "Demanding reasoning, architecture, implementation, or independent review."
+      "description": "Alternative framing, architecture or creative direction."
     },
     "reasoning-high": {
       "description": "General reasoning, implementation, or analysis within the authorized backlog."
@@ -411,9 +411,10 @@
       "frontier-research": {
         "frontier-proposer": "AMAX",
         "neon-counterhypothesis": "GNX",
-        "frontier-reviewer": "FH",
+        "frontier-reviewer": "OX",
         "hard": "SX",
-        "neon-escalation": "GNH"
+        "neon-escalation": "GNH",
+        "fable": "FH"
       },
       "browser-3d": {
         "scene-author": "GNH",
@@ -543,7 +544,17 @@
           "spec-review"
         ],
         "independent_review": true,
-        "fit": "Challenge the evidence and constraints. Use OX only on qualifying Fable usage exhaustion."
+        "fit": "Challenge the evidence and constraints independently."
+      },
+      {
+        "slot": "fable",
+        "roles": [
+          "qa",
+          "spec-review"
+        ],
+        "independent_review": true,
+        "fit": "Challenge the framing instead of OX when a different premise could change the conclusion.",
+        "explicit_only": true
       },
       {
         "slot": "hard",
@@ -611,7 +622,8 @@
         ],
         "escalation": true,
         "one_off_only": true,
-        "fit": "Try a different visual direction or a different solution to stalled engineering work."
+        "fit": "Offer an alternate creative direction only when the existing visual approach stalls.",
+        "explicit_only": true
       },
       {
         "slot": "scene-escalation",
@@ -669,7 +681,8 @@
         ],
         "escalation": true,
         "one_off_only": true,
-        "fit": "Try a different visual direction or a different solution to stalled engineering work."
+        "fit": "Offer an alternate creative direction only when the existing visual approach stalls.",
+        "explicit_only": true
       },
       {
         "slot": "scene-escalation",
@@ -760,7 +773,7 @@
           "qa",
           "spec-review"
         ],
-        "fit": "Reframe the decision and propose a materially different approach. Address objections and ratify the final version."
+        "fit": "Required if verified and available before openings. Challenge the framing and ratify the final version."
       },
       {
         "slot": "astra-member",
@@ -770,7 +783,7 @@
           "qa",
           "spec-review"
         ],
-        "fit": "Stress-test the decision against cross-system constraints and failure cases."
+        "fit": "Required decision member. Stress-test the decision against cross-system constraints and failure cases."
       },
       {
         "slot": "investigate-deep",
@@ -781,7 +794,7 @@
           "spec-review"
         ],
         "requires_verified_adapter": true,
-        "fit": "Required sixth member if its exact route is verified and available before openings. Weigh competing hypotheses and ratify the final version."
+        "fit": "Required if its exact route is verified and available before openings. Weigh competing hypotheses and ratify the final version."
       }
     ],
     "codex-burn": [
@@ -1008,7 +1021,8 @@
           "spec-review"
         ],
         "one_off_only": true,
-        "fit": "Reframe a stalled, high-impact approach or take one bounded escalation with the same acceptance bar."
+        "fit": "Develop one materially different architectural approach against the same acceptance criteria.",
+        "explicit_only": true
       }
     ]
   }

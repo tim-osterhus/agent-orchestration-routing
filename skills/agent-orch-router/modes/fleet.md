@@ -19,7 +19,7 @@ The current controller owns scope, the dependency graph, integration decisions, 
 | claude-deep-review | OX: claude-opus-5-6 / xhigh | qa, spec-review; independent review | Independently review systemic regressions, interactions, and gaps in final evidence. |
 | browser | AL: gpt-6.3-astra / low | browser; specialist | Exercise the live candidate and capture repeatable visual or interaction evidence with verified tools. |
 | reasoning | AX: gpt-6.3-astra / xhigh | research, planning, qa, spec-review | Analyze system-wide constraints and independently challenge assumptions or edge cases. |
-| fable | FH: claude-fable-5-2 / high | planning, implementation, spec-review; one-off | Reframe a stalled, high-impact approach or take one bounded escalation with the same acceptance bar. |
+| fable | FH: claude-fable-5-2 / high | planning, implementation, spec-review; one-off; explicit selection | Develop one materially different architectural approach against the same acceptance criteria. |
 <!-- END GENERATED:pool:fleet -->
 
 Pool entries are choices, not required stages or ordinary-mode failover triples. Prefer Gemini when Fleet entries are comparably suited and available. Exact selections do not switch silently. Do not route browser work without verified tools. Import an explicitly named artifact rubric only, not its pool, permission policy, or execution mode.

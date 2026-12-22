@@ -20,7 +20,7 @@ Default required council: **SMAX, OX, GNX**.
 
 Record required membership before openings. Add or change seats only on the user's explicit request. Every appointed member must endorse.
 
-If a required profile or route is unavailable, report an incomplete council and ask the user for an explicit alternate. The sole automatic exception is [preauthorized Fable usage-cap fallback](../references/fable-prompting.md#automatic-usage-cap-fallback), without reducing required model diversity. Disclose any switch. Do not otherwise substitute, omit a required member, or report partial agreement as consensus.
+Apply [Council Max](council-max.md) availability rules before fixing its roster and on confirmed conditional-seat loss. Otherwise, if a required profile or route is unavailable, report an incomplete council and ask for a distinct alternate. Never silently substitute, omit a required member, or report partial agreement as consensus.
 
 ## Independent openings
 

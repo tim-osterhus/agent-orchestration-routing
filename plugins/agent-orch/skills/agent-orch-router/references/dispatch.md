@@ -21,7 +21,7 @@ Preserve ownership, cancellation and deadlines across continuations. Prefer comp
 ## Read only when applicable
 
 - Code or documentation changes, reviews of those changes, or publication: [coding acceptance](coding-acceptance.md).
-- Claude: [Claude execution](claude-execution.md). For FM/FH/FX/FMAX only, also read [Fable prompting and usage-cap exception](fable-prompting.md).
+- Claude: [Claude execution](claude-execution.md). For FH/FX only, also read [Fable prompting and usage-cap exception](fable-prompting.md).
 - Muse: [Muse checks](muse.md).
 - Helium or Neon: [Antigravity CLI](antigravity.md).
 - KK31: non-executable until an exact effort is verified.

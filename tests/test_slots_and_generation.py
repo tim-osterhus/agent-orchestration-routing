@@ -23,7 +23,7 @@ class SlotTests(unittest.TestCase):
     def test_exact_frontier_and_disjoint_specialist_catalogs(self):
         self.assertEqual(self.config["catalogs"]["frontier"],
                          "LL LM TH AL TX SM SH SX SMAX CSH OM OH OX OMAX".split())
-        self.assertEqual(len(self.config["catalogs"]["specialists"]), 9)
+        self.assertEqual(len(self.config["catalogs"]["specialists"]), 11)
         self.assertEqual(len(self.config["catalogs"]["conditional"]), 3)
         all_codes = [c for group in self.config["catalogs"].values() for c in group]
         self.assertEqual(len(all_codes), len(set(all_codes)))
@@ -100,6 +100,11 @@ class SlotTests(unittest.TestCase):
 
     def test_council_max_exact_pool_and_optional_muse_in_standard_council(self):
         expected = "SMAX OX GNX FH AX MFX".split()
+        for disabled in (["FH"], ["MFX"], ["FH", "MFX"]):
+            config = bundle.merge(self.config, {"disabled_profiles": disabled})
+            result = bundle.resolve(config, mode="council-max", role="planning")
+            self.assertEqual([c["code"] for c in result["choices"]], [c for c in expected if c not in disabled])
+            self.assertEqual(result["unavailable_profiles"], disabled)
         unavailable = bundle.merge(self.config, {"adapters": {
             "gemini:public_api": {"verified": True},
             "gemini:antigravity_subscription": {"verified": False},
@@ -128,13 +133,13 @@ class SlotTests(unittest.TestCase):
 
     def test_frontier_research_exact_bindings_and_role_fences_across_hosts(self):
         roles = {"research": ["AMAX", "GNX", "GNH"], "planning": ["AMAX", "GNX", "GNH"],
-                 "qa": ["FH", "SX", "GNH"], "spec-review": ["FH", "GNH"],
+                 "qa": ["OX", "SX", "GNH"], "spec-review": ["OX", "GNH"],
                  "implementation": ["SX"], "integration": ["SX"]}
         for variant in self.config["variants"]:
             pool = bundle.mode_pools(self.config, variant)["frontier-research"]
             modes = [e["profile"] for e in pool]
-            self.assertEqual(modes, "AMAX GNX FH SX GNH".split())
-            self.assertEqual([e["profile"] for e in pool if e.get("independent_review")], ["FH"])
+            self.assertEqual(modes, "AMAX GNX OX FH SX GNH".split())
+            self.assertEqual([e["profile"] for e in pool if e.get("independent_review")], ["OX", "FH"])
             self.assertEqual([e["profile"] for e in pool if e.get("escalation")], ["GNH"])
             for design in self.config["designs"]:
                 kwargs = dict(mode="frontier-research", variant=variant, design=design)
@@ -144,7 +149,8 @@ class SlotTests(unittest.TestCase):
                             bundle.resolve(self.config, role=role, **kwargs)
                         continue
                     self.assertEqual([c["code"] for c in bundle.resolve(self.config, role=role, **kwargs)["choices"]], roles[role])
-                    for code in set(modes)-set(roles[role]):
+                    explicit = {"FH"} if role in ("qa", "spec-review") else set()
+                    for code in set(modes) - set(roles[role]) - explicit:
                         with self.assertRaisesRegex(ValueError, "role/lifecycle"):
                             bundle.resolve(self.config, code=code, role=role, **kwargs)
 
@@ -208,7 +214,7 @@ class SlotTests(unittest.TestCase):
 
     def test_mode_specific_fit_preserves_review_scope_and_authority(self):
         for mode, code, fragment in (("council", "OX", "Required decision member"),
-                                     ("frontier-research", "FH", "Challenge the evidence")):
+                                     ("frontier-research", "OX", "Challenge the evidence")):
             entry = next(e for e in bundle.mode_pools(self.config)[mode] if e["profile"] == code)
             self.assertIn(fragment, entry["fit"])
             self.assertIn("qa", entry["roles"])

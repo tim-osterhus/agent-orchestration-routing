@@ -11,7 +11,7 @@ Read only when comparing model families or selecting a specialist. Claude and fr
 - Ember and Gemini Carbon: verify adapters. The measured Ember 1.1 is not the bundled 1.0.
 - Sonnet 5.6: CSM for bounded changes and diagnosis; CSH for more demanding checks. CSX and CSMAX are explicit higher-effort options, not default escalations.
 - Opus 5.6: start scoped implementation, integration and scene work at OM. Prefer OH for complexity, visual polish and independent review; OX for coupled constraints or deep investigation. Reserve OMAX for exceptional tasks with a clear finish line. These are preferences, not measured specialties.
-- Fable: demanding reasoning, implementation, and review, including a fresh-framing trial when an approach stalls or alternatives are too similar. Check candidates against the same acceptance criteria and risk-appropriate tests. FH remains the preferred selective trial; raw AAI scores do not establish strict FH dominance over FX.
+- Fable: change the approach, not the acceptance bar. Use the same evidence and tests as for the original candidate.
 
 Mode preferences do not establish model limitations. A designated reviewer remains independent for that assignment. A general entry may author or review.
 
@@ -34,6 +34,8 @@ Known workflows may be substantial. Prefer another eligible profile for unresolv
 | GA4H | Scale visual reasoning: HSS High 55.4%. MCP Atlas 90.7% omits effort. | Visual/MCP candidate. Do not attribute the MCP result specifically to High. |
 | DSFH | Supplied automation result remains a candidate. Specific score rows were not independently verified. | Budget experiments, not a claimed leaderboard lead. `deepseek-flash` is a rolling alias, currently V4.1 Flash 1017. |
 | G38FH | Scale AudioMC text-output: High 60.40%, #1. | Audio understanding, not audio generation or a demonstrated video/document advantage. |
+| FH | Practitioner reports of useful alternative framings. | Challenge a premise or propose an unconventional approach; not a general escalation. |
+| FX | Deeper exploration of a specific alternative. | Use explicitly after conventional approaches stall and the potential improvement justifies extra effort. No demonstrated general advantage over FH. |
 
 Primary observations: [DesignArena agentic](https://www.designarena.ai/leaderboard), [DesignArena websites](https://www.designarena.ai/leaderboard/website), [AA-Briefcase](https://artificialanalysis.ai/evaluations/aa-briefcase), [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf), [Terminal-Bench](https://artificialanalysis.ai/evaluations/terminalbench-4-0), [Scale leaderboards](https://labs.scale.com/leaderboard), [AutomationBench methodology](https://artificialanalysis.ai/evaluations/automationbench-aa).
 

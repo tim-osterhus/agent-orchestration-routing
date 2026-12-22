@@ -257,7 +257,7 @@ class VariantTests(unittest.TestCase):
             "complex-3d": "GNH SH SX OH OX AMAX FH GNX",
             "council": "SMAX OX GNX",
             "council-max": "SMAX OX GNX FH AX MFX",
-            "frontier-research": "AMAX GNX FH SX GNH",
+            "frontier-research": "AMAX GNX OX FH SX GNH",
             "codex-burn": "SM SH SX AH AX AMAX",
             "claude-burn": "HMAX CSH OM OH OX OMAX",
             "gemini-burn": "GHM GNM GNH GNX",
@@ -336,7 +336,7 @@ class VariantTests(unittest.TestCase):
             "claude-haiku-5-5": {"HMED": "medium", "HH": "high", "HM": "xhigh", "HMAX": "max"},
             "claude-sonnet-5-6": {"CSM": "medium", "CSH": "high", "CSX": "xhigh", "CSMAX": "max"},
             "claude-opus-5-6": {"OM": "medium", "OH": "high", "OX": "xhigh", "OMAX": "max"},
-            "claude-fable-5-2": {"FM": "medium", "FH": "high", "FX": "xhigh", "FMAX": "max"},
+            "claude-fable-5-2": {"FH": "high", "FX": "xhigh"},
             "muse-wonder-full-1.0": {"MFH": "high", "MFX": "xhigh"}}
         self.assertLessEqual({code for efforts in families.values() for code in efforts}, set(self.config["profiles"]))
         for model, efforts in families.items():
@@ -449,6 +449,20 @@ class VariantTests(unittest.TestCase):
         # A catalog removal does not ban generic dispatcher effort controls.
         self.assertIn("ultra", bundle.EFFORTS)
 
+    def test_fable_specialists_and_retired_efforts(self):
+        for code in ("FM", "FMAX"):
+            with self.assertRaisesRegex(ValueError, "Unknown profile"):
+                bundle.resolve(self.config, mode="fleet", code=code, allow_out_of_pool=True, role_override=True)
+            self.assertFalse((ROOT / "plugins/agent-orch/agents" / f"claude-{code.lower()}.md").exists())
+        for code in ("FH", "FX"):
+            self.assertIn(code, self.config["catalogs"]["specialists"])
+        for mode in ("fleet", "browser-3d", "complex-3d"):
+            for role in ("planning", "implementation"):
+                automatic = bundle.resolve(self.config, mode=mode, role=role)
+                self.assertNotIn("FH", [c["code"] for c in automatic["choices"]])
+                pinned = bundle.resolve(self.config, mode=mode, role=role, code="FH")
+                self.assertTrue(pinned["choices"][0]["explicit_only"])
+
     def test_fable_outside_other_pools_and_preset(self):
         config = bundle.load_config(presets=["opus-haiku"])
         for variant in config["variants"]:
@@ -456,7 +470,7 @@ class VariantTests(unittest.TestCase):
                 self.assertEqual({"FM", "FH", "FX", "FMAX"} & {entry["profile"] for entry in pool},
                                  {"FH"} if mode in {"council-max", "frontier-research", "performance",
                                                     "browser-3d", "complex-3d", "fleet"} else set())
-            for code in ("FM", "FH", "FX", "FMAX"):
+            for code in ("FH", "FX"):
                 with self.assertRaisesRegex(ValueError, "outside"):
                     bundle.resolve(config, variant=variant, mode="efficient", code=code)
                 with self.assertRaisesRegex(ValueError, "--role-override"):
@@ -567,10 +581,8 @@ class PlanTests(unittest.TestCase):
         mapping = [tuple(cell.strip() for cell in line.strip("|").split("|"))
                    for line in path.read_text().splitlines()
                    if re.match(r"\| (?:FM|FH|FX|FMAX) \|", line)]
-        self.assertEqual(mapping, [("FM", "OH", "claude-opus-5-6", "high"),
-                                   ("FH", "OX", "claude-opus-5-6", "xhigh"),
-                                   ("FX", "OMAX", "claude-opus-5-6", "max"),
-                                   ("FMAX", "OMAX", "claude-opus-5-6", "max")])
+        self.assertEqual(mapping, [("FH", "OX", "claude-opus-5-6", "xhigh"),
+                                   ("FX", "OMAX", "claude-opus-5-6", "max")])
         before = deepcopy(self.config)
         for requested, actual, model, effort in mapping:
             self.assertEqual(bundle.profile(self.config, requested)["model"], "claude-fable-5-2")
@@ -600,10 +612,9 @@ class PlanTests(unittest.TestCase):
         for role in ("qa", "spec-review"):
             source = bundle.resolve(self.config, mode="frontier-research", code="FH", role=role)
             self.assertTrue(source["choices"][0]["independent_review"])
-            with self.assertRaisesRegex(ValueError, "outside"):
-                bundle.resolve(self.config, mode="frontier-research", code="OX", role=role)
-            mapped = bundle.resolve(self.config, mode="frontier-research", code="OX", role=role,
-                                    allow_out_of_pool=True, role_override=True)
+            self.assertTrue(source["choices"][0]["explicit_only"])
+            mapped = bundle.resolve(self.config, mode="frontier-research", code="OX", role=role)
+            self.assertTrue(mapped["choices"][0]["independent_review"])
             self.assertEqual(mapped["role"], source["role"])
             self.assertEqual(mapped["choices"][0]["execution"], source["choices"][0]["execution"])
             plan = bundle.launch_plan(mapped, self.cwd, self.prompt, self.artifacts)
@@ -864,7 +875,7 @@ class PlanTests(unittest.TestCase):
 
     def test_fable_explicit_launch_uses_exact_profile_and_existing_permissions(self):
         for variant in self.config["variants"]:
-            for code, effort in [("FM", "medium"), ("FH", "high"), ("FX", "xhigh"), ("FMAX", "max")]:
+            for code, effort in [("FH", "high"), ("FX", "xhigh")]:
                 plan = self.plan(variant=variant, code=code, role="frontend", allow_out_of_pool=True, role_override=True)
                 self.assertEqual(self.value(plan["argv"], "--model"), "claude-fable-5-2")
                 self.assertEqual(self.value(plan["argv"], "--effort"), effort)

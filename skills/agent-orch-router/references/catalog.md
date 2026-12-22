@@ -39,6 +39,8 @@ These disjoint exceptions neither expand pools nor authorize spending. Access de
 | GNX | gemini-4-neon | xhigh | Counterhypotheses for unresolved technical questions | antigravity_subscription |
 | DSFH | deepseek-flash | high | Budget workflow experiments | public_api_rolling_alias_or_self_hosted_weights |
 | G38FH | gemini-3.8-flash | high | Audio understanding and multimodal intake | public_api |
+| FH | claude-fable-5-2 | high | Challenge assumptions and propose a materially different approach | public_api |
+| FX | claude-fable-5-2 | xhigh | Explore a high-value alternative in depth after conventional approaches stall | public_api |
 <!-- END GENERATED:catalog-specialists -->
 
 Kimi needs a supported runtime effort. Wonder Full uses Muse Code subscription, not Wonder's API. Verify adapter, account, tools, effort, and data handling. For ordered jobs use [funding and availability](availability.md); pins never silently change. Permissions remain independently configurable.
@@ -70,6 +72,6 @@ Kimi needs a supported runtime effort. Wonder Full uses Muse Code subscription, 
 
 See [other exact profiles](compatibility.md) for models that modes and custom pools can use outside the benchmark frontier. Outside-pool selections require an explicit request. See the [v0.2.0 alias and job migrations](../../../docs/configuration.md#v020-migration). Retired Fast codes, `fast`, `tokenburn`, and `CMAX` fail with migration guidance.
 
-Eligible Fable profiles may reason, implement, or review. Prefer FH for selective trials. FX/FMAX are optional higher-effort comparisons.
+Use FH for an alternate framing, FX for a deeper investigation of a promising alternative after conventional approaches stall. Neither is a general upgrade.
 
 For dispatch gates, provider checks, and the conditional Fable fallback, follow [shared dispatch](dispatch.md).

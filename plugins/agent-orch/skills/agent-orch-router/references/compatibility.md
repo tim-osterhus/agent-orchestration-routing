@@ -11,10 +11,6 @@ These retained configurations preserve explicit requests and custom pools. Reten
 | HM | claude-haiku-5-5 | xhigh |
 | HMAX | claude-haiku-5-5 | max |
 | CSX | claude-sonnet-5-6 | xhigh |
-| FM | claude-fable-5-2 | medium |
-| FH | claude-fable-5-2 | high |
-| FX | claude-fable-5-2 | xhigh |
-| FMAX | claude-fable-5-2 | max |
 | MFX | muse-wonder-full-1.0 | xhigh |
 | GCM | gemini-4-carbon | medium |
 | GCH | gemini-4-carbon | high |
