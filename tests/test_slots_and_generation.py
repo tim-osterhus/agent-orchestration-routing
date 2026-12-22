@@ -105,12 +105,12 @@ class SlotTests(unittest.TestCase):
                 result = bundle.resolve(config, mode="council-fast", role=role, design=design)
                 self.assertEqual([(c["code"], c["provider"], c["effort"]) for c in result["choices"]],
                                  [("SX", "codex", "xhigh"), ("OM", "claude", "medium"),
-                                  ("GNM", "gemini", "medium")])
-        for seat in ("SX", "OM", "GNM"):
+                                  ("GNH", "gemini", "high")])
+        for seat in ("SX", "OM", "GNH"):
             disabled = bundle.merge(config, {"disabled_profiles": [seat]})
             result = bundle.resolve(disabled, mode="council-fast", role="planning")
             self.assertEqual(result["unavailable_profiles"], [seat])
-            self.assertEqual({c["code"] for c in result["choices"]}, {"SX", "OM", "GNM"} - {seat})
+            self.assertEqual({c["code"] for c in result["choices"]}, {"SX", "OM", "GNH"} - {seat})
 
     def test_council_max_exact_pool_and_optional_muse_in_standard_council(self):
         expected = "SMAX OX GNX FH AX MFX".split()

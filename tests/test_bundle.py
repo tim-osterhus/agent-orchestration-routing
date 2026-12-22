@@ -263,7 +263,7 @@ class VariantTests(unittest.TestCase):
             "browser-3d": "GNH SM SX AL AMAX OM FH GNX",
             "complex-3d": "GNH SH SX OH OX AMAX FH GNX",
             "council": "SMAX OX GNX",
-            "council-fast": "SX OM GNM",
+            "council-fast": "SX OM GNH",
             "council-max": "SMAX OX GNX FH AX MFX",
             "frontier-research": "AMAX GNX OX FH SX GNH",
             "codex-burn": "SM SH SX AH AX AMAX",
