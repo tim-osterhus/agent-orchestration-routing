@@ -134,22 +134,22 @@
     "balanced": {
       "Scout": [
         "GHM",
-        "SM",
-        "CSH"
+        "SL",
+        "CSM"
       ],
       "Builder": [
-        "AM",
+        "SH",
         "GNH",
         "OM"
       ],
       "Expert Builder": [
-        "AH",
-        "GNX",
+        "AM",
+        "GNH",
         "OH"
       ],
       "Investigator": [
         "GNH",
-        "AM",
+        "SX",
         "OM"
       ],
       "Debugger": [
@@ -159,12 +159,12 @@
       ],
       "Reviewer": [
         "GNH",
-        "SH",
+        "SX",
         "OM"
       ],
       "Architect": [
         "AH",
-        "GNX",
+        "GNH",
         "OH"
       ],
       "Browser Operator": [
@@ -174,7 +174,7 @@
       ],
       "Visual Critic": [
         "GNH",
-        "AH",
+        "AM",
         "OH"
       ]
     },
@@ -288,6 +288,13 @@
         "profile": "FH",
         "fit": "Explicit alternate framing for a stalled design; not an automatic fallback.",
         "job": "Architect"
+      }
+    ],
+    "balanced": [
+      {
+        "profile": "AH",
+        "fit": "Explicit escalation for a named integration risk; never automatic for this job. Architect still starts at AH.",
+        "job": "Expert Builder"
       }
     ]
   },
@@ -485,6 +492,11 @@
         "browser": "AL",
         "reasoning": "AX",
         "fable": "FH"
+      },
+      "council-fast": {
+        "hard": "SX",
+        "opus": "OM",
+        "neon-member": "GNM"
       }
     }
   },
@@ -1023,6 +1035,39 @@
         "one_off_only": true,
         "fit": "Develop one materially different architectural approach against the same acceptance criteria.",
         "explicit_only": true
+      }
+    ],
+    "council-fast": [
+      {
+        "slot": "hard",
+        "fit": "Test feasibility and identify the smallest decisive check.",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ]
+      },
+      {
+        "slot": "opus",
+        "fit": "Compare design tradeoffs and long-term maintenance costs.",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ]
+      },
+      {
+        "slot": "neon-member",
+        "roles": [
+          "research",
+          "planning",
+          "qa",
+          "spec-review"
+        ],
+        "requires_verified_adapter": true,
+        "fit": "Challenge assumptions against source evidence."
       }
     ]
   }

@@ -59,14 +59,18 @@ When reading relative links from an installation, resolve the link target before
 ```json
 {
   "funding": {"claude-code": "reserve"},
-  "role_modes": {"balanced": {"Builder": ["GNH", "AM", "OM"]}},
+  "role_modes": {"balanced": {"Builder": ["GNH", "SH", "OM"]}},
   "disabled_profiles": ["MFX"]
 }
 ```
 
 A job override can only reorder the same three codes. Funding values are `preferred`, `reserve`, or `disabled`. The optional Antigravity Claude route is disabled by default. Enabling it does not grant a new account or authorize a different model. See [availability](../skills/agent-orch-router/references/availability.md). Never store credentials here. Optional `local` keys: absolute paths `agy`, `muse`, and `claude_delegation` (skill directory), and `claude_mode` for a compatible external companion. These are host instructions. When a local external Claude recipe is selected, the inspector identifies it and refuses to generate a conflicting launch plan. It never executes local paths.
 
+Recheck old Balanced reorders against the [current role table](../skills/agent-orch-router/modes/balanced.md). Remove obsolete rows to inherit the defaults.
+
 ## Editable controls
+
+`execution_style` defaults to `adaptive`: supporting for small, bounded work, pure orchestration otherwise. Explicit `supporting` and `pure-orchestration` remain valid. The controller applies [usage and scope rules](../skills/agent-orch-router/references/dispatch.md); the inspector reports policy, not metered usage or live availability.
 
 | Source | Owns |
 | --- | --- |
@@ -129,6 +133,7 @@ python3 scripts/bundle.py validate
 python3 scripts/bundle.py resolve --mode efficient --role research
 python3 scripts/bundle.py resolve --mode balanced --job "Browser Operator"
 python3 scripts/bundle.py resolve --mode ui-pro --profile MFH --role qa --final-review
+python3 scripts/bundle.py resolve --mode council-fast --role planning
 python3 scripts/bundle.py resolve --mode council-max --role planning
 python3 scripts/bundle.py resolve --mode balanced --profile OH --role qa
 python3 scripts/bundle.py resolve --mode balanced --profile AM --role implementation --design claude-first

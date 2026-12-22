@@ -8,7 +8,7 @@ Council uses independent proposals, peer critique, revision, and explicit consen
 
 Default required council: **SMAX, OX, GNX**.
 
-[Council Max](council-max.md) uses a different roster. Load it only when requested.
+Only when requested, replace the default roster with [Council Fast](council-fast.md) or [Council Max](council-max.md).
 
 <!-- BEGIN GENERATED:pool:council -->
 | Slot | Exact profile | Eligibility | Task fit |
@@ -20,7 +20,7 @@ Default required council: **SMAX, OX, GNX**.
 
 Record required membership before openings. Add or change seats only on the user's explicit request. Every appointed member must endorse.
 
-Apply [Council Max](council-max.md) availability rules before fixing its roster and on confirmed conditional-seat loss. Otherwise, if a required profile or route is unavailable, report an incomplete council and ask for a distinct alternate. Never silently substitute, omit a required member, or report partial agreement as consensus.
+For Max only, apply its availability rules before fixing its roster and on confirmed conditional-seat loss. Otherwise, if a required profile or route is unavailable, report an incomplete council and ask for a distinct alternate. Never silently substitute, omit a required member, or report partial agreement as consensus.
 
 ## Independent openings
 

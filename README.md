@@ -6,7 +6,7 @@ An opt-in model router for Codex and Claude Code that draws on OpenAI, Anthropic
 
 [Install](docs/configuration.md) · [Upgrade to v0.2.0](docs/configuration.md#v020-migration) · [Personal preferences](docs/configuration.md#one-checkout-personal-preferences)
 
-In Balanced, for example, the Builder starts with Astra Medium. If unavailable, the next choices are Neon High and Opus High. A personal preference can change that order without changing the shared skill. Try:
+Small, well-defined tasks can stay with the controller, with independent review still required. For delegated work in Balanced, the Builder starts with Sol High, followed by Neon High and Opus Medium. A personal preference can change that order without changing the shared skill. Try:
 
 > Use `$agent-orch-router` in Balanced + Thorough to fix the export flow and verify that saved files reopen correctly.
 
@@ -20,7 +20,7 @@ In Balanced, for example, the Builder starts with Astra Medium. If unavailable, 
 | [Fleet](skills/agent-orch-router/modes/fleet.md) | Coordinate parallel work with explicit ownership, integration and independent checks. |
 | [Swarm: Gemini Gauntlet / Thorough](skills/agent-orch-router/modes/swarm.md) | Run adaptive Neon implementation/review pairs in Antigravity. Thorough adds independent Codex and Claude review. |
 | [UI-Pro](skills/agent-orch-router/modes/ui-pro.md) | Improve an interface through independent critique, focused fixes, and live checks of the same build. |
-| [Council](skills/agent-orch-router/modes/council.md) / [Max](skills/agent-orch-router/modes/council-max.md) | Have models critique and revise a decision across rounds. Max adds more decision members. |
+| [Council](skills/agent-orch-router/modes/council.md) / [Fast](skills/agent-orch-router/modes/council-fast.md) / [Max](skills/agent-orch-router/modes/council-max.md) | Critique, revise and ratify a decision. Fast uses lighter profiles across the same three providers; Max adds members. |
 | [Frontier Research](skills/agent-orch-router/modes/frontier-research.md) | Test competing explanations for a hard technical question. |
 | [3D: Browser / Complex](skills/agent-orch-router/modes/3d.md) | Build an interactive browser scene or deliver editable scenes, animations, renders, or engine builds. |
 | [Codex, Claude or Gemini Burn](skills/agent-orch-router/modes/burn.md) | Work through authorized backlog using a named provider account until the agreed stopping point. |

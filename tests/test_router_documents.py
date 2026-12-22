@@ -143,11 +143,11 @@ class RouterDocumentTests(unittest.TestCase):
         # into every mode. Mode-specific launch designs remain local.
         for target in targets:
             mode = (SKILL / target).read_text()
-            if target == "modes/council-max.md":
+            if target in {"modes/council-fast.md", "modes/council-max.md"}:
                 self.assertIn("](council.md)", mode)
                 mode += (SKILL / "modes/council.md").read_text()
             # Count the complete required native read, not conditional provider references.
-            budget = 2100 if target in {"modes/council.md", "modes/council-max.md", "modes/ui-pro.md"} else 1750
+            budget = 2100 if target in {"modes/council.md", "modes/council-fast.md", "modes/council-max.md", "modes/ui-pro.md"} else 1750
             self.assertLessEqual(len((entrypoint + shared + mode).split()), budget, target)
             self.assertIn("](../references/dispatch.md)", mode)
             self.assertNotRegex(mode, r"\]\([^)]*modes/|\]\([^)]*routing\.json|references/(execution|routing-policy)")
@@ -173,15 +173,15 @@ class RouterDocumentTests(unittest.TestCase):
                 # Count the conditional document once, including when the mode
                 # also links it. Ordinary research paths retain the old budgets.
                 path = entrypoint + shared + mode.read_text() + acceptance
-                if mode.name == "council-max.md":
+                if mode.name in {"council-fast.md", "council-max.md"}:
                     path += (SKILL / "modes/council.md").read_text()
-                budget = 2650 if mode.name in {"council.md", "council-max.md", "ui-pro.md"} else 2300
+                budget = 2650 if mode.name in {"council.md", "council-fast.md", "council-max.md", "ui-pro.md"} else 2300
                 self.assertLessEqual(len(path.split()), budget)
 
     def test_specialized_controller_paths_and_both_3d_modes_remain(self):
         pools = bundle.mode_pools(self.config)
         self.assertTrue({"browser-3d", "complex-3d", "frontier-research", "council",
-                         "council-max", "fleet", "swarm"}.issubset(pools))
+                         "council-fast", "council-max", "fleet", "swarm"}.issubset(pools))
         shared = (SKILL / "references/dispatch.md").read_text()
         for target in ("claude-execution.md", "muse.md"):
             self.assertIn(f"]({target})", shared)

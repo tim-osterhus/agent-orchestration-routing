@@ -38,7 +38,14 @@ class RoutingTests(unittest.TestCase):
         self.assertTrue(all(item["service_tier"] == "standard" for item in self.config["profiles"].values()
                             if item["provider"] == "codex"))
         self.assertEqual(self.resolve()["routing_variant"], "codex-primary")
-        self.assertEqual([e["code"] for e in self.resolve()["choices"]], ["AM", "GNH", "OM"])
+        self.assertEqual([e["code"] for e in self.resolve()["choices"]], ["SH", "GNH", "OM"])
+
+    def test_execution_style_default_and_overrides(self):
+        self.assertEqual(self.resolve()["execution_style"], "adaptive")
+        for style in ("supporting", "pure-orchestration"):
+            config = bundle.merge(self.config, {"execution_style": style})
+            bundle.validate(config)
+            self.assertEqual(bundle.resolve(config)["execution_style"], style)
 
     def test_designs_invert_native_and_external_routes(self):
         for design, codex, claude in [("codex-first", "native-codex", "external-claude"),
@@ -94,7 +101,7 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
 
     def test_astra_author_and_browser_operator_use_separate_jobs(self):
-        for mode, author, browser in [("efficient", "SM", "TM"), ("balanced", "AM", "AL"),
+        for mode, author, browser in [("efficient", "SM", "TM"), ("balanced", "SH", "AL"),
                                       ("performance", "AH", "AM")]:
             self.assertEqual(self.resolve(mode=mode)["choices"][0]["code"], author)
             self.assertEqual(self.resolve(mode=mode, role="browser")["choices"][0]["code"], browser)
@@ -256,6 +263,7 @@ class VariantTests(unittest.TestCase):
             "browser-3d": "GNH SM SX AL AMAX OM FH GNX",
             "complex-3d": "GNH SH SX OH OX AMAX FH GNX",
             "council": "SMAX OX GNX",
+            "council-fast": "SX OM GNM",
             "council-max": "SMAX OX GNX FH AX MFX",
             "frontier-research": "AMAX GNX OX FH SX GNH",
             "codex-burn": "SM SH SX AH AX AMAX",
@@ -358,6 +366,7 @@ class VariantTests(unittest.TestCase):
                     for design in self.config["designs"]:
                         kwargs = {"burn_account": "work", "burn_endpoint": "queue end"} if mode in bundle.BURN_PROVIDERS else {}
                         excluded_roles = {"council": {"implementation", "frontend", "integration", "browser"},
+                                          "council-fast": {"implementation", "frontend", "integration", "browser"},
                                           "council-max": {"implementation", "frontend", "integration", "browser"},
                                           "frontier-research": {"frontend", "browser"}, "gemini-burn": {"frontend", "integration", "browser"},
                                           "fleet": {"frontend"}, "ui-pro": {"research"},
@@ -399,7 +408,7 @@ class VariantTests(unittest.TestCase):
                 result = bundle.resolve(self.config, mode=mode, code=code)
                 self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
                 self.assertFalse(result["overrides"]["role_or_lifecycle"])
-        self.assertNotIn("independent_review", bundle.resolve(self.config, code="SH", role="qa")["choices"][0])
+        self.assertNotIn("independent_review", bundle.resolve(self.config, code="SX", role="qa")["choices"][0])
         self.assertTrue(self.config["modes"]["fleet"][-1]["one_off_only"])
 
     def test_custom_variant_overlays_legacy_modes_and_presets(self):
@@ -408,10 +417,10 @@ class VariantTests(unittest.TestCase):
         self.assertEqual([item["code"] for item in bundle.resolve(config, variant="custom", mode="local-work")["choices"]], ["OM"])
         with self.assertRaisesRegex(ValueError, "Conflicting job"):
             bundle.validate(bundle.merge(config, {"modes": {"balanced": [{"profile": "SH"}]}}))
-        config = bundle.merge(config, {"role_modes": {"balanced": {"Builder": ["SH", "GNH", "OM"]}}})
+        config = bundle.merge(config, {"role_modes": {"balanced": {"Builder": ["SM", "GNH", "OM"]}}})
         bundle.validate(config)
         for variant in config["variants"]:
-            self.assertEqual(bundle.resolve(config, variant=variant)["choices"][0]["code"], "SH")
+            self.assertEqual(bundle.resolve(config, variant=variant)["choices"][0]["code"], "SM")
         legacy = deepcopy(config)
         del legacy["variants"], legacy["default_variant"]
         bundle.validate(legacy)
@@ -717,12 +726,12 @@ class PlanTests(unittest.TestCase):
 
     def test_codex_permissions_and_deadline_are_independent_configuration(self):
         config = bundle.merge(self.config, {"codex": {"sandbox_by_role": {"qa": "workspace-write"}, "approval_policy": "on-request", "timeout_seconds": 88}})
-        plan = self.plan(config=config, code="SH", role="qa", design="claude-first")
+        plan = self.plan(config=config, code="SX", role="qa", design="claude-first")
         self.assertEqual(self.value(plan["argv"], "--sandbox"), "workspace-write")
         self.assertIn('approval_policy="on-request"', plan["argv"])
         self.assertEqual(plan["timeout_seconds"], 88)
         config["codex"]["bypass_approvals_and_sandbox"] = True
-        bypass = self.plan(config=config, code="SH", role="qa", design="claude-first")
+        bypass = self.plan(config=config, code="SX", role="qa", design="claude-first")
         self.assertIn("--dangerously-bypass-approvals-and-sandbox", bypass["argv"])
         self.assertNotIn("--sandbox", bypass["argv"])
 
@@ -767,7 +776,7 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", plan["argv"])
         self.assertTrue(plan["stdout_file"].endswith("events.jsonl"))
         readonly = self.plan(config=bundle.merge(self.config, {"codex": {"sandbox_by_role": {"qa": "read-only"}}}),
-                             code="SH", role="qa", design="claude-first")
+                             code="SX", role="qa", design="claude-first")
         self.assertEqual(self.value(readonly["argv"], "--sandbox"), "read-only")
 
     def test_retired_codex_and_codex_resume_fail_without_fake_support(self):

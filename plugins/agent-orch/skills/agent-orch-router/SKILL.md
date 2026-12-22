@@ -6,11 +6,11 @@ disable-model-invocation: true
 
 # Agent Orchestration Router
 
-Activate only by explicit invocation. Default: **Balanced Default, pure orchestration**. Read [shared dispatch](references/dispatch.md), [funding and availability](references/availability.md), and one mode: [Efficient](modes/efficient.md), [Balanced Low/Default/High](modes/balanced.md), or [Performance](modes/performance.md). The mode does not change the controller.
+Activate only by explicit invocation. Default: **Balanced Default, adaptive delegation**. Read [shared dispatch](references/dispatch.md), [funding and availability](references/availability.md), and one mode: [Efficient](modes/efficient.md), [Balanced Low/Default/High](modes/balanced.md), or [Performance](modes/performance.md). The mode does not change the controller.
 
 Load [Thorough](references/thorough.md) only for explicit `Balanced + Thorough`, `Performance + Thorough`, or `UI-Pro + Thorough` artifact review.
 
-Other modes: [Fleet](modes/fleet.md) · [Swarm (Gemini Gauntlet / Thorough)](modes/swarm.md) · [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [3D (Browser / Complex)](modes/3d.md) · [Codex, Claude, or Gemini Burn](modes/burn.md).
+Other modes: [Fleet](modes/fleet.md) · [Swarm (Gemini Gauntlet / Thorough)](modes/swarm.md) · [UI-Pro](modes/ui-pro.md) · [Council](modes/council.md) [Fast](modes/council-fast.md) / [Max](modes/council-max.md) · [Frontier Research](modes/frontier-research.md) · [3D (Browser / Complex)](modes/3d.md) · [Codex, Claude, or Gemini Burn](modes/burn.md).
 
 ## Exact profile index
 

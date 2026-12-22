@@ -174,13 +174,14 @@ def validate(config):
     for mode, jobs in config["role_modes"].items():
         require(not set(jobs) - set(config["jobs"]), f"Unknown job in {mode}")
         for exception in config["role_exceptions"].get(mode, []):
-            require(not any(exception["profile"] in codes for codes in jobs.values()),
-                    "Explicit exception cannot enter an automatic job")
+            require(exception["job"] in jobs, f"Unknown exception job in {mode}")
+            require(exception["profile"] not in jobs[exception["job"]],
+                    "Explicit exception cannot enter its own automatic job")
 
     require(config["controller_design"] in config["designs"], "Unknown controller design")
     check_mode(config["default_mode"])
     require(config["default_mode"] in mode_pools(config), "Unknown default mode")
-    require(config["execution_style"] in {"pure-orchestration", "supporting"}, "Invalid execution style")
+    require(config["execution_style"] in {"adaptive", "pure-orchestration", "supporting"}, "Invalid execution style")
     for key in LIMIT_KEYS:
         value = config.get(key)
         require(value is None or type(value) is int and value > 0, f"Invalid {key}")

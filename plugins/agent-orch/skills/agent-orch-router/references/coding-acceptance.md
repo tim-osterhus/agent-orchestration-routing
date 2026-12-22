@@ -8,7 +8,7 @@ Read for code/documentation changes, implementation reviews, or commit/push/rele
 - For bug fixes, reproduce the failure and rerun the same reproduction after fixing it when feasible. A focused regression test should detect the original defect. Explain removed or weakened coverage.
 - Run existing affected and required project checks. For UI/runtime claims, exercise the actual application. Mocked tests or screenshots alone do not establish the complete user experience.
 - Match proof to the change. Documentation may need link or generation checks, not an application launch. Report missing proof and pre-existing failures separately.
-- Reuse verified worker evidence while its candidate, inputs, and assumptions remain valid. The coordinator checks provenance and coverage without automatically repeating every command.
+- Review frozen integrated milestones, not every patch, unless required. Reuse evidence while inputs and assumptions hold; verify provenance and final coverage.
 
 Example: a revoked share must reject the next protected request. Hiding its button is not proof of revoked access.
 
@@ -32,7 +32,7 @@ Classify severity by impact and credible reachability, not by basis or frequency
 ## From findings to repairs
 
 1. Check findings against scope, invariants and evidence. Keep stable IDs, dispositions and reasons in a private ledger; reopen only for relevant changes or new evidence.
-2. Give the author accepted IDs, expected outcomes and focused checks, not raw verdicts. Seek missing proof before patching. Escalate out-of-scope material risks without expanding authority.
+2. Give the author accepted IDs, expected outcomes and focused checks, not raw verdicts. Seek missing proof before patching. Report out-of-scope risks; defer optional improvements and unrelated baseline failures.
 3. Authors return evidence per ID. Resolve disputes against evidence. Keep ledgers and prior verdicts out of independent review. Targeted rechecks are not fresh acceptance. Require final-candidate coverage.
 4. Check the cumulative diff against the baseline at repair checkpoints and before acceptance. Tie extra abstractions, guards and tests to requirements, accepted findings or required proof. Remove unjustified additions without weakening coverage. Stop at acceptance; otherwise pursue a useful authorized step or report the gap.
 

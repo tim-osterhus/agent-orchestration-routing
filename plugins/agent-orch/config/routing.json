@@ -3,7 +3,7 @@
   "controller_design": "codex-first",
   "default_mode": "balanced",
   "default_variant": "codex-primary",
-  "execution_style": "pure-orchestration",
+  "execution_style": "adaptive",
   "max_parallel_workers": null,
   "max_external_sessions_per_assignment": null,
   "roles": [

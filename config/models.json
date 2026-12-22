@@ -89,7 +89,7 @@
       "model": "gpt-6.3-astra",
       "effort": "medium",
       "service_tier": "standard",
-      "description": "Astra Medium for explicit selection or custom pools."
+      "description": "Cross-component implementation and integration checks at Medium effort."
     },
     "AH": {
       "provider": "codex",

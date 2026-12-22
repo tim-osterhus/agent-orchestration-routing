@@ -82,7 +82,7 @@ class SlotTests(unittest.TestCase):
                                     role="qa", author_provider=provider)
             self.assertTrue(result["choices"])
             self.assertNotEqual(result["choices"][0]["provider"], provider)
-            self.assertEqual({c["code"] for c in result["choices"]}, {"GNH", "SH", "OM"})
+            self.assertEqual({c["code"] for c in result["choices"]}, {"GNH", "SX", "OM"})
 
     def test_neon_uses_only_the_subscription_route(self):
         no_subscription = bundle.merge(self.config, {"adapters": {
@@ -97,6 +97,20 @@ class SlotTests(unittest.TestCase):
             self.assertEqual(exact["cli_model_id"], expected_model + effort)
             self.assertFalse(exact["execution"]["adapter_route_available"])
             self.assertFalse(exact["execution"]["account_access_verified"])
+
+    def test_council_fast_required_seats_and_route_loss(self):
+        config = bundle.merge(self.config, {"funding": {"claude-code": "reserve"}})
+        for design in config["designs"]:
+            for role in ("research", "planning", "qa", "spec-review"):
+                result = bundle.resolve(config, mode="council-fast", role=role, design=design)
+                self.assertEqual([(c["code"], c["provider"], c["effort"]) for c in result["choices"]],
+                                 [("SX", "codex", "xhigh"), ("OM", "claude", "medium"),
+                                  ("GNM", "gemini", "medium")])
+        for seat in ("SX", "OM", "GNM"):
+            disabled = bundle.merge(config, {"disabled_profiles": [seat]})
+            result = bundle.resolve(disabled, mode="council-fast", role="planning")
+            self.assertEqual(result["unavailable_profiles"], [seat])
+            self.assertEqual({c["code"] for c in result["choices"]}, {"SX", "OM", "GNM"} - {seat})
 
     def test_council_max_exact_pool_and_optional_muse_in_standard_council(self):
         expected = "SMAX OX GNX FH AX MFX".split()
