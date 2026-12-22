@@ -14,7 +14,7 @@ Use the selected mode's role chain for exact profile order. Roles describe the j
 | Architect | Compare approaches, surface tradeoffs, and recommend a testable design. |
 | Browser Operator | Use verified browser or computer tools to exercise the live candidate and capture repeatable evidence. |
 | Visual Critic | Identify concrete visual or interaction defects from rendered evidence; do not edit. |
-| UI Designer | Define hierarchy, flows, and states within the existing design system. |
+| UI Designer | Set art direction, hierarchy, flows and states within the design system. Design interactions and motion where they aid the task. |
 | UI Builder | Implement focused UI changes and verify affected states. |
 | Complex UI Builder | Own cross-component UI changes and verify end-to-end behavior. |
 | Technical Reviewer | Independently check UI behavior, accessibility evidence, and regressions; do not edit. |

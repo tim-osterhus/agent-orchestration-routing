@@ -6,7 +6,7 @@ An opt-in model router for Codex and Claude Code that draws on OpenAI, Anthropic
 
 [Install](docs/configuration.md) · [Upgrade to v0.2.0](docs/configuration.md#v020-migration) · [Personal preferences](docs/configuration.md#one-checkout-personal-preferences)
 
-Small, well-defined tasks can stay with the controller, with independent review still required. For delegated work in Balanced, the Builder starts with Sol High, followed by Neon High and Opus Medium. A personal preference can change that order without changing the shared skill. Try:
+Small, well-defined tasks can stay with the controller, with independent review still required. For delegated work in Balanced, the Builder starts with Sol High, followed by Opus Medium and Neon High. A personal preference can change that order without changing the shared skill. Try:
 
 > Use `$agent-orch-router` in Balanced + Thorough to fix the export flow and verify that saved files reopen correctly.
 

@@ -49,17 +49,22 @@ class PreferenceTests(unittest.TestCase):
         public = bundle.load_config()
         reserve = self.load({"funding": {"claude-code": "reserve"}})
         for mode, job, expected in [
-            ("efficient", "Builder", ["SM", "GHH", "CSM"]),
             ("balanced", "Scout", ["GHM", "SL", "CSM"]),
-            ("balanced", "Builder", ["SH", "GNH", "OM"]),
-            ("balanced", "Expert Builder", ["AM", "GNH", "OH"]),
             ("balanced", "Investigator", ["GNH", "SX", "OM"]),
-            ("balanced", "Debugger", ["SX", "GNH", "OM"]),
-            ("balanced", "Reviewer", ["GNH", "SX", "OM"]),
-            ("balanced", "Architect", ["AH", "GNH", "OH"]),
             ("balanced", "Browser Operator", ["AL", "GNH", "OH"]),
             ("balanced", "Visual Critic", ["GNH", "AM", "OH"]),
-            ("performance", "Architect", ["AMAX", "GNX", "OX"]),
+            ("efficient", "Builder", ["SM", "CSM", "GHH"]),
+            ("efficient", "Debugger", ["SM", "CSM", "GHH"]),
+            ("balanced", "Builder", ["SH", "OM", "GNH"]),
+            ("balanced", "Expert Builder", ["OM", "AM", "GNH"]),
+            ("balanced", "Debugger", ["SX", "OM", "GNH"]),
+            ("balanced", "Reviewer", ["SX", "OM", "GNH"]),
+            ("balanced", "Architect", ["OH", "AH", "GNH"]),
+            ("performance", "Builder", ["OH", "AH", "GNX"]),
+            ("performance", "Expert Builder", ["OX", "AX", "GNX"]),
+            ("performance", "Debugger", ["AH", "OH", "GNX"]),
+            ("performance", "Reviewer", ["AH", "OH", "GNX"]),
+            ("performance", "Architect", ["OX", "AX", "GNX"]),
             ("ui-pro", "UI Designer", ["OH", "GNH", "AH"]),
             ("ui-pro", "UI Builder", ["AM", "OM", "GNH"]),
             ("ui-pro", "Complex UI Builder", ["AH", "OX", "GNX"]),
@@ -71,6 +76,17 @@ class PreferenceTests(unittest.TestCase):
                 self.assertEqual([c["code"] for c in choices], order)
         exception, = bundle.resolve(public, mode="performance", job="Architect", code="FH")["choices"]
         self.assertTrue(exception["explicit_only"])
+
+        for code in ("OMAX", "AMAX"):
+            choice, = bundle.resolve(public, mode="performance", job="Architect", code=code)["choices"]
+            self.assertTrue(choice["explicit_only"])
+
+    def test_cross_provider_acceptance(self):
+        cfg = bundle.load_config()
+        for mode, author, reviewer in [("balanced", "codex", "OM"), ("balanced", "claude", "SX"),
+                                       ("performance", "claude", "AH"), ("performance", "codex", "OH")]:
+            choices = bundle.resolve(cfg, mode=mode, job="Reviewer", author_provider=author)["choices"]
+            self.assertEqual(choices[0]["code"], reviewer)
 
     def test_balanced_escalation_is_job_specific(self):
         cfg = bundle.load_config()
@@ -99,10 +115,10 @@ class PreferenceTests(unittest.TestCase):
         self.assertEqual([e["code"] for e in bundle.resolve(cfg, design="claude-plugin")["choices"]], ["GNH"])
         self.assertEqual(bundle.resolve(cfg, code="AM")["choices"][0]["code"], "AM")
         cfg = self.load({"local": {"claude_mode": "orchestration"}})
-        result = bundle.resolve(cfg, code="OH")
+        result = bundle.resolve(cfg, code="OM")
         with self.assertRaisesRegex(ValueError, "external Claude companion"):
             bundle.launch_plan(result, ".", "unused", "unused")
-        self.assertIn("agent", bundle.resolve(cfg, code="OH", design="claude-plugin")["choices"][0])
+        self.assertIn("agent", bundle.resolve(cfg, code="OM", design="claude-plugin")["choices"][0])
 
     def test_plugin_does_not_accept_preferences_or_ship_a_private_file(self):
         cmd = [sys.executable, str(ROOT / "scripts/bundle.py"), "plugin", "--check", "--preferences",

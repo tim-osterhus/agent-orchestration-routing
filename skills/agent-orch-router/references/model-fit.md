@@ -10,7 +10,7 @@ Read only when comparing model families or selecting a specialist. Claude and fr
 - Astra 6.3: High or XHigh for difficult cross-component diagnosis, implementation, or independent analysis. Use Max when the stakes justify it. Browser work requires verified tools, not a specific Astra effort.
 - Ember and Gemini Carbon: verify adapters. The measured Ember 1.1 is not the bundled 1.0.
 - Sonnet 5.6: CSM for bounded changes and diagnosis; CSH for more demanding checks. CSX and CSMAX are explicit higher-effort options, not default escalations.
-- Opus 5.6: start scoped implementation, integration and scene work at OM. Prefer OH for complexity, visual polish and independent review; OX for coupled constraints or deep investigation. Reserve OMAX for exceptional tasks with a clear finish line. These are preferences, not measured specialties.
+- Opus 5.6: start scoped implementation, integration and scene work at OM. Prefer OH for difficult implementation, optimization, creative direction and motion; OX for coupled constraints or deep investigation. Pair with fresh Astra verification where eligible. Reserve OMAX for exceptional tasks with a clear finish line. These are preferences, not measured specialties.
 - Fable: change the approach, not the acceptance bar. Use the same evidence and tests as for the original candidate.
 
 Mode preferences do not establish model limitations. A designated reviewer remains independent for that assignment. A general entry may author or review.

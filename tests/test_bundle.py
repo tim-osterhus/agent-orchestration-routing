@@ -38,7 +38,7 @@ class RoutingTests(unittest.TestCase):
         self.assertTrue(all(item["service_tier"] == "standard" for item in self.config["profiles"].values()
                             if item["provider"] == "codex"))
         self.assertEqual(self.resolve()["routing_variant"], "codex-primary")
-        self.assertEqual([e["code"] for e in self.resolve()["choices"]], ["SH", "GNH", "OM"])
+        self.assertEqual([e["code"] for e in self.resolve()["choices"]], ["SH", "OM", "GNH"])
 
     def test_execution_style_default_and_overrides(self):
         self.assertEqual(self.resolve()["execution_style"], "adaptive")
@@ -100,9 +100,9 @@ class RoutingTests(unittest.TestCase):
         result = self.resolve(mode="restricted-review", code="OX", role="qa", ongoing=True, final=True)
         self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
 
-    def test_astra_author_and_browser_operator_use_separate_jobs(self):
+    def test_author_and_browser_operator_use_separate_jobs(self):
         for mode, author, browser in [("efficient", "SM", "TM"), ("balanced", "SH", "AL"),
-                                      ("performance", "AH", "AM")]:
+                                      ("performance", "OH", "AM")]:
             self.assertEqual(self.resolve(mode=mode)["choices"][0]["code"], author)
             self.assertEqual(self.resolve(mode=mode, role="browser")["choices"][0]["code"], browser)
         self.assertEqual(self.resolve(mode="efficient", code="AL", role="browser")["choices"][0]["code"], "AL")
@@ -247,7 +247,9 @@ class RoutingTests(unittest.TestCase):
     def test_no_silent_orchestration_or_model_substitution(self):
         with self.assertRaisesRegex(ValueError, "disabled"):
             self.resolve(code="OH", role_override=True, claude_mode="orchestration")
-        result = self.resolve(code="OH", role="frontend")
+        with self.assertRaisesRegex(ValueError, "role/lifecycle"):
+            self.resolve(code="OH", role="frontend")
+        result = self.resolve(code="OM", role="frontend")
         self.assertEqual(result["choices"][0]["model"], "claude-opus-5-6")
         self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
 
@@ -260,8 +262,8 @@ class VariantTests(unittest.TestCase):
         expected = {
             "fleet": "GHM GNM GNH GNX SM SH SX OM OH OX AL AX FH",
             "swarm": "GNX SH OH",
-            "browser-3d": "GNH SM SX AL AMAX OM FH GNX",
-            "complex-3d": "GNH SH SX OH OX AMAX FH GNX",
+            "browser-3d": "GNH AH SM SX AL OH OX AX AMAX OM FH GNX",
+            "complex-3d": "GNH AH SH SX OH OX AX AMAX FH GNX",
             "council": "SMAX OX GNX",
             "council-fast": "SX OM GNH",
             "council-max": "SMAX OX GNX FH AX MFX",
@@ -296,9 +298,13 @@ class VariantTests(unittest.TestCase):
                     self.assertIn("GNH", unavailable["unavailable_profiles"])
                     self.assertNotIn("GNH", {c["code"] for c in unavailable["choices"]})
                     review = bundle.resolve(self.config, role="qa", **kwargs)
+                    self.assertEqual(review["choices"][0]["code"], "AH")
                     eligible_review = {c["code"] for c in review["choices"]}
                     self.assertTrue({"GNH", "GNX"}.isdisjoint(eligible_review))
-                    self.assertIn("AMAX", eligible_review)
+                    self.assertTrue({"AH", "AX"}.issubset(eligible_review))
+                    self.assertNotIn("AMAX", eligible_review)
+                    spatial, = bundle.resolve(self.config, role="qa", code="AMAX", **kwargs)["choices"]
+                    self.assertTrue(spatial["explicit_only"])
                     for role, selector in (("research", {"code": "GNX"}),
                                            ("implementation", {"slot": "scene-escalation"})):
                         gnx = bundle.resolve(self.config, role=role, **kwargs, **selector)["choices"][0]
@@ -398,12 +404,12 @@ class VariantTests(unittest.TestCase):
                 if bias == "low":
                     baseline = [(item["code"], item["effort"]) for item in result["choices"]]
                 self.assertEqual([(item["code"], item["effort"]) for item in result["choices"]], baseline)
-        native = bundle.resolve(self.config, design="claude-first", code="OH")
+        native = bundle.resolve(self.config, design="claude-first", code="OM")
         self.assertEqual(native["choices"][0]["dispatch"], "native-claude")
         self.assertEqual(native["choices"][0]["execution"], self.config["claude"]["modes"]["implementation"])
 
     def test_general_opus_implementation_and_optional_review(self):
-        for mode, codes in [("balanced", ["OM", "OH"]), ("performance", ["OH", "OX"])]:
+        for mode, codes in [("balanced", ["OM"]), ("performance", ["OH", "OX"])]:
             for code in codes:
                 result = bundle.resolve(self.config, mode=mode, code=code)
                 self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
@@ -863,7 +869,7 @@ class PlanTests(unittest.TestCase):
 
     def test_native_routes_never_generate_external_cli_plans(self):
         for variant, design, code in [("codex-primary", "codex-first", "AM"),
-                                       ("codex-primary", "claude-first", "OH")]:
+                                       ("codex-primary", "claude-first", "OM")]:
             with self.assertRaisesRegex(ValueError, "Native routes require"):
                 self.plan(variant=variant, design=design, code=code)
 
@@ -899,11 +905,11 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout)["variant"], variant)
         result = subprocess.run(command + ["resolve", "--variant", "codex-primary", "--design", "claude-first",
-                                           "--profile", "OH", "--bias", "high"], capture_output=True, text=True)
+                                           "--profile", "OM", "--bias", "high"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         resolved = json.loads(result.stdout)
         self.assertEqual(resolved["choices"][0]["dispatch"], "native-claude")
-        self.assertEqual(resolved["choices"][0]["effort"], "high")
+        self.assertEqual(resolved["choices"][0]["effort"], "medium")
         self.assertEqual(resolved["selection_bias"], "high")
 
     def test_local_markdown_links_resolve(self):

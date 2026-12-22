@@ -8,7 +8,7 @@ Opt in for hard technical questions needing competing mechanisms, falsifiable ex
 | --- | --- | --- | --- |
 | frontier-proposer | AMAX: gpt-6.3-astra / max | research, planning | Propose a mechanism, its hardest assumption, and the cheapest decisive test. |
 | neon-counterhypothesis | GNX: gemini-4-neon / xhigh | research, planning; verified adapter | Develop an independent competing explanation and say what distinguishes it from alternatives. |
-| frontier-reviewer | OX: claude-opus-5-6 / xhigh | qa, spec-review; independent review | Challenge the evidence and constraints independently. |
+| frontier-reviewer | OX: claude-opus-5-6 / xhigh | qa, spec-review; independent review | Challenge the evidence and constraints independently. For optimizations, check the proposed mechanism, baseline parity and competing bottlenecks. |
 | fable | FH: claude-fable-5-2 / high | qa, spec-review; independent review; explicit selection | Challenge the framing instead of OX when a different premise could change the conclusion. |
 | hard | SX: gpt-6.2-sol / xhigh | implementation, integration, qa | Build or reproduce the smallest decisive probe with explicit write ownership and checks. |
 | neon-escalation | GNH: gemini-4-neon / high | research, planning, qa, spec-review; escalation; verified adapter | Resolve a named remaining question after the evidence or probe has narrowed it. |

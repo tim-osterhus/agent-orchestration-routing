@@ -35,7 +35,7 @@ Regenerate it with the same `plugin` action without `--check`. Generation copies
 
 ## Claude 5.6 migration
 
-OM/OH/OX/OMAX and CSH/CSX/CSMAX now pin 5.6; CSM is Sonnet Medium. Haiku remains 5.5. Update saved job reorders to match the new triples before use (including Balanced Builder and Reviewer, now OM instead of OH). Exact old pins are not fallback routes. Regenerate or reinstall the plugin and reload agents after updating. Verify support in each harness.
+OM/OH/OX/OMAX and CSH/CSX/CSMAX now pin 5.6; CSM is Sonnet Medium. Haiku remains 5.5. Update saved job reorders to match the new triples before use (Balanced Expert Builder now uses OM instead of OH; Performance Debugger, Reviewer and Architect also have new choices). Exact old pins are not fallback routes. Regenerate or reinstall the plugin and reload agents after updating. Verify support in each harness.
 
 ## v0.2.0 migration
 
@@ -135,9 +135,9 @@ python3 scripts/bundle.py resolve --mode balanced --job "Browser Operator"
 python3 scripts/bundle.py resolve --mode ui-pro --profile MFH --role qa --final-review
 python3 scripts/bundle.py resolve --mode council-fast --role planning
 python3 scripts/bundle.py resolve --mode council-max --role planning
-python3 scripts/bundle.py resolve --mode balanced --profile OH --role qa
+python3 scripts/bundle.py resolve --mode balanced --profile OM --role qa
 python3 scripts/bundle.py resolve --mode balanced --profile AM --role implementation --design claude-first
-python3 scripts/bundle.py resolve --design claude-first --mode balanced --profile OH --role implementation --bias high
+python3 scripts/bundle.py resolve --design claude-first --mode balanced --profile OM --role implementation --bias high
 python3 scripts/bundle.py resolve --mode codex-burn --role browser --burn-account codex-work --burn-endpoint "next account reset"
 python3 scripts/bundle.py resolve --mode claude-burn --profile HMAX --design claude-first --burn-account claude-work --burn-endpoint "authorized queue exhausted"
 python3 scripts/bundle.py resolve --mode codex-burn --profile OH --role qa --allow-out-of-pool --role-override --burn-account codex-work --burn-endpoint "next account reset"
@@ -164,8 +164,8 @@ Existing out-of-pool and role/lifecycle override controls remain available for e
 Use an actual self-contained task file and existing workspace. For example, if a task packet has been saved as `task.txt` at this checkout's root:
 
 ```sh
-python3 scripts/bundle.py claude-plan --profile OH --role qa --cwd . --prompt-file task.txt --artifacts .runs/review
-python3 scripts/bundle.py claude-plan --profile OH --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
+python3 scripts/bundle.py claude-plan --profile OM --role qa --cwd . --prompt-file task.txt --artifacts .runs/review
+python3 scripts/bundle.py claude-plan --profile OM --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
 python3 scripts/bundle.py claude-plan --direct --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
 python3 scripts/bundle.py claude-plan --preset opus-haiku --mode opus-haiku --profile OH --role implementation --claude-mode orchestration --cwd . --prompt-file task.txt --artifacts .runs/team
 ```

@@ -52,6 +52,8 @@ No priced Fable 5.2 effort is on this v5.1 frontier. Opus 5.6 XHigh scores sligh
 
 [Matthew Berman’s demos](https://youtu.be/8uLH3ik23T0?t=52) show cohesive games and visual design. He also describes [unverified CI assumptions](https://youtu.be/8uLH3ik23T0?t=470), [scope drift](https://youtu.be/8uLH3ik23T0?t=591) and [Max-effort churn](https://youtu.be/8uLH3ik23T0?t=690). These anecdotes inform briefs, not comparative success rates or universal effort rankings.
 
+Theo reports [optimization wins](https://youtu.be/ezKv7ToxU60?t=924) and [creative UI range](https://youtu.be/ezKv7ToxU60?t=608) with Opus 5.6, often using [Astra for review](https://youtu.be/ezKv7ToxU60?t=746). His [game handoff](https://youtu.be/ezKv7ToxU60?t=1241) illustrates why source access and target-runtime checks matter. These are workflow observations, not controlled model comparisons.
+
 ## Configuration versus execution
 
 Catalog IDs and efforts are documented separately from adapter availability. `S` selects [Sol 6.2](https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol); `A` selects [Astra 6.3](https://developers.openai.com/api/docs/models/gpt-6.3-astra). The bundled profiles cover Low through Max; Ultra is not bundled.

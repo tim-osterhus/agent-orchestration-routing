@@ -67,7 +67,7 @@
         "planning",
         "frontend"
       ],
-      "fit": "Define hierarchy, flows, and states within the existing design system."
+      "fit": "Set art direction, hierarchy, flows and states within the design system. Design interactions and motion where they aid the task."
     },
     "UI Builder": {
       "roles": [
@@ -102,8 +102,8 @@
       ],
       "Builder": [
         "SM",
-        "GHH",
-        "CSM"
+        "CSM",
+        "GHH"
       ],
       "Investigator": [
         "GHH",
@@ -112,8 +112,8 @@
       ],
       "Debugger": [
         "SM",
-        "GHH",
-        "CSM"
+        "CSM",
+        "GHH"
       ],
       "Reviewer": [
         "GHH",
@@ -139,13 +139,13 @@
       ],
       "Builder": [
         "SH",
-        "GNH",
-        "OM"
+        "OM",
+        "GNH"
       ],
       "Expert Builder": [
+        "OM",
         "AM",
-        "GNH",
-        "OH"
+        "GNH"
       ],
       "Investigator": [
         "GNH",
@@ -154,18 +154,18 @@
       ],
       "Debugger": [
         "SX",
-        "GNH",
-        "OM"
+        "OM",
+        "GNH"
       ],
       "Reviewer": [
-        "GNH",
         "SX",
-        "OM"
+        "OM",
+        "GNH"
       ],
       "Architect": [
+        "OH",
         "AH",
-        "GNH",
-        "OH"
+        "GNH"
       ],
       "Browser Operator": [
         "AL",
@@ -185,14 +185,14 @@
         "OM"
       ],
       "Builder": [
+        "OH",
         "AH",
-        "GNX",
-        "OH"
+        "GNX"
       ],
       "Expert Builder": [
+        "OX",
         "AX",
-        "GNX",
-        "OX"
+        "GNX"
       ],
       "Investigator": [
         "GNX",
@@ -201,18 +201,18 @@
       ],
       "Debugger": [
         "AH",
-        "GNX",
-        "OX"
+        "OH",
+        "GNX"
       ],
       "Reviewer": [
-        "GNX",
-        "AX",
-        "OH"
+        "AH",
+        "OH",
+        "GNX"
       ],
       "Architect": [
-        "AMAX",
-        "GNX",
-        "OX"
+        "OX",
+        "AX",
+        "GNX"
       ],
       "Browser Operator": [
         "AM",
@@ -288,12 +288,22 @@
         "profile": "FH",
         "fit": "Explicit alternate framing for a stalled design; not an automatic fallback.",
         "job": "Architect"
+      },
+      {
+        "profile": "AMAX",
+        "fit": "Explicit escalation for an exceptional design risk; name the unresolved question and stopping condition.",
+        "job": "Architect"
+      },
+      {
+        "profile": "OMAX",
+        "fit": "Explicit escalation for an exceptional design risk; name the unresolved question and stopping condition.",
+        "job": "Architect"
       }
     ],
     "balanced": [
       {
         "profile": "AH",
-        "fit": "Explicit escalation for a named integration risk; never automatic for this job. Architect still starts at AH.",
+        "fit": "Explicit escalation for a named integration risk; never automatic for this job.",
         "job": "Expert Builder"
       }
     ]
@@ -431,7 +441,11 @@
         "broad": "AMAX",
         "opus-medium": "OM",
         "fable": "FH",
-        "scene-escalation": "GNX"
+        "scene-escalation": "GNX",
+        "opus-author": "OH",
+        "opus-deep": "OX",
+        "reasoning-high": "AH",
+        "reasoning": "AX"
       },
       "complex-3d": {
         "scene-author": "GNH",
@@ -441,7 +455,9 @@
         "opus-deep": "OX",
         "broad": "AMAX",
         "fable": "FH",
-        "scene-escalation": "GNX"
+        "scene-escalation": "GNX",
+        "reasoning-high": "AH",
+        "reasoning": "AX"
       },
       "council": {
         "max-code": "SMAX",
@@ -556,7 +572,7 @@
           "spec-review"
         ],
         "independent_review": true,
-        "fit": "Challenge the evidence and constraints independently."
+        "fit": "Challenge the evidence and constraints independently. For optimizations, check the proposed mechanism, baseline parity and competing bottlenecks."
       },
       {
         "slot": "fable",
@@ -602,6 +618,10 @@
         "fit": "Lead scene kits, lighting, and bounded gameplay or procedural tooling within the existing architecture."
       },
       {
+        "slot": "reasoning-high",
+        "fit": "Check geometry and collision; prefer for independent technical acceptance."
+      },
+      {
         "slot": "standard",
         "fit": "Handle routine web code, asset imports, integration, and repairs."
       },
@@ -618,8 +638,22 @@
         "fit": "Exercise live interactions and capture the target build with verified browser tools."
       },
       {
+        "slot": "opus-author",
+        "fit": "Direct composition, storytelling, animation and pacing."
+      },
+      {
+        "slot": "opus-deep",
+        "fit": "Implement complex creative sequences and engine interactions."
+      },
+      {
+        "slot": "reasoning",
+        "fit": "Resolve coupled geometry, transform and collision defects."
+      },
+      {
         "slot": "broad",
-        "fit": "Challenge topology, transitions, and spatial invariants independently. Author difficult fixes when assigned."
+        "fit": "Escalate exceptional spatial risks only.",
+        "escalation": true,
+        "explicit_only": true
       },
       {
         "slot": "opus-medium",
@@ -634,7 +668,7 @@
         ],
         "escalation": true,
         "one_off_only": true,
-        "fit": "Offer an alternate creative direction only when the existing visual approach stalls.",
+        "fit": "Reframe stalled art direction.",
         "explicit_only": true
       },
       {
@@ -650,7 +684,7 @@
         "requires_verified_adapter": true,
         "escalation": true,
         "explicit_only": true,
-        "fit": "Investigate or build changes coupling navigation, collision, and persistence. Distinguish competing causes before fixing."
+        "fit": "Investigate or repair coupled navigation, collision and persistence."
       }
     ],
     "complex-3d": [
@@ -665,6 +699,10 @@
         "fit": "Lead environment slices, modular assets, materials, lighting, and environmental animation. Prove the intended view."
       },
       {
+        "slot": "reasoning-high",
+        "fit": "Check geometry and collision; prefer for independent technical acceptance."
+      },
+      {
         "slot": "deep",
         "fit": "Build modular asset pipelines, repeatable exports, and production tooling."
       },
@@ -674,15 +712,21 @@
       },
       {
         "slot": "opus-author",
-        "fit": "Compose scenes, author procedural assets and polish animation, engine behavior or tooling. Verify the intended view in motion."
+        "fit": "Direct composition, storytelling, animation and pacing."
       },
       {
         "slot": "opus-deep",
-        "fit": "Resolve coupled geometry, camera, motion and integration problems, or independently verify a final artifact you did not author."
+        "fit": "Implement complex creative sequences and engine interactions."
+      },
+      {
+        "slot": "reasoning",
+        "fit": "Resolve coupled geometry, transform and collision defects."
       },
       {
         "slot": "broad",
-        "fit": "Resolve difficult geometry or scene defects. Independently verify high-risk spatial behavior when not the author."
+        "fit": "Escalate exceptional spatial risks only.",
+        "escalation": true,
+        "explicit_only": true
       },
       {
         "slot": "fable",
@@ -693,7 +737,7 @@
         ],
         "escalation": true,
         "one_off_only": true,
-        "fit": "Offer an alternate creative direction only when the existing visual approach stalls.",
+        "fit": "Reframe stalled art direction.",
         "explicit_only": true
       },
       {
@@ -709,7 +753,7 @@
         "requires_verified_adapter": true,
         "escalation": true,
         "explicit_only": true,
-        "fit": "Investigate or build tightly constrained geometry and rigs. Isolate failures across authoring, export, and engine import."
+        "fit": "Isolate visual or spatial defects across rigs, export and engine import."
       }
     ],
     "council": [
@@ -847,11 +891,11 @@
       },
       {
         "slot": "opus-medium",
-        "fit": "Prefer for ordinary production, implementation and integration across related files."
+        "fit": "Handle bounded changes and integration following established patterns."
       },
       {
         "slot": "opus",
-        "fit": "Implement or review complex work. In Claude Burn only, OH may assign bounded native HM (Haiku XHigh) helpers on the same account and route within scope, reserve and limits. HM is not top-level and adds no review seat."
+        "fit": "Prefer for general implementation, optimization and refactoring, or independent review. In Claude Burn only, OH may assign bounded native HM (Haiku XHigh) helpers on the same account and route within scope, reserve and limits. HM is not top-level and adds no review seat."
       },
       {
         "slot": "opus-deep",
@@ -996,7 +1040,7 @@
           "qa",
           "spec-review"
         ],
-        "fit": "Own architecture-sensitive work or independently assess cross-component behavior and proof."
+        "fit": "Own difficult implementation, performance optimization or architecture-sensitive integration; independently review work by others."
       },
       {
         "slot": "claude-deep-review",

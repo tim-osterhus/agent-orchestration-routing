@@ -4,7 +4,9 @@ Read once with [funding and availability](availability.md) and the selected mode
 
 **Adaptive delegation:** for a small, bounded task with clear checks, default to supporting delegation (controller may execute directly). Otherwise use pure orchestration: delegate substantive investigation, edits, tests, review and integration fixes; coordinate and accept evidence. Respect explicit styles, worker pins, mode-specific duties and required independent reviews. Report unavailable required delegation.
 
-Freeze scope and acceptance criteria before work. Choose the smallest suitable [job](roles.md), not a worker per row. Escalate only for a named uncertainty or missing proof. Avoid >20% more usage for ~5% score gain alone; benchmark prices are not quotas. Prefer Standard speed; reserve Persistent for deliberate open-ended experiments. Never change host settings.
+Freeze scope and acceptance criteria before work. Before substantial implementation, verify required sources, build, runtime and test access; flag gaps immediately. Optimization and open-ended polish require a measurable baseline, target, stopping condition and verification in the intended environment.
+
+Choose the smallest suitable [job](roles.md), not a worker per row. Escalate only for a named uncertainty or missing proof. Avoid >20% more usage for ~5% score gain alone; benchmark prices are not quotas. Prefer Standard speed; reserve Persistent for deliberate open-ended experiments. Never change host settings.
 
 Honor pins; never substitute silently. Outside-pool work needs explicit pool and role authority or a documented exception. Catalogs and preferences grant no authority.
 

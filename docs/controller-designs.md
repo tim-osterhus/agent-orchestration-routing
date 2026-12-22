@@ -13,7 +13,7 @@ Muse and Gemini use separately verified external adapters under either host desi
 | Optional team | External Opus controller plus Haiku workers | Native Opus controller plus Haiku workers | Native Opus controller plus Haiku workers |
 | Integration owner | Codex controller | Claude controller | Claude controller |
 
-Host design does not change shared mode rosters. For example, `--design claude-first --mode balanced --profile OH` resolves a native Claude worker. Require author-independent acceptance. Thorough explicitly adds cross-provider review.
+Host design does not change shared mode rosters. For example, `--design claude-first --mode balanced --profile OM` resolves a native Claude worker. Require author-independent acceptance. Thorough explicitly adds cross-provider review.
 
 Burn mode names select the allowance provider, not the controller. `codex-burn` uses native Codex workers under Codex-first and external Codex workers under Claude-first. `claude-burn` uses external Claude workers under Codex-first and native Claude workers, including bounded Haiku, under Claude-first. Each requires explicit account and endpoint identifiers. Neither changes authentication or enables Orchestration. The parent tracks active external sessions across descendants and honors actual runtime, provider, project, and explicit configured limits. The router adds no default concurrency ceiling.
 
