@@ -10,7 +10,7 @@ Every appointed member must endorse the same final version. If an appointed memb
 | Slot | Exact profile | Eligibility | Task fit |
 | --- | --- | --- | --- |
 | max-code | SMAX: gpt-6.2-sol / max | research, planning, qa, spec-review | `gpt-6.2-sol` at `max`. Required decision member. |
-| opus-deep | OX: claude-opus-5-5 / xhigh | research, planning, qa, spec-review | `claude-opus-5-5` at `xhigh`. Required decision member. |
+| opus-deep | OX: claude-opus-5-6 / xhigh | research, planning, qa, spec-review | `claude-opus-5-6` at `xhigh`. Required decision member. |
 | neon-member | GNX: gemini-4-neon / xhigh | research, planning, qa, spec-review; verified adapter | Required decision member. Challenge assumptions and compare a distinct, source-backed option. |
 | fable | FH: claude-fable-5-2 / high | research, planning, qa, spec-review | Reframe the decision and propose a materially different approach. Address objections and ratify the final version. |
 | astra-member | AX: gpt-6.3-astra / xhigh | research, planning, qa, spec-review | Stress-test the decision against cross-system constraints and failure cases. |

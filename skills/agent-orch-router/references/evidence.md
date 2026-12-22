@@ -2,9 +2,9 @@
 
 The [Artificial Analysis capability–cost chart](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index) compares measured capability with API benchmark-task cost. A configuration is nondominated when no alternative has at least its capability at lower or equal cost, with one strict improvement. Apply task fit, tools, latency, context, account access, and expected repair work after frontier discovery.
 
-The November 17, 2026 frontier contains 19 configurations from 60 priced entries across the selected OpenAI, Anthropic, Google, and Meta releases. The comparison uses v5.0.1 raw scores and Standard API benchmark costs. It replaces the prior Sol and Astra releases in the comparison and the router. Three unpriced entries were excluded. Terra XHigh joins the frontier after the older Sol Medium leaves the comparison.
+On 2026-12-22, 18 of 59 priced configurations on AA Intelligence Index v5.1 were nondominated using unrounded scores and standard cost per task. Compare the [OpenAI](https://artificialanalysis.ai/models/creators/openai), [Anthropic](https://artificialanalysis.ai/models/creators/anthropic), [Google](https://artificialanalysis.ai/models/creators/google) and [Meta](https://artificialanalysis.ai/models/creators/meta) charts. Scope: Luna, Terra, Sol, Astra, Haiku, Sonnet, Opus, Fable, Helium, Neon, Carbon, Ember 1.1 and Wonder. Include measured minimal and non-reasoning settings; exclude missing values, alternate service tiers and superseded releases.
 
-All five Sol 6.2 efforts qualify. Astra 6.2 High, XHigh, and Max qualify. Astra XHigh and Max both display as 62, but score 61.56 and 62.14 before rounding. Fable XHigh scores 62.22, so it remains nondominated. Retain Fable High and Opus XHigh for task fit and cross-provider review, not because they remain on the frontier.
+The [catalog](catalog.md) lists 14 matching aliases. Opus Low and Ember 1.1 High/XHigh/Max have no matching profile. Opus Medium and Low both display 59 but Medium scores slightly higher before rounding. Neither a frontier point nor a model name implies an executable profile.
 
 [AA's methodology](https://artificialanalysis.ai/methodology) uses benchmark token consumption and API pricing. It does not measure subscription quota per completed assignment. Rounded scores can change dominance conclusions. Do not reconstruct exact raw values from chart pixels or treat API benchmark cost as accepted-task economics.
 
@@ -20,7 +20,7 @@ If building a direct GPT-6.2 API adapter, append corrections rather than rewriti
 
 ## Task fit and specialists
 
-[Model fit and specialist evidence](model-fit.md) records the nine disjoint specialist exceptions, three conditional records, evidence types, and limitations. Family traits appear there once. A narrow benchmark or human preference result supports a targeted comparison, not universal superiority. A retained compatibility profile is not automatically a specialist.
+[Model fit and specialist evidence](model-fit.md) records specialist and conditional records, evidence types, and limitations. Family traits appear there once. A narrow benchmark or human preference result supports a targeted comparison, not universal superiority. A retained compatibility profile is not automatically a specialist.
 
 Mode pools are workflow choices, not alternative measured frontiers. See the selected mode for exact assignments and the current evidence boundaries.
 
@@ -44,9 +44,13 @@ Reviewed 2026-11-10 from captions and 49 scene frames. These are practitioner an
 
 FM/FH/FX/FMAX select `claude-fable-5-2`. [Official model guidance](https://platform.claude.com/docs/en/models/fable-5-2/overview) and [effort documentation](https://platform.claude.com/docs/en/build-with-claude/effort) support the exact configuration contract and High preference.
 
-The 2026-11-09 AAI v5.0.1 snapshot reports rounded score/API task cost: FM 56/$3.80, FH 62/$9.08, FX 62/$14.83, FMAX 65/$26.54, with Default Fallback labels. FH and FX tie only after rounding. Raw scores differ, so FH does not strictly dominate FX. Neither composite scores nor effort alone establish task-specific superiority.
+No priced Fable 5.2 effort is on this v5.1 frontier. Opus 5.6 XHigh scores slightly above Fable Max before rounding, at a lower benchmark cost. Keep alternate framing distinct from score-based selection; the earlier practitioner comparison below did not test Opus 5.6.
 
-[FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) reported High 49.1%, Max 48.8%, and XHigh 47.6% in that snapshot. This supports a selective FH trial, not replacement of existing Sol/Opus work, browser roles, or Council members. FX remains an explicit hardest long-running trial. FMAX remains exceptional and on-call.
+## Claude 5.6
+
+[Anthropic](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) reports stronger Medium-effort coding for both models and improved visual and spatial work. Its [Opus guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) recommends starting at Medium, naming visual polish when needed, and clarifying when to proceed.
+
+[Matthew Berman’s demos](https://youtu.be/8uLH3ik23T0?t=52) show cohesive games and visual design. He also describes [unverified CI assumptions](https://youtu.be/8uLH3ik23T0?t=470), [scope drift](https://youtu.be/8uLH3ik23T0?t=591) and [Max-effort churn](https://youtu.be/8uLH3ik23T0?t=690). These anecdotes inform briefs, not comparative success rates or universal effort rankings.
 
 ## Configuration versus execution
 
@@ -60,7 +64,7 @@ Refresh this registry only when requested. Record source/date, exact model and e
 
 ## Opus/Fable practitioner anecdote
 
-Theo describes complementary workflows in [I think I figured it out](https://youtu.be/XtykeVoSmP8): [High for his everyday Opus work](https://youtu.be/XtykeVoSmP8?t=463), [XHigh for exhaustive checks](https://youtu.be/XtykeVoSmP8?t=799), and [Fable for materially different approaches](https://youtu.be/XtykeVoSmP8?t=2141).
+Before Opus 5.6, Theo described complementary workflows in [I think I figured it out](https://youtu.be/XtykeVoSmP8): [High for his everyday Opus work](https://youtu.be/XtykeVoSmP8?t=463), [XHigh for exhaustive checks](https://youtu.be/XtykeVoSmP8?t=799), and [Fable for materially different approaches](https://youtu.be/XtykeVoSmP8?t=2141).
 
 In his [T3 Code retrospective](https://youtu.be/XtykeVoSmP8?t=1667), Opus built a more complete reproduction environment. Fable found a different state projection that reportedly reduced transferred data roughly 150-fold in some cases, despite building the weaker test environment. That comparison does not specify effort. His [review-loop warning](https://youtu.be/XtykeVoSmP8?t=1864) supports triaging material findings before requesting fixes, not approving unverified code.
 

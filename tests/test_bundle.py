@@ -34,11 +34,11 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(self.config["controller_design"], "codex-first")
         self.assertFalse(self.config["claude"]["modes"]["orchestration"]["enabled"])
         self.assertEqual(bundle.profile(self.config, "CSX")["effort"], "xhigh")
-        self.assertEqual(bundle.profile(self.config, "CSX")["model"], "claude-sonnet-5-5")
+        self.assertEqual(bundle.profile(self.config, "CSX")["model"], "claude-sonnet-5-6")
         self.assertTrue(all(item["service_tier"] == "standard" for item in self.config["profiles"].values()
                             if item["provider"] == "codex"))
         self.assertEqual(self.resolve()["routing_variant"], "codex-primary")
-        self.assertEqual([e["code"] for e in self.resolve()["choices"]], ["AM", "GNH", "OH"])
+        self.assertEqual([e["code"] for e in self.resolve()["choices"]], ["AM", "GNH", "OM"])
 
     def test_designs_invert_native_and_external_routes(self):
         for design, codex, claude in [("codex-first", "native-codex", "external-claude"),
@@ -241,7 +241,7 @@ class RoutingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disabled"):
             self.resolve(code="OH", role_override=True, claude_mode="orchestration")
         result = self.resolve(code="OH", role="frontend")
-        self.assertEqual(result["choices"][0]["model"], "claude-opus-5-5")
+        self.assertEqual(result["choices"][0]["model"], "claude-opus-5-6")
         self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
 
 
@@ -334,8 +334,8 @@ class VariantTests(unittest.TestCase):
             "gpt-6.2-sol": {"SL": "low", "SM": "medium", "SH": "high", "SX": "xhigh", "SMAX": "max"},
             "gpt-6.3-astra": {"AL": "low", "AM": "medium", "AH": "high", "AX": "xhigh", "AMAX": "max"},
             "claude-haiku-5-5": {"HMED": "medium", "HH": "high", "HM": "xhigh", "HMAX": "max"},
-            "claude-sonnet-5-5": {"CSH": "high", "CSX": "xhigh"},
-            "claude-opus-5-5": {"OM": "medium", "OH": "high", "OX": "xhigh", "OMAX": "max"},
+            "claude-sonnet-5-6": {"CSM": "medium", "CSH": "high", "CSX": "xhigh", "CSMAX": "max"},
+            "claude-opus-5-6": {"OM": "medium", "OH": "high", "OX": "xhigh", "OMAX": "max"},
             "claude-fable-5-2": {"FM": "medium", "FH": "high", "FX": "xhigh", "FMAX": "max"},
             "muse-wonder-full-1.0": {"MFH": "high", "MFX": "xhigh"}}
         self.assertLessEqual({code for efforts in families.values() for code in efforts}, set(self.config["profiles"]))
@@ -394,7 +394,7 @@ class VariantTests(unittest.TestCase):
         self.assertEqual(native["choices"][0]["execution"], self.config["claude"]["modes"]["implementation"])
 
     def test_general_opus_implementation_and_optional_review(self):
-        for mode, codes in [("balanced", ["OH"]), ("performance", ["OH", "OX"])]:
+        for mode, codes in [("balanced", ["OM", "OH"]), ("performance", ["OH", "OX"])]:
             for code in codes:
                 result = bundle.resolve(self.config, mode=mode, code=code)
                 self.assertEqual(result["choices"][0]["claude_mode"], "implementation")
@@ -408,7 +408,7 @@ class VariantTests(unittest.TestCase):
         self.assertEqual([item["code"] for item in bundle.resolve(config, variant="custom", mode="local-work")["choices"]], ["OM"])
         with self.assertRaisesRegex(ValueError, "Conflicting job"):
             bundle.validate(bundle.merge(config, {"modes": {"balanced": [{"profile": "SH"}]}}))
-        config = bundle.merge(config, {"role_modes": {"balanced": {"Builder": ["SH", "GNH", "OH"]}}})
+        config = bundle.merge(config, {"role_modes": {"balanced": {"Builder": ["SH", "GNH", "OM"]}}})
         bundle.validate(config)
         for variant in config["variants"]:
             self.assertEqual(bundle.resolve(config, variant=variant)["choices"][0]["code"], "SH")
@@ -567,10 +567,10 @@ class PlanTests(unittest.TestCase):
         mapping = [tuple(cell.strip() for cell in line.strip("|").split("|"))
                    for line in path.read_text().splitlines()
                    if re.match(r"\| (?:FM|FH|FX|FMAX) \|", line)]
-        self.assertEqual(mapping, [("FM", "OH", "claude-opus-5-5", "high"),
-                                   ("FH", "OX", "claude-opus-5-5", "xhigh"),
-                                   ("FX", "OMAX", "claude-opus-5-5", "max"),
-                                   ("FMAX", "OMAX", "claude-opus-5-5", "max")])
+        self.assertEqual(mapping, [("FM", "OH", "claude-opus-5-6", "high"),
+                                   ("FH", "OX", "claude-opus-5-6", "xhigh"),
+                                   ("FX", "OMAX", "claude-opus-5-6", "max"),
+                                   ("FMAX", "OMAX", "claude-opus-5-6", "max")])
         before = deepcopy(self.config)
         for requested, actual, model, effort in mapping:
             self.assertEqual(bundle.profile(self.config, requested)["model"], "claude-fable-5-2")
@@ -607,7 +607,7 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(mapped["role"], source["role"])
             self.assertEqual(mapped["choices"][0]["execution"], source["choices"][0]["execution"])
             plan = bundle.launch_plan(mapped, self.cwd, self.prompt, self.artifacts)
-            self.assertEqual(self.value(plan["argv"], "--model"), "claude-opus-5-5")
+            self.assertEqual(self.value(plan["argv"], "--model"), "claude-opus-5-6")
             self.assertEqual(self.value(plan["argv"], "--effort"), "xhigh")
 
     def test_orchestration_plan_requires_assignment_wide_capacity_handoff(self):
@@ -669,7 +669,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(self.value(plan["argv"], "--tools"), "Read,Glob,Grep")
 
     def test_routed_review_and_authoring_default_to_full_access(self):
-        plan = self.plan(mode="efficient", code="CSH")
+        plan = self.plan(mode="efficient", code="CSM")
         self.assertIn("--dangerously-skip-permissions", plan["argv"])
         self.assertEqual(self.value(plan["argv"], "--tools"), "default")
         self.assertNotIn("--restricted", plan["argv"])
@@ -700,7 +700,7 @@ class PlanTests(unittest.TestCase):
 
     def test_configured_implementation_can_use_narrower_permissions(self):
         config = bundle.merge(self.config, {"claude": {"modes": {"implementation": {"permission_mode": "auto"}}}})
-        plan = self.plan(config=config, mode="efficient", code="CSH")
+        plan = self.plan(config=config, mode="efficient", code="CSM")
         self.assertEqual(self.value(plan["argv"], "--permission-mode"), "auto")
         self.assertNotIn("--dangerously-skip-permissions", plan["argv"])
 
@@ -921,7 +921,7 @@ class PlanTests(unittest.TestCase):
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             plan = json.loads(result.stdout)
-            self.assertEqual(plan["profile"]["model"], "claude-opus-5-5")
+            self.assertEqual(plan["profile"]["model"], "claude-opus-5-6")
             self.assertEqual(plan["profile"]["claude_mode"], expected_mode)
             self.assertFalse(plan["executes"])
 

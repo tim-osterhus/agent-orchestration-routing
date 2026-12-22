@@ -140,50 +140,55 @@
       "context_target_tokens": null,
       "description": "Candidate for bounded delegation where higher Haiku reasoning is worth testing against accepted-task throughput."
     },
+    "CSM": {
+      "provider": "claude",
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "context_target_tokens": null,
+      "description": "Bounded implementation, diagnosis and repairs with focused checks."
+    },
     "CSH": {
       "provider": "claude",
-      "model": "claude-sonnet-5-5",
+      "model": "claude-sonnet-5-6",
       "effort": "high",
       "context_target_tokens": null,
-      "description": "Middle-pool candidate for work needing stronger judgment than a bounded Haiku assignment."
+      "description": "Higher-judgment review, visual checks and implementation when Medium is insufficient."
     },
     "CSX": {
       "provider": "claude",
-      "model": "claude-sonnet-5-5",
+      "model": "claude-sonnet-5-6",
       "effort": "xhigh",
       "context_target_tokens": null,
-      "description": "Exact retained Sonnet XHigh option for economical knowledge-work comparison."
+      "description": "Extended analysis and demanding knowledge work with a specific reason to exceed High."
     },
     "OM": {
       "provider": "claude",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "effort": "medium",
       "context_target_tokens": null,
-      "description": "General-purpose implementation and planned integration candidate."
+      "description": "Default for scoped Opus implementation, debugging, integration and cohesive visual work."
     },
     "OH": {
       "provider": "claude",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "effort": "high",
       "context_target_tokens": null,
-      "description": "General implementation, analysis, and independent review candidate. Separate frontend preference evidence supports a targeted trial, not exclusive eligibility.",
-      "specialty": "Agentic frontend and full-stack development",
-      "evidence_type": "human_preference_agentic",
+      "description": "Complex changes, polished interactive design, spatial reasoning and independent technical review.",
       "access_mode": "public_api"
     },
     "OX": {
       "provider": "claude",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "effort": "xhigh",
       "context_target_tokens": null,
-      "description": "General implementation, architecture, debugging, and independent review candidate at XHigh effort."
+      "description": "Coupled engineering, demanding spatial work or deep investigation of a named unresolved constraint."
     },
     "OMAX": {
       "provider": "claude",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "effort": "max",
       "context_target_tokens": null,
-      "description": "Candidate for demanding Claude work or an explicitly selected escalation."
+      "description": "Exceptional challenges where capability outweighs latency and usage. Specify a concrete endpoint."
     },
     "FM": {
       "provider": "claude",
@@ -284,12 +289,10 @@
     },
     "CSMAX": {
       "provider": "claude",
-      "model": "claude-sonnet-5-5",
+      "model": "claude-sonnet-5-6",
       "effort": "max",
       "service_tier": "standard",
-      "description": "Professional deliverables. AA-Briefcase Max Default Fallback, not guaranteed task success.",
-      "specialty": "Professional deliverables and knowledge work",
-      "evidence_type": "agentic_knowledge_work_default_fallback",
+      "description": "Explicit high-budget trial for complex professional deliverables.",
       "access_mode": "public_api"
     },
     "MFMAX": {
@@ -482,29 +485,22 @@
     "frontier": [
       "LL",
       "LM",
-      "HL",
-      "TL",
-      "EX",
-      "EMAX",
-      "TM",
-      "SL",
       "TH",
+      "AL",
       "TX",
       "SM",
       "SH",
       "SX",
       "SMAX",
-      "AH",
-      "AX",
-      "AMAX",
-      "FX",
-      "FMAX"
+      "CSH",
+      "OM",
+      "OH",
+      "OX",
+      "OMAX"
     ],
     "specialists": [
-      "OH",
       "MWM",
       "MSX",
-      "CSMAX",
       "MFMAX",
       "KK31",
       "GA4H",
@@ -520,30 +516,38 @@
     ],
     "compatibility": [
       "LMAX",
-      "AL",
-      "AM",
       "HMED",
       "HH",
       "HM",
       "HMAX",
       "CSX",
-      "OM",
-      "OX",
-      "OMAX",
       "FM",
       "FH",
+      "FX",
+      "FMAX",
       "MFX",
       "GCM",
       "GCH"
     ],
     "general": [
+      "HL",
+      "TL",
+      "EX",
+      "EMAX",
+      "TM",
+      "SL",
+      "AM",
+      "AH",
+      "AX",
+      "AMAX",
       "GHL",
       "GHM",
       "GHH",
       "GHX",
       "GNM",
       "GNH",
-      "CSH"
+      "CSM",
+      "CSMAX"
     ]
   }
 }

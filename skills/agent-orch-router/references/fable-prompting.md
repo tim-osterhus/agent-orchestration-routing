@@ -19,10 +19,10 @@ Router invocation preauthorizes this fallback for owned delegated Fable assignme
 
 | Requested profile | Actual fallback profile | Exact model | Effort |
 | --- | --- | --- | --- |
-| FM | OH | claude-opus-5-5 | high |
-| FH | OX | claude-opus-5-5 | xhigh |
-| FX | OMAX | claude-opus-5-5 | max |
-| FMAX | OMAX | claude-opus-5-5 | max |
+| FM | OH | claude-opus-5-6 | high |
+| FH | OX | claude-opus-5-6 | xhigh |
+| FX | OMAX | claude-opus-5-6 | max |
+| FMAX | OMAX | claude-opus-5-6 | max |
 
 FMAX→OMAX is explicitly capped at Opus's supported Max ceiling. It is not an effort above Max or a claim of equivalent performance.
 

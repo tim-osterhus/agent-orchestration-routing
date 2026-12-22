@@ -23,7 +23,7 @@ class PreferenceTests(unittest.TestCase):
 
     def test_order_and_reviewer_diversity_before_reserve(self):
         cfg = self.load({"funding": {"claude-code": "reserve", "gemini": "disabled"}})
-        for author, expected in [(None, ["SH", "OH"]), ("codex", ["OH", "SH"])]:
+        for author, expected in [(None, ["SH", "OM"]), ("codex", ["OM", "SH"])]:
             result = bundle.resolve(cfg, job="Reviewer", author_provider=author)
             self.assertEqual([item["code"] for item in result["choices"]], expected)
             self.assertEqual(result["unavailable_profiles"], ["GNH"])
@@ -31,19 +31,38 @@ class PreferenceTests(unittest.TestCase):
             bundle.resolve(cfg, job="Reviewer", code="GNH")
 
     def test_reorder_one_job_and_fail_closed(self):
-        cfg = self.load({"role_modes": {"balanced": {"Builder": ["OH", "GNH", "AM"]}}})
-        self.assertEqual(bundle.resolve(cfg)["choices"][0]["code"], "OH")
+        cfg = self.load({"role_modes": {"balanced": {"Builder": ["OM", "GNH", "AM"]}}})
+        self.assertEqual(bundle.resolve(cfg)["choices"][0]["code"], "OM")
         self.assertEqual(bundle.resolve(bundle.load_config())["choices"][0]["code"], "AM")
         for bad in ({"funding": {"codex": "maybe"}}, {"funding": {"unknown": "reserve"}},
                     {"profiles": {}}, {"disabled_profiles": ["TYpo"]}, {"local": {"agy": "relative"}},
-                    {"role_modes": {"balanced": {"Builder": ["OH", "GNH", "AX"]}}}):
+                    {"role_modes": {"balanced": {"Builder": ["OM", "GNH", "AX"]}}}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.load(bad)
-        cfg = self.load({"disabled_profiles": ["AM", "OH", "GNH"]})
+        cfg = self.load({"disabled_profiles": ["AM", "OM", "GNH"]})
         with self.assertRaisesRegex(ValueError, "No eligible"):
             bundle.resolve(cfg, job="Builder")
         with self.assertRaisesRegex(ValueError, "Disabled"):
             bundle.resolve(cfg, code="AM", role_override=True)
+
+    def test_claude_56_routes_and_private_reserve(self):
+        public = bundle.load_config()
+        reserve = self.load({"funding": {"claude-code": "reserve"}})
+        for mode, job, expected in [
+            ("efficient", "Builder", ["SM", "GHH", "CSM"]),
+            ("balanced", "Debugger", ["SX", "GNH", "OM"]),
+            ("performance", "Architect", ["AMAX", "GNX", "OX"]),
+            ("ui-pro", "UI Designer", ["OH", "GNH", "AH"]),
+            ("ui-pro", "UI Builder", ["AM", "OM", "GNH"]),
+            ("ui-pro", "Complex UI Builder", ["AH", "OX", "GNX"]),
+            ("ui-pro", "Visual Critic", ["GNX", "OH", "AH"]),
+        ]:
+            for cfg in (public, reserve):
+                choices = bundle.resolve(cfg, mode=mode, job=job)["choices"]
+                order = expected if cfg is public else sorted(expected, key=lambda c: c.startswith(("O", "CS")))
+                self.assertEqual([c["code"] for c in choices], order)
+        exception, = bundle.resolve(public, mode="performance", job="Architect", code="FH")["choices"]
+        self.assertTrue(exception["explicit_only"])
 
     def test_exact_pins_exceptions_and_cross_provider_chains(self):
         cfg = bundle.load_config()

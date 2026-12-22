@@ -8,6 +8,12 @@ Consultation and Implementation use their configured 60-minute lifecycle unless 
 
 Before sending a Claude Code prompt, verify the authorized account and that paid overages are off unless separately authorized. Reuse current evidence. Don't change billing or infer quota from authentication. Independent reviews start fresh with neutral inputs and no recalled conclusions. Resume only an owned, exact session for a permitted continuation. Pass scope, tools, ownership, identity, review isolation and remaining limits to helpers; they add no votes.
 
+## Opus 5.6 work orders
+
+Name the outcome, approved actions, boundaries and finish line. Proceed through authorized routine steps; honor real approval gates. Check consequential assumptions against sources or execution. Report incidental issues separately, without fixing them. For extended work, pass along real deadlines or define a bounded deliverable. Stop at acceptance.
+
+For visual authoring where polish matters, explicitly request cohesive art direction, spatial detail and intentional motion where relevant. [Anthropic’s prompting notes](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) describe the extra time and tokens involved.
+
 ## Confirmed usage handoff
 
 Under the [funding rules](availability.md), only if the funding route is enabled and the installed companion supplies `references/antigravity-claude.md`, use that handoff at most once after confirmed active subscription exhaustion covering the request, unless the user or the assignment restricts the route. A [Burn](../modes/burn.md) assignment cannot change its selected account or funding route through this handoff. If exhaustion is already confirmed, skip the Claude Code launch. Apply the [Fable exception](fable-prompting.md#automatic-usage-cap-fallback) first when it applies; it never overrides an explicit exact profile or no-substitute choice. A failed command, generic 429, or auth/access/permission/billing error does not qualify.

@@ -27,11 +27,11 @@ Respect both five-hour and weekly limits. Use [Claude execution](../references/c
 | Slot | Exact profile | Eligibility | Task fit |
 | --- | --- | --- | --- |
 | haiku-max | HMAX: claude-haiku-5-5 / max | one-off | Use for a bounded one-off backlog packet with concrete inputs, ownership, and acceptance checks. |
-| sonnet | CSH: claude-sonnet-5-5 / high | general | Use for scoped authorized implementation or analysis needing more judgment than a small Haiku packet. |
-| opus-medium | OM: claude-opus-5-5 / medium | general | Use for general-purpose authorized implementation and integration spanning related files. |
-| opus | OH: claude-opus-5-5 / high | general | Implement or review complex work. In Claude Burn only, OH may assign bounded native HM (Haiku XHigh) helpers on the same account and route within scope, reserve and limits. HM is not top-level and adds no review seat. |
-| opus-deep | OX: claude-opus-5-5 / xhigh | general | Use for difficult authorized analysis, implementation, or integration with interacting requirements. |
-| opus-max | OMAX: claude-opus-5-5 / max | general | Use for demanding authorized work when sustained reasoning fits the backlog, not merely to consume allowance. |
+| sonnet | CSH: claude-sonnet-5-6 / high | general | Use for scoped authorized implementation or analysis needing more judgment than a small Haiku packet. |
+| opus-medium | OM: claude-opus-5-6 / medium | general | Prefer for ordinary production, implementation and integration across related files. |
+| opus | OH: claude-opus-5-6 / high | general | Implement or review complex work. In Claude Burn only, OH may assign bounded native HM (Haiku XHigh) helpers on the same account and route within scope, reserve and limits. HM is not top-level and adds no review seat. |
+| opus-deep | OX: claude-opus-5-6 / xhigh | general | Use for difficult authorized analysis, implementation, or integration with interacting requirements. |
+| opus-max | OMAX: claude-opus-5-6 / max | general | Reserve for exceptional work with a concrete stopping condition, never just to consume allowance. |
 <!-- END GENERATED:pool:claude-burn -->
 
 ## Gemini Burn

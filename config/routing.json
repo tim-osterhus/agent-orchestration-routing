@@ -38,8 +38,8 @@
     "method": "dated-raw-pareto-frontier-with-specialist-exceptions",
     "source": "https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index",
     "methodology": "https://artificialanalysis.ai/methodology",
-    "reviewed_on": "2026-11-17",
-    "status": "19 aliases from the historical AAI v5.0.1 comparison. Astra now pins 6.3; no 6.2 results transfer. This is not an account-access test.",
+    "reviewed_on": "2026-12-22",
+    "status": "AAI v5.1: 14 exact bundled aliases on the 18-point frontier of 59 priced configurations. Not an account-access test.",
     "automatic_refresh": false,
     "bias": "default",
     "bias_options": [

@@ -14,9 +14,9 @@ The current controller owns scope, the dependency graph, integration decisions, 
 | general | SM: gpt-6.2-sol / medium | implementation, integration, qa | Implement related changes and verify their behavior against the packet contract. |
 | complex | SH: gpt-6.2-sol / high | implementation, integration, qa, spec-review | Implement or integrate changes with interacting constraints. Independently check correctness when assigned as a reviewer. |
 | debugger | SX: gpt-6.2-sol / xhigh | implementation, integration, qa | Reproduce difficult runtime failures and isolate the smallest verified fix. |
-| opus-author | OM: claude-opus-5-5 / medium | implementation, integration, qa | Own scoped changes where existing patterns, interfaces, and maintainability matter. |
-| claude-review | OH: claude-opus-5-5 / high | implementation, integration, qa, spec-review | Own architecture-sensitive work or independently assess cross-component behavior and proof. |
-| claude-deep-review | OX: claude-opus-5-5 / xhigh | qa, spec-review; independent review | Independently review systemic regressions, interactions, and gaps in final evidence. |
+| opus-author | OM: claude-opus-5-6 / medium | implementation, integration, qa | Own scoped changes where existing patterns, interfaces, and maintainability matter. |
+| claude-review | OH: claude-opus-5-6 / high | implementation, integration, qa, spec-review | Own architecture-sensitive work or independently assess cross-component behavior and proof. |
+| claude-deep-review | OX: claude-opus-5-6 / xhigh | qa, spec-review; independent review | Independently review systemic regressions, interactions, and gaps in final evidence. |
 | browser | AL: gpt-6.3-astra / low | browser; specialist | Exercise the live candidate and capture repeatable visual or interaction evidence with verified tools. |
 | reasoning | AX: gpt-6.3-astra / xhigh | research, planning, qa, spec-review | Analyze system-wide constraints and independently challenge assumptions or edge cases. |
 | fable | FH: claude-fable-5-2 / high | planning, implementation, spec-review; one-off | Reframe a stalled, high-impact approach or take one bounded escalation with the same acceptance bar. |

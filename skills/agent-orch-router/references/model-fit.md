@@ -1,6 +1,6 @@
 # Model fit and specialist evidence
 
-Read only when comparing model families or selecting a specialist. Benchmark evidence was checked 2026-11-10; practitioner notes were checked 2026-11-13. A narrow result can justify a trial, not a universal preference or new execution authority.
+Read only when comparing model families or selecting a specialist. Claude and frontier updated 2026-12-22; older specialist observations date to November 2026. A narrow result can justify a trial, not a universal preference or new execution authority.
 
 ## Family traits
 
@@ -8,13 +8,14 @@ Read only when comparing model families or selecting a specialist. Benchmark evi
 - Terra: established-pattern implementation, source-rich writing, synthesis, and visual analysis. Start at Medium, choosing effort by checked results rather than assuming High resolves a framing problem.
 - Sol 6.2: Low for clear edits, Medium for general coding and debugging, and High/XHigh for interacting constraints. Use Max for justified escalation or a designated council seat. These are routing preferences.
 - Astra 6.3: High or XHigh for difficult cross-component diagnosis, implementation, or independent analysis. Use Max when the stakes justify it. Browser work requires verified tools, not a specific Astra effort.
-- Ember and Gemini Carbon: general reasoning candidates with verified adapters. Ember is on the current frontier; Carbon remains selectable outside it.
-- Opus and Sonnet: general implementation and knowledge work. For Opus, consider OH when reproductions and edge-case coverage warrant extra diligence; OX is a candidate for deliberately exhaustive investigation. These are practitioner-informed preferences, not measured effort-specific specialties.
+- Ember and Gemini Carbon: verify adapters. The measured Ember 1.1 is not the bundled 1.0.
+- Sonnet 5.6: CSM for bounded changes and diagnosis; CSH for more demanding checks. CSX and CSMAX are explicit higher-effort options, not default escalations.
+- Opus 5.6: start scoped implementation, integration and scene work at OM. Prefer OH for complexity, visual polish and independent review; OX for coupled constraints or deep investigation. Reserve OMAX for exceptional tasks with a clear finish line. These are preferences, not measured specialties.
 - Fable: demanding reasoning, implementation, and review, including a fresh-framing trial when an approach stalls or alternatives are too similar. Check candidates against the same acceptance criteria and risk-appropriate tests. FH remains the preferred selective trial; raw AAI scores do not establish strict FH dominance over FX.
 
 Mode preferences do not establish model limitations. A designated reviewer remains independent for that assignment. A general entry may author or review.
 
-OM remains an everyday scoped-work candidate. See [Opus/Fable practitioner evidence](evidence.md#opusfable-practitioner-anecdote) for the preferences above; API benchmark costs are not subscription economics.
+See [Claude 5.6 evidence](evidence.md#claude-56) and the [earlier Opus/Fable comparison](evidence.md#opusfable-practitioner-anecdote).
 
 The [OpenAI Terra guidance](https://developers.openai.com/api/docs/guides/latest-model), [Muse model documentation](https://dev.meta.ai/docs/muse-ember), and [Gemini Carbon documentation](https://aistudio.google.com/docs/models/gemini-4-carbon) support capabilities and configuration contracts, not local account access.
 
@@ -26,10 +27,8 @@ Known workflows may be substantial. Prefer another eligible profile for unresolv
 
 | Code | Evidence type and observation | Routing limit |
 | --- | --- | --- |
-| OH | Human preference, agentic: DesignArena agentic 1459, #1, explicitly High. | Frontend/full-stack candidate. Preference Elo is not objective task success. |
 | MWM | Human preference, single-file websites: 1367, #1, 6,265 battles. | Visual website generation. Wonder API is not Wonder Full. |
 | MSX | Human preference, single-file websites: 1352, #2, 31,249 battles, explicitly XHigh. | Lower-cost UI candidate, not a Max-specific claim. |
-| CSMAX | Agentic knowledge work: AA-Briefcase 1816, #1, Max, Default Fallback. | Professional deliverables. Preserve the evaluation's fallback label. |
 | MFMAX | GDP.pdf 32.6% all-pass plus user-supplied prose/delegation preference. | GDP.pdf does not test orchestration. Prose claims remain anecdotal. Muse Code Power/Maximum access only. |
 | KK31 | Terminal-Bench 4.0: 67.2%, #1. Benchmark effort unspecified. | Choose runtime Low/High/Max explicitly. Do not invent a fixed-effort API contract. |
 | GA4H | Scale visual reasoning: HSS High 55.4%. MCP Atlas 90.7% omits effort. | Visual/MCP candidate. Do not attribute the MCP result specifically to High. |
@@ -56,7 +55,7 @@ CYBER requires approved Daybreak RED organizational access. Blue access is insuf
 
 ## Access contracts
 
-Public API IDs and efforts are documented for [Sonnet](https://platform.claude.com/docs/en/models/sonnet-5-5/overview), [Muse Wonder](https://dev.meta.ai/docs/muse-wonder), [Muse Spark](https://dev.meta.ai/docs/muse-spark), [Gemini Argon](https://aistudio.google.com/docs/models/gemini-4-argon), [Gemini Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash), [Kimi](https://huggingface.co/moonshotai/Kimi-K3.1-Pro), [DeepSeek](https://api-docs.deepseek.com/guides/thinking_mode/), and [GLM](https://docs.z.ai/guides/llm/glm-5.3).
+Public API IDs and efforts are documented for [Sonnet](https://platform.claude.com/docs/en/models/sonnet-5-6/overview), [Muse Wonder](https://dev.meta.ai/docs/muse-wonder), [Muse Spark](https://dev.meta.ai/docs/muse-spark), [Gemini Argon](https://aistudio.google.com/docs/models/gemini-4-argon), [Gemini Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash), [Kimi](https://huggingface.co/moonshotai/Kimi-K3.1-Pro), [DeepSeek](https://api-docs.deepseek.com/guides/thinking_mode/), and [GLM](https://docs.z.ai/guides/llm/glm-5.3).
 
 Muse Standard supports Spark Max. Contributor does not. Wonder Full's verified Muse Code ID is not a public API ID. Verify subscription, adapter, exact returned model/effort, tools, privacy, and account access at dispatch. Metadata does not hard-lock permissions.
 

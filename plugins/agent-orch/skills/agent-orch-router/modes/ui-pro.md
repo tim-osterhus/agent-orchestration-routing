@@ -5,11 +5,11 @@ Select explicitly for UI design, implementation, or acceptance based on the rend
 <!-- BEGIN GENERATED:pool:ui-pro -->
 | Role | Primary | Fallback 1 | Fallback 2 | Task fit |
 | --- | --- | --- | --- | --- |
-| UI Designer | `GNH` | `AH` | `OH` | Define hierarchy, flows, and states within the existing design system. |
-| UI Builder | `AM` | `GNH` | `OH` | Implement focused UI changes and verify affected states. |
-| Complex UI Builder | `AH` | `GNX` | `OX` | Own cross-component UI changes and verify end-to-end behavior. |
+| UI Designer | `OH` | `GNH` | `AH` | Define hierarchy, flows, and states within the existing design system. |
+| UI Builder | `AM` | `OM` | `GNH` | Implement focused UI changes and verify affected states. |
+| Complex UI Builder | `AH` | `OX` | `GNX` | Own cross-component UI changes and verify end-to-end behavior. |
 | Browser Operator | `AL` | `GNH` | `OH` | Use verified browser or computer tools to exercise the live candidate and capture repeatable evidence. |
-| Visual Critic | `GNX` | `AH` | `OH` | Identify concrete visual or interaction defects from rendered evidence; do not edit. |
+| Visual Critic | `GNX` | `OH` | `AH` | Identify concrete visual or interaction defects from rendered evidence; do not edit. |
 | Technical Reviewer | `SH` | `GNH` | `OH` | Independently check UI behavior, accessibility evidence, and regressions; do not edit. |
 <!-- END GENERATED:pool:ui-pro -->
 

@@ -20,8 +20,8 @@ In the three main modes and UI-Pro, each job has a primary and two ordered alter
 | --- | --- |
 | claude-fable-5-2 | FH → h |
 | claude-haiku-5-5 | HL/HMAX → l/max |
-| claude-opus-5-5 | OM/OH/OX/OMAX → m/h/x/max |
-| claude-sonnet-5-5 | CSH → h |
+| claude-opus-5-6 | OM/OH/OX/OMAX → m/h/x/max |
+| claude-sonnet-5-6 | CSM/CSH → m/h |
 | gemini-4-neon | GNM/GNH/GNX → m/h/x |
 | gemini-helium | GHM/GHH → m/h |
 | gpt-6.1-terra | TM/TH → m/h |

@@ -22,8 +22,8 @@ class SlotTests(unittest.TestCase):
 
     def test_exact_frontier_and_disjoint_specialist_catalogs(self):
         self.assertEqual(self.config["catalogs"]["frontier"],
-                         "LL LM HL TL EX EMAX TM SL TH TX SM SH SX SMAX AH AX AMAX FX FMAX".split())
-        self.assertEqual(len(self.config["catalogs"]["specialists"]), 11)
+                         "LL LM TH AL TX SM SH SX SMAX CSH OM OH OX OMAX".split())
+        self.assertEqual(len(self.config["catalogs"]["specialists"]), 9)
         self.assertEqual(len(self.config["catalogs"]["conditional"]), 3)
         all_codes = [c for group in self.config["catalogs"].values() for c in group]
         self.assertEqual(len(all_codes), len(set(all_codes)))
@@ -35,7 +35,7 @@ class SlotTests(unittest.TestCase):
                 bundle.profile(self.config, code)
         self.assertEqual(bundle.profile(self.config, "LMAX")["effort"], "max")
         self.assertEqual(bundle.profile(self.config, "GHM")["model"], "gemini-helium")
-        self.assertEqual(bundle.profile(self.config, "CSH")["model"], "claude-sonnet-5-5")
+        self.assertEqual(bundle.profile(self.config, "CSH")["model"], "claude-sonnet-5-6")
 
     def test_role_modes_preserve_order_jobs_and_exact_choices(self):
         for mode, jobs in self.config["role_modes"].items():
@@ -82,7 +82,7 @@ class SlotTests(unittest.TestCase):
                                     role="qa", author_provider=provider)
             self.assertTrue(result["choices"])
             self.assertNotEqual(result["choices"][0]["provider"], provider)
-            self.assertEqual({c["code"] for c in result["choices"]}, {"GNH", "SH", "OH"})
+            self.assertEqual({c["code"] for c in result["choices"]}, {"GNH", "SH", "OM"})
 
     def test_neon_uses_only_the_subscription_route(self):
         no_subscription = bundle.merge(self.config, {"adapters": {
@@ -285,7 +285,7 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(renderer.render(bundle.load_config(), ROOT / "skills/agent-orch-router", check=True), [])
 
     def test_overlay_drives_generation_and_drift_check(self):
-        config = bundle.merge(bundle.load_config(), {"role_modes": {"balanced": {"Builder": ["SX", "GNH", "OH"]}}})
+        config = bundle.merge(bundle.load_config(), {"role_modes": {"balanced": {"Builder": ["SX", "GNH", "OM"]}}})
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             target = root / "mode.md"

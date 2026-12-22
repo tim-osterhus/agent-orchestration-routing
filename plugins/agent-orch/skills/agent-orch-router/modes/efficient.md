@@ -6,9 +6,9 @@ Choose for scoped work with a clear finish line and focused checks. Use the orde
 | Role | Primary | Fallback 1 | Fallback 2 | Task fit |
 | --- | --- | --- | --- | --- |
 | Scout | `GHM` | `SL` | `HL` | Gather facts or evidence. Return source anchors and gaps. |
-| Builder | `SM` | `GHH` | `CSH` | Implement a scoped change and verify its behavior. |
-| Investigator | `GHH` | `SM` | `CSH` | Trace an ambiguous question and name the evidence that distinguishes explanations. |
-| Debugger | `SM` | `GHH` | `CSH` | Reproduce the failure, isolate its cause, and verify the smallest fix. |
+| Builder | `SM` | `GHH` | `CSM` | Implement a scoped change and verify its behavior. |
+| Investigator | `GHH` | `SM` | `CSM` | Trace an ambiguous question and name the evidence that distinguishes explanations. |
+| Debugger | `SM` | `GHH` | `CSM` | Reproduce the failure, isolate its cause, and verify the smallest fix. |
 | Reviewer | `GHH` | `SM` | `CSH` | Independently check a frozen candidate against requirements and raw evidence; do not edit. |
 | Browser Operator | `TM` | `GNM` | `CSH` | Use verified browser or computer tools to exercise the live candidate and capture repeatable evidence. |
 | Visual Critic | `GHH` | `TM` | `CSH` | Identify concrete visual or interaction defects from rendered evidence; do not edit. |

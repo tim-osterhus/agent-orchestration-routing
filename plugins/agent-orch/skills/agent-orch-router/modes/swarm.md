@@ -9,7 +9,7 @@ Select **Swarm** or **Gemini Gauntlet** for the base workflow. Select **Gemini G
 | --- | --- | --- | --- |
 | swarm-coordinator | GNX: gemini-4-neon / xhigh | planning; verified adapter | Coordinate native Antigravity pairs. Select Neon variants and verify each pair's evidence. |
 | codex-acceptance | SH: gpt-6.2-sol / high | qa, spec-review; independent review; explicit selection | Thorough only. Check systemic correctness, invariants, regressions, and behavioral proof outside the swarm. |
-| claude-review | OH: claude-opus-5-5 / high | qa, spec-review; independent review; explicit selection | Thorough only. Check cross-component behavior, maintainability, scope, and missing proof outside the swarm. |
+| claude-review | OH: claude-opus-5-6 / high | qa, spec-review; independent review; explicit selection | Thorough only. Check cross-component behavior, maintainability, scope, and missing proof outside the swarm. |
 <!-- END GENERATED:pool:swarm -->
 
 The table lists the fixed seats. GNX selects and starts the paired workers inside Antigravity. The offline inspector checks the fixed profiles without launching a swarm.

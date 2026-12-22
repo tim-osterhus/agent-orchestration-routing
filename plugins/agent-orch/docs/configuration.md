@@ -33,6 +33,10 @@ python3 scripts/bundle.py plugin --check
 
 Regenerate it with the same `plugin` action without `--check`. Generation copies tracked and untracked-unignored files only, so ignored local material such as `config/local.json` never enters the plugin. To try local changes without installing, start Claude Code with `claude --plugin-dir plugins/agent-orch`.
 
+## Claude 5.6 migration
+
+OM/OH/OX/OMAX and CSH/CSX/CSMAX now pin 5.6; CSM is Sonnet Medium. Haiku remains 5.5. Update saved job reorders to match the new triples before use (including Balanced Builder and Reviewer, now OM instead of OH). Exact old pins are not fallback routes. Regenerate or reinstall the plugin and reload agents after updating. Verify support in each harness.
+
 ## v0.2.0 migration
 
 - Replace `L` with `LMAX`. `LM` is Luna Medium. Use `CSH`, `CSX`, `CSMAX` instead of `CNH` (also retired: `SNH`), `SNX`, `SNMAX`. The special 100K `HK` agent is gone. `HM` means Haiku XHigh without that target.
@@ -55,7 +59,7 @@ When reading relative links from an installation, resolve the link target before
 ```json
 {
   "funding": {"claude-code": "reserve"},
-  "role_modes": {"balanced": {"Builder": ["GNH", "AM", "OH"]}},
+  "role_modes": {"balanced": {"Builder": ["GNH", "AM", "OM"]}},
   "disabled_profiles": ["MFX"]
 }
 ```
@@ -161,7 +165,7 @@ python3 scripts/bundle.py claude-plan --direct --role implementation --cwd . --p
 python3 scripts/bundle.py claude-plan --preset opus-haiku --mode opus-haiku --profile OH --role implementation --claude-mode orchestration --cwd . --prompt-file task.txt --artifacts .runs/team
 ```
 
-The optional preset defaults to permission bypass and full tools. Its approvals and tools can be overridden like any other mode. Loading it does not launch or authorize an assignment. The controller must obtain an explicit request for orchestration, and bypass needs assignment-level authorization when selected. The preset defaults to Opus 5.5 High with Haiku 5.5 XHigh workers; change these fields if your account supports other exact models.
+The optional preset defaults to permission bypass and full tools. Its approvals and tools can be overridden like any other mode. Loading it does not launch or authorize an assignment. The controller must obtain an explicit request for orchestration, and bypass needs assignment-level authorization when selected. The preset defaults to Opus 5.6 High with Haiku 5.5 XHigh workers; change these fields if your account supports other exact models.
 
 Consultation and Implementation default to 60 minutes with no turn limit. Orchestration defaults to no timeout and no turn limit. `null` is deliberate, not a missing value. A plan's timeout is metadata: the caller must enforce a non-null deadline across its owned process tree. Actual execution limits and account errors still apply. Resumes share the original assignment deadline if one exists.
 

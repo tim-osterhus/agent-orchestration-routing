@@ -103,17 +103,17 @@
       "Builder": [
         "SM",
         "GHH",
-        "CSH"
+        "CSM"
       ],
       "Investigator": [
         "GHH",
         "SM",
-        "CSH"
+        "CSM"
       ],
       "Debugger": [
         "SM",
         "GHH",
-        "CSH"
+        "CSM"
       ],
       "Reviewer": [
         "GHH",
@@ -140,7 +140,7 @@
       "Builder": [
         "AM",
         "GNH",
-        "OH"
+        "OM"
       ],
       "Expert Builder": [
         "AH",
@@ -150,17 +150,17 @@
       "Investigator": [
         "GNH",
         "AM",
-        "OH"
+        "OM"
       ],
       "Debugger": [
         "SX",
         "GNH",
-        "OH"
+        "OM"
       ],
       "Reviewer": [
         "GNH",
         "SH",
-        "OH"
+        "OM"
       ],
       "Architect": [
         "AH",
@@ -212,7 +212,7 @@
       "Architect": [
         "AMAX",
         "GNX",
-        "FH"
+        "OX"
       ],
       "Browser Operator": [
         "AM",
@@ -227,19 +227,19 @@
     },
     "ui-pro": {
       "UI Designer": [
+        "OH",
         "GNH",
-        "AH",
-        "OH"
+        "AH"
       ],
       "UI Builder": [
         "AM",
-        "GNH",
-        "OH"
+        "OM",
+        "GNH"
       ],
       "Complex UI Builder": [
         "AH",
-        "GNX",
-        "OX"
+        "OX",
+        "GNX"
       ],
       "Browser Operator": [
         "AL",
@@ -248,8 +248,8 @@
       ],
       "Visual Critic": [
         "GNX",
-        "AH",
-        "OH"
+        "OH",
+        "AH"
       ],
       "Technical Reviewer": [
         "SH",
@@ -281,6 +281,13 @@
         "profile": "MFX",
         "fit": "Optional specialist deeper visual or artifact QA; not a required seat.",
         "job": "Visual Critic"
+      }
+    ],
+    "performance": [
+      {
+        "profile": "FH",
+        "fit": "Explicit alternate framing for a stalled design; not an automatic fallback.",
+        "job": "Architect"
       }
     ]
   },
@@ -593,7 +600,7 @@
       },
       {
         "slot": "opus-medium",
-        "fit": "Keep asset imports, manifests, and scene assembly maintainable."
+        "fit": "Build a cohesive browser experience across scene assembly, gameplay feedback and visual presentation. Keep imports and manifests maintainable."
       },
       {
         "slot": "fable",
@@ -643,11 +650,11 @@
       },
       {
         "slot": "opus-author",
-        "fit": "Serve as an alternate author for substantial engine behavior or tooling."
+        "fit": "Compose scenes, author procedural assets and polish animation, engine behavior or tooling. Verify the intended view in motion."
       },
       {
         "slot": "opus-deep",
-        "fit": "Handle difficult integration or independently verify the final artifact."
+        "fit": "Resolve coupled geometry, camera, motion and integration problems, or independently verify a final artifact you did not author."
       },
       {
         "slot": "broad",
@@ -693,7 +700,7 @@
       },
       {
         "slot": "opus-deep",
-        "fit": "`claude-opus-5-5` at `xhigh`. Required decision member.",
+        "fit": "`claude-opus-5-6` at `xhigh`. Required decision member.",
         "roles": [
           "research",
           "planning",
@@ -726,7 +733,7 @@
       },
       {
         "slot": "opus-deep",
-        "fit": "`claude-opus-5-5` at `xhigh`. Required decision member.",
+        "fit": "`claude-opus-5-6` at `xhigh`. Required decision member.",
         "roles": [
           "research",
           "planning",
@@ -815,7 +822,7 @@
       },
       {
         "slot": "opus-medium",
-        "fit": "Use for general-purpose authorized implementation and integration spanning related files."
+        "fit": "Prefer for ordinary production, implementation and integration across related files."
       },
       {
         "slot": "opus",
@@ -827,7 +834,7 @@
       },
       {
         "slot": "opus-max",
-        "fit": "Use for demanding authorized work when sustained reasoning fits the backlog, not merely to consume allowance."
+        "fit": "Reserve for exceptional work with a concrete stopping condition, never just to consume allowance."
       }
     ],
     "gemini-burn": [
