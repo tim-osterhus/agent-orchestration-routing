@@ -20,27 +20,19 @@ The supplied Consultation example uses restricted configuration, explicit read t
 
 Implementation defaults to permission bypass and the full tool pool without suppressing normal configuration. Choose narrower controls, such as auto or plan mode, and tool allow/deny lists as needed. A configured host prompt target needs a responder. Native workers are subject to host inheritance and managed controls.
 
-Orchestration requires an explicit user request. Its preset uses bypass unless overridden. Obtain explicit assignment-level authorization for that workflow. Do not combine bypass with restricted mode or use safe mode when custom agents are needed. A Haiku worker can inherit available tools or a configured subset. Child permission labels do not restore checks under a bypass parent.
+Orchestration requires an explicit request. Any eligible Claude controller may work directly or delegate at its discretion. The base configuration uses auto permissions. The optional Opus/Haiku preset limits controllers to OH/OX and supplies a Haiku XHigh worker by default. Its bypass setting requires explicit assignment-level authorization. Child permission labels do not restore checks under a bypass parent.
 
-Provide this orchestration work-order instruction:
-
-```text
-Delegate basic, bounded, and parallelizable work to the configured Haiku worker.
-Use its exact model and effort. Keep very complex reasoning, architecture,
-difficult debugging, and integration with the Opus controller. Give workers
-disjoint ownership and acceptance checks. Share an explicit deadline only when
-provided; otherwise there is no default timeout. Return worker evidence and
-check it independently. Stop owned workers when completed or cancelled.
-Pass all assignment fences, limits, and remaining deadlines to descendants.
-Under positive caps, delegate only within parent-allocated remaining capacity;
-without allocation, return a capacity request instead of launching helpers.
-Null/omitted caps impose no allocation gate. Review helpers receive neutral
-packets and add no votes.
-```
+Include the generated `work_order_requirement` in the prompt. Supply the permitted profiles, exclusions, and remaining limits. Honor exact pins. Retain personal responsibility for integration or an independent verdict; helpers do not provide separate votes.
 
 ## Deadlines and recovery
 
-The configuration is the single timeout source. `timeout_seconds: null` means no skill-imposed timer for the controller, workers, or resumes. Positive values are whole-assignment deadlines, not new budgets per worker or resume. `max_turns: null` means omit both main-session `--max-turns` and subagent `maxTurns`.
+The caller enforces the plan. `timeout_seconds` caps total assignment time; `idle_timeout_seconds` caps consecutive inactivity. Null disables only that timer. Respect the earliest applicable limit, including explicit deadlines. Never reset budgets merely because of a resume, retry or worker launch. Null `max_turns` omits both turn caps.
+
+For an idle limit, preflight the plan's [streaming flags](https://code.claude.com/docs/en/headless). Start a monotonic timer at launch. Use `ClaudeIdleTimer(plan["idle_timeout_seconds"])` from `scripts/bundle.py` or equivalent:
+
+1. Bound each wait for output or process exit by `timer.remaining()` and any earlier deadline. Drain stderr separately. A silent stream must still time out.
+2. Save stdout as private JSONL. Feed each parsed event to `timer.observe(event)`. New model output, tool calls and results, including subagent work, reset inactivity. Call `timer.progress()` for other verified advances such as new build output or completed test cases. Mere process existence, elapsed-tool heartbeats, keepalives, retry notices and status polling do not count.
+3. Save the terminal `result` event as `result_file` and verify it against the session and exit status. Missing results are incomplete. On timeout, stop only the owned tree, preserve partial output and report idle expiry separately from a hard deadline. If the caller cannot monitor activity, report that gap before launch rather than imposing a wall-clock cutoff.
 
 The caller must enforce a configured deadline on the exact owned process group/tree and stop its descendants on expiry or cancellation. An output-yield interval is not a job deadline. Do not promise detached lifetime or automatic continuation without a tested owner-specific callback. When no safe lifetime mechanism exists, report the limitation rather than inventing one.
 

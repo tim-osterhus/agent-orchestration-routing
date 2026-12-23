@@ -106,11 +106,12 @@
         "restricted": false,
         "suppress_mcp": false,
         "no_chrome": false,
-        "timeout_seconds": 3600,
+        "timeout_seconds": null,
+        "idle_timeout_seconds": 3600,
         "max_turns": null
       },
       "orchestration": {
-        "enabled": false,
+        "enabled": true,
         "permission_mode": "auto",
         "permission_prompts": "none",
         "tools": "default",

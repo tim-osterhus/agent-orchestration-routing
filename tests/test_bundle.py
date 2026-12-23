@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("bundle", ROOT / "scripts/bundle.py")
@@ -32,7 +33,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_default_config_and_standard_catalog(self):
         self.assertEqual(self.config["controller_design"], "codex-first")
-        self.assertFalse(self.config["claude"]["modes"]["orchestration"]["enabled"])
+        self.assertTrue(self.config["claude"]["modes"]["orchestration"]["enabled"])
         self.assertEqual(bundle.profile(self.config, "CSX")["effort"], "xhigh")
         self.assertEqual(bundle.profile(self.config, "CSX")["model"], "claude-sonnet-5-6")
         self.assertTrue(all(item["service_tier"] == "standard" for item in self.config["profiles"].values()
@@ -233,8 +234,9 @@ class RoutingTests(unittest.TestCase):
 
     def test_invalid_deadlines_and_concurrency(self):
         for value in (0, -1, True, "3600"):
-            with self.assertRaises(ValueError):
-                bundle.validate(bundle.merge(self.config, {"claude": {"modes": {"implementation": {"timeout_seconds": value}}}}))
+            for field in ("timeout_seconds", "idle_timeout_seconds"):
+                with self.assertRaises(ValueError):
+                    bundle.validate(bundle.merge(self.config, {"claude": {"modes": {"implementation": {field: value}}}}))
         with self.assertRaises(ValueError):
             bundle.validate(bundle.merge(self.config, {"max_parallel_workers": 0}))
 
@@ -245,8 +247,8 @@ class RoutingTests(unittest.TestCase):
             self.resolve(mode="opus-haiku", code="OH", claude_mode="orchestration")
 
     def test_no_silent_orchestration_or_model_substitution(self):
-        with self.assertRaisesRegex(ValueError, "disabled"):
-            self.resolve(code="OH", role_override=True, claude_mode="orchestration")
+        with self.assertRaisesRegex(ValueError, "role/lifecycle"):
+            self.resolve(code="OH", role="frontend", claude_mode="orchestration")
         with self.assertRaisesRegex(ValueError, "role/lifecycle"):
             self.resolve(code="OH", role="frontend")
         result = self.resolve(code="OM", role="frontend")
@@ -636,6 +638,25 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(self.value(plan["argv"], "--model"), "claude-opus-5-6")
             self.assertEqual(self.value(plan["argv"], "--effort"), "xhigh")
 
+    def test_adaptive_orchestration_keeps_exact_eligible_controller(self):
+        for mode, code, role in [("efficient", "CSM", "implementation"),
+                                 ("balanced", "OM", "implementation"),
+                                 ("efficient", "HL", "research"),
+                                 ("performance", "FH", "planning"),
+                                 ("performance", "OH", "implementation"),
+                                 ("performance", "OX", "implementation")]:
+            plan = self.plan(mode=mode, code=code, role=role, claude_mode="orchestration")
+            profile = bundle.profile(self.config, code)
+            for key in ("model", "effort"):
+                self.assertEqual(self.value(plan["argv"], "--" + key), profile[key])
+            self.assertNotIn("--agents", plan["argv"])
+            self.assertNotIn("haiku-worker", plan["work_order_requirement"])
+            self.assertIn("at your discretion", plan["work_order_requirement"])
+            self.assertIn("assignment-wide limits", plan["work_order_requirement"])
+            self.assertIn("explicit user authorization for orchestration", plan["required_checks"])
+            self.assertIsNone(plan["timeout_seconds"])
+            self.assertIsNone(plan["idle_timeout_seconds"])
+
     def test_orchestration_plan_requires_assignment_wide_capacity_handoff(self):
         base = bundle.load_config(presets=["opus-haiku"])
         for caps in ({key: None for key in bundle.LIMIT_KEYS},
@@ -665,6 +686,8 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("--safe-mode", args)
         self.assertNotIn("maxTurns", definitions["review-worker"])
         self.assertEqual(plan["timeout_seconds"], 3600)
+        self.assertIsNone(plan["idle_timeout_seconds"])
+        self.assertEqual(self.value(args, "--output-format"), "json")
 
     def test_council_plans_preserve_configurable_permissions_and_lifecycle(self):
         config = bundle.merge(self.config, {"claude": {"modes": {"consultation": {
@@ -700,10 +723,49 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(self.value(plan["argv"], "--tools"), "default")
         self.assertNotIn("--restricted", plan["argv"])
         self.assertNotIn("--max-turns", plan["argv"])
-        self.assertEqual(plan["timeout_seconds"], 3600)
+        self.assertIsNone(plan["timeout_seconds"])
+        self.assertEqual(plan["idle_timeout_seconds"], 3600)
+        self.assertEqual(self.value(plan["argv"], "--output-format"), "stream-json")
+        self.assertIn("--verbose", plan["argv"])
+        self.assertIn("--include-partial-messages", plan["argv"])
+        self.assertIn("--forward-subagent-text", plan["argv"])
+        self.assertTrue(plan["stdout_file"].endswith("events.jsonl"))
+        self.assertTrue(plan["result_file"].endswith("result.json"))
         review = self.plan(code="OH", role="qa")
         self.assertIn("--dangerously-skip-permissions", review["argv"])
         self.assertEqual(self.value(review["argv"], "--tools"), "default")
+
+    def test_idle_window_survives_long_work_but_not_heartbeats(self):
+        plan = self.plan(code="OM")
+        with patch.object(bundle.time, "monotonic", return_value=0) as clock:
+            timer = bundle.ClaudeIdleTimer(plan["idle_timeout_seconds"])
+            clock.return_value = 3000
+            timer.observe({"type": "stream_event", "event": {"type": "content_block_delta"}})
+            clock.return_value = 6000
+            timer.observe({"type": "user", "message": {"content": [{"type": "tool_result"}]}})
+            clock.return_value = 9000
+            timer.observe({"type": "assistant", "parent_tool_use_id": "child", "message": {"content": ["output"]}})
+            clock.return_value = 12000
+            timer.progress()
+            clock.return_value = 15599
+            for event in [{"type": "system", "subtype": "api_retry"}, {"type": "keep_alive"},
+                          {"type": "tool_progress", "elapsed_time_seconds": 900}]:
+                timer.observe(event)
+            self.assertEqual(timer.remaining(), 1)
+            clock.return_value = 15600
+            with self.assertRaises(TimeoutError):
+                timer.remaining()
+            with self.assertRaises(TimeoutError):
+                timer.progress()
+
+    def test_idle_and_total_limits_are_independent(self):
+        for idle in (None, 900):
+            cfg = bundle.merge(self.config, {"claude": {"modes": {"implementation": {
+                "timeout_seconds": 7200, "idle_timeout_seconds": idle}}}})
+            plan = self.plan(config=cfg, code="OM", resume="12345678-1234-4234-8234-123456789abc")
+            self.assertEqual(plan["timeout_seconds"], 7200)
+            self.assertEqual(plan["idle_timeout_seconds"], idle)
+            self.assertEqual(self.value(plan["argv"], "--output-format"), "stream-json" if idle else "json")
 
     def test_custom_consultation_approvals_and_reviewer_tools(self):
         config = bundle.merge(self.config, {"claude": {"modes": {"consultation": {
@@ -894,7 +956,8 @@ class PlanTests(unittest.TestCase):
                 plan = self.plan(variant=variant, code=code, role="frontend", allow_out_of_pool=True, role_override=True)
                 self.assertEqual(self.value(plan["argv"], "--model"), "claude-fable-5-2")
                 self.assertEqual(self.value(plan["argv"], "--effort"), effort)
-                self.assertEqual(plan["timeout_seconds"], 3600)
+                self.assertIsNone(plan["timeout_seconds"])
+                self.assertEqual(plan["idle_timeout_seconds"], 3600)
                 self.assertIn("--dangerously-skip-permissions", plan["argv"])
 
     def test_cli_variant_bias_and_preset_combinations(self):

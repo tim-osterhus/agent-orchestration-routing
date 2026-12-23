@@ -10,7 +10,7 @@ Muse and Gemini use separately verified external adapters under either host desi
 | Native workers | Codex subagents | Claude Agent workers | Pinned Claude and Codex profile agents |
 | Secondary provider | Claude through `claude-delegation` | Codex through a bounded `codex exec` session | None; Codex runs through app-server relay agents |
 | Optional cross-provider review | Read-only Claude consultation | Read-only Codex worker | Claude or Codex profile agent in a review role |
-| Optional team | External Opus controller plus Haiku workers | Native Opus controller plus Haiku workers | Native Opus controller plus Haiku workers |
+| Optional team | Eligible Claude controller with discretionary helpers | Native Claude delegation | Native Claude delegation subject to plugin limits |
 | Integration owner | Codex controller | Claude controller | Claude controller |
 
 Host design does not change shared mode rosters. For example, `--design claude-first --mode balanced --profile OM` resolves a native Claude worker. Require author-independent acceptance. Thorough explicitly adds cross-provider review.
@@ -19,7 +19,7 @@ Burn mode names select the allowance provider, not the controller. `codex-burn` 
 
 ## Codex-first
 
-This is the default and follows the source router's architecture. Invoke the router in a Codex chat. Use native model/effort controls for eligible Codex workers. Use the Claude companion for independent Claude consultation or authored work. The optional Opus/Haiku preset permits a Claude-led subtree only when explicitly requested.
+This is the default and follows the source router's architecture. Invoke the router in a Codex chat. Use native model/effort controls for eligible Codex workers. Use the Claude companion for independent Claude consultation or authored work. Explicit Orchestration allows any eligible Claude profile to manage its assignment; the optional Opus/Haiku preset specifies a particular team.
 
 The Codex controller retains task authority and final acceptance. Give Claude assignments bounded packets, disjoint write ownership, and evidence contracts. Claude helpers may delegate within selected permissions, tools, pool, and role fences without a router-imposed leaf-only rule. Do not let them start a second Codex controller or delegate through unrelated chats. Native service-tier inheritance and browser access must be checked rather than assumed.
 

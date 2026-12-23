@@ -1,6 +1,6 @@
 ---
 name: claude-delegation
-description: Explicit-only headless Claude Code consultation, implementation, or opt-in Opus/Haiku orchestration using the user's signed-in subscription and shared bundle configuration.
+description: Explicit-only headless Claude Code consultation, implementation, or opt-in adaptive orchestration using the user's signed-in subscription and shared bundle configuration.
 ---
 
 # Claude Delegation
@@ -9,11 +9,11 @@ Use only when the user requests Claude involvement, directly or through an expli
 
 Router-driven work retains the selected variant and mode. Read [routing policy](../agent-orch-router/references/routing-policy.md) for burn gating or an explicit on-call trial. Before burn launch, establish the intended account, endpoint, and authorized backlog. Burn eligibility does not enable Orchestration or change the selected permissions. Honor runtime, provider, project, and configured limits across descendants. Claude helpers inherit the selected tools, permissions, pool, and scope. Native Claude workers under Claude-first do not require a second CLI controller.
 
-Read [the launch contract](references/headless-cli.md). Resolve model, effort, tools, timeouts, turn limits, and worker settings from [shared configuration](../../config/routing.json), [profiles](../../config/models.json), [roles](../../config/roles.json) and the selected preset. Default profile: OH. Consultation/Implementation default to 3600 seconds; Orchestration has no default timeout. No mode has a default turn cap. Do not duplicate deadline constants in the router or silently add them to workers/resumes.
+Read [the launch contract](references/headless-cli.md). Resolve model, effort, tools, timeouts, turn limits, and worker settings from [shared configuration](../../config/routing.json), [profiles](../../config/models.json), [roles](../../config/roles.json) and the selected preset. Default profile: OH. Consultation defaults to 60 minutes total; Implementation to 60 minutes of inactivity with no elapsed-time cap; Orchestration to neither. No mode has a default turn cap.
 
 - **Consultation defaults:** Read/Glob/Grep with optional reviewers using the same read tools. Configure reviewer tools, model, prompt, and permission mode independently. Authorized test execution can use an explicit tool/approval override rather than a mandatory role change.
 - **Implementation defaults:** full built-in tools and permission bypass for trusted workspaces. Normal configured integrations may load. Select narrower permissions when required. Implementation launch settings alone do not authorize editing a review assignment.
-- **Orchestration:** disabled in the base configuration. The optional Opus/Haiku preset defaults to bypass, but its permission mode and worker tools are configurable. Bypass requires explicit assignment-level authorization. The Opus controller delegates basic and parallelizable work to the configured Haiku worker, defaulting to Haiku 5.5 XHigh. Opus retains very complex reasoning and integration. The entire team shares an explicit deadline if supplied; otherwise it has none.
+- **Orchestration:** any eligible Claude profile may lead its assignment. Work directly or delegate useful independent tasks to native Claude subagents at the controller's discretion. Choose eligible models and efforts within the assignment's boundaries. Only the optional Opus/Haiku preset fixes the team structure. Permission bypass requires explicit assignment-level authorization.
 
 These mode names describe workflows, not immutable permission boundaries. Validation rejects invalid controls and native incompatibilities, not an operator's supported approval choice. No mode automatically escalates after a denial. Task scope remains separate from tool availability.
 

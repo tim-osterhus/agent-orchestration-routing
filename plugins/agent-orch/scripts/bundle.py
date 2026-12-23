@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -268,6 +269,8 @@ def validate(config):
         for field in ("timeout_seconds", "max_turns"):
             value = mode[field]
             require(value is None or type(value) is int and value > 0, f"Invalid {field} for {name}")
+        idle = mode.get("idle_timeout_seconds")
+        require(idle is None or type(idle) is int and idle > 0, f"Invalid idle_timeout_seconds for {name}")
         require(mode["permission_mode"] in PERMISSION_MODES, f"Invalid permissions for {name}")
         require(mode["permission_prompts"] in {"none", "host"}, f"Invalid prompt handling for {name}")
         require(valid_tools(mode["tools"]), f"Invalid tool list for {name}")
@@ -281,12 +284,16 @@ def validate(config):
             require(type(reviewer["enabled"]) is bool and valid_tools(reviewer["tools"]), "Invalid reviewer configuration")
             require(reviewer["permission_mode"] in PERMISSION_MODES and reviewer["model"], "Invalid reviewer mode/model")
             require(isinstance(reviewer.get("prompt"), str) and reviewer["prompt"].strip(), "Missing reviewer prompt")
-        if name == "orchestration" and mode.get("enabled"):
+        if name == "orchestration":
+            require(type(mode.get("enabled")) is bool, "Invalid orchestration enablement")
+            if not mode["enabled"] or not {"worker", "controller_profiles", "nested_delegation"}.intersection(mode):
+                continue
+            require(mode.get("controller_profiles"), "Missing orchestration controllers")
+            require(isinstance(mode.get("worker"), dict), "Missing orchestration worker")
             worker = mode["worker"]
             require(worker["effort"] in EFFORTS - {"ultra"} and worker["model"], "Invalid orchestration worker")
             require(valid_tools(worker["tools"]), "Invalid orchestration worker tools")
-            require(type(mode["nested_delegation"]) is bool, "Invalid nested-delegation setting")
-            require(mode["controller_profiles"], "Missing orchestration controllers")
+            require(type(mode.get("nested_delegation")) is bool, "Invalid nested-delegation setting")
             for code in mode["controller_profiles"]:
                 require(profile(config, code)["provider"] == "claude", "Orchestration controller must be Claude")
     return config
@@ -443,7 +450,8 @@ def resolve(config, *, mode=None, code=None, slot=None, role=None, design=None, 
             require(selected_mode in config["claude"]["modes"], "Unknown Claude mode")
             settings = deepcopy(config["claude"]["modes"][selected_mode])
             if selected_mode == "orchestration":
-                require(settings.get("enabled"), "Orchestration is disabled; select an opt-in preset")
+                require(settings.get("enabled"), "Orchestration is disabled by configuration")
+            if selected_mode == "orchestration" and "worker" in settings:
                 require(candidate in settings["controller_profiles"], "Profile cannot control this orchestration preset")
                 worker = settings["worker"]
                 for disabled in config["disabled_profiles"]:
@@ -475,6 +483,38 @@ def resolve(config, *, mode=None, code=None, slot=None, role=None, design=None, 
             result["burn"]["out_of_provider_exception"] = True
             result["notice"] += " Explicit cross-provider exception. The selected burn account does not apply to this worker."
     return result
+
+
+class ClaudeIdleTimer:
+    """Caller-side timer for a streamed plan. Never starts or stops a process."""
+
+    def __init__(self, seconds):
+        self.seconds = seconds
+        self.last_activity = time.monotonic()
+
+    def remaining(self):
+        remaining = self.seconds - (time.monotonic() - self.last_activity)
+        if remaining <= 0:
+            raise TimeoutError("Claude idle timeout")
+        return remaining
+
+    def progress(self):
+        """Also usable for independently verified progress of an owned tool."""
+        self.remaining()  # Late activity cannot revive an expired run.
+        self.last_activity = time.monotonic()
+
+    def observe(self, event):
+        self.remaining()
+        kind = event.get("type")
+        if kind == "stream_event":
+            partial = event["event"]
+            if partial["type"] in {"content_block_start", "content_block_delta"}:
+                self.progress()
+        elif kind == "assistant" and not event.get("error") and event["message"].get("content"):
+            self.progress()
+        elif kind == "user" and any(isinstance(block, dict) and block.get("type") == "tool_result"
+                                    for block in event["message"].get("content", [])):
+            self.progress()
 
 
 def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
@@ -551,7 +591,7 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
                 args += ["--tools", "default" if tools == "default" else ",".join(tools)]
         else:
             args += ["--tools", "default" if settings["tools"] == "default" else ",".join(settings["tools"])]
-            if choice["claude_mode"] == "orchestration":
+            if choice["claude_mode"] == "orchestration" and "worker" in settings:
                 worker = settings["worker"]
                 definition = {"description": "Bounded orchestration worker", "prompt": "Complete the assigned work and checks. Preserve ownership. Return evidence. Escalate very complex work to the controller. Share a supplied deadline; otherwise no default timeout applies. Stop on cancellation.",
                               "model": worker["model"], "effort": worker["effort"]}
@@ -562,8 +602,16 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
                 if settings["max_turns"] is not None:
                     definition["maxTurns"] = settings["max_turns"]
                 args += ["--agents", json.dumps({"haiku-worker": definition})]
-                plan["work_order_requirement"] = "Delegate basic and parallelizable work to haiku-worker at the configured model/effort. The Opus controller retains very complex work and integration. Pass inherited mode/pool/role, scope, ownership, permissions, tools, context isolation, neutral-review requirements, remaining deadlines, assignment-wide limits, and allocated delegation capacity to descendants. Under positive caps, use only parent-allocated remaining worker/external-session capacity; without allocation, return a capacity request instead of launching helpers. Null/omitted caps impose no allocation gate or quota. Helpers add no votes."
-                plan["required_checks"] += ["explicit user authorization for orchestration", "worker model and effort"]
+            if choice["claude_mode"] == "orchestration":
+                policy = ("Delegate basic and parallelizable work to haiku-worker at the configured model/effort. The Opus controller retains very complex work and integration."
+                          if "worker" in settings else
+                          "Work directly or use native Claude subagents at your discretion. Choose eligible models and efforts for the work. Honor exact pins and disabled profiles.")
+                plan["work_order_requirement"] = (
+                    policy + " Pass inherited mode/pool/role, scope, ownership, permissions, tools, context isolation, "
+                    "neutral-review requirements, remaining deadlines, assignment-wide limits, and allocated delegation capacity to descendants. "
+                    "Under positive caps, use only parent-allocated remaining worker/external-session capacity; without allocation, return a capacity request instead of launching helpers. "
+                    "Null/omitted caps impose no allocation gate or quota. Helpers add no votes.")
+                plan["required_checks"] += ["explicit user authorization for orchestration", "worker model and effort if delegated"]
         if settings["permission_mode"] == "bypassPermissions":
             args += ["--dangerously-skip-permissions"]
             plan["required_checks"].append(
@@ -575,7 +623,16 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
             args += ["--allowedTools", *settings["allowed_tools"]]
         if settings["disallowed_tools"]:
             args += ["--disallowedTools", *settings["disallowed_tools"]]
-        args += ["--permission-prompts", settings["permission_prompts"], "--output-format", "json"]
+        args += ["--permission-prompts", settings["permission_prompts"]]
+        plan["idle_timeout_seconds"] = settings.get("idle_timeout_seconds")
+        if plan["idle_timeout_seconds"] is not None:
+            args += ["--output-format", "stream-json", "--verbose", "--include-partial-messages", "--forward-subagent-text"]
+            plan["result_file"] = plan["stdout_file"]
+            plan["stdout_file"] = str(Path(artifacts) / "events.jsonl")
+            plan["required_checks"] += ["enforce idle_timeout_seconds on meaningful progress, not keepalives",
+                                        "save the terminal result event to result_file and verify session and exit status"]
+        else:
+            args += ["--output-format", "json"]
         if settings["permission_prompts"] == "host":
             plan["required_checks"].append("configured host permission responder is available")
         if settings["permission_mode"] in {"auto", "acceptEdits", "bypassPermissions"}:

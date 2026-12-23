@@ -167,12 +167,13 @@ Use an actual self-contained task file and existing workspace. For example, if a
 python3 scripts/bundle.py claude-plan --profile OM --role qa --cwd . --prompt-file task.txt --artifacts .runs/review
 python3 scripts/bundle.py claude-plan --profile OM --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
 python3 scripts/bundle.py claude-plan --direct --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
+python3 scripts/bundle.py claude-plan --mode balanced --profile OM --role implementation --claude-mode orchestration --cwd . --prompt-file task.txt --artifacts .runs/adaptive
 python3 scripts/bundle.py claude-plan --preset opus-haiku --mode opus-haiku --profile OH --role implementation --claude-mode orchestration --cwd . --prompt-file task.txt --artifacts .runs/team
 ```
 
-The optional preset defaults to permission bypass and full tools. Its approvals and tools can be overridden like any other mode. Loading it does not launch or authorize an assignment. The controller must obtain an explicit request for orchestration, and bypass needs assignment-level authorization when selected. The preset defaults to Opus 5.6 High with Haiku 5.5 XHigh workers; change these fields if your account supports other exact models.
+Choose `--claude-mode orchestration` explicitly for any eligible Claude profile. It uses auto permissions by default. The controller can work alone or choose native subagents and efforts within the assignment's scope and pool. The optional `opus-haiku` preset instead restricts controllers to OH/OX and configures Haiku XHigh workers, full tools and permission bypass. Bypass needs assignment-level authorization.
 
-Consultation and Implementation default to 60 minutes with no turn limit. Orchestration defaults to no timeout and no turn limit. `null` is deliberate, not a missing value. A plan's timeout is metadata: the caller must enforce a non-null deadline across its owned process tree. Actual execution limits and account errors still apply. Resumes share the original assignment deadline if one exists.
+Implementation has no default elapsed-time cap. Its `idle_timeout_seconds` defaults to 3600: monitor the streamed `events.jsonl`, reset only on actual progress, and extract the terminal event into `result.json`. Consultation defaults to 3600 seconds total. Orchestration defaults to neither timeout. All three omit turn limits by default. The inspector does not run processes: the caller enforces inactivity and any explicit `timeout_seconds` deadline, whichever expires first, across the owned tree and resumes.
 
 Balanced permits general-purpose Opus implementation and independent review in eligible jobs. An author needs fresh independent acceptance, not a provider-based implementation exception. Standalone `--direct` calls have no router pool. They use the companion's configured default model and the user's assigned role, not an exception to an active router. Do not add `--direct` to evade restrictions while the router remains active.
 
