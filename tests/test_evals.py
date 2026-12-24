@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,6 +41,34 @@ class EvalTests(unittest.TestCase):
         config["claude"]["modes"]["implementation"]["lean_jobs"] = []
         failed = {row["family"] for row in evals.evaluate(self.suite, config) if row["status"] == "FAIL"}
         self.assertEqual(failed, {"review-launch"})
+
+    def test_replay_counts_only_governed_controller_turns_in_scope(self):
+        spec = importlib.util.spec_from_file_location("router_replay", ROOT / "evals/replay.py")
+        replay = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(replay)
+        def line(kind, stamp="2026-12-02T00:00:00Z", **payload):
+            return json.dumps({"timestamp": stamp, "type": kind, "payload": payload})
+        def session(cwd, source="vscode", prompt="$agent-orch-router go", stamp="2026-12-02T00:00:00Z"):
+            out = [line("session_meta", stamp, cwd=cwd, source=source), line("event_msg", stamp, type="task_started"),
+                   line("response_item", stamp, type="message", role="user", content=prompt)]
+            for index in range(14):
+                name = "wait_agent" if index == 13 else "exec"
+                out.append(line("response_item", stamp, type="function_call", name=name, arguments="{}"))
+                out.append(line("event_msg", stamp, type="token_count", info={
+                    "total_token_usage": {"total_tokens": (index + 1) * 150_000},
+                    "last_token_usage": {"input_tokens": 149_000, "output_tokens": 1_000}}))
+            return "\n".join(out) + "\n"
+        with tempfile.TemporaryDirectory() as folder:
+            def result(text):
+                path = Path(folder) / "rollout.jsonl"
+                path.write_text(text)
+                return replay.measure((path, "2026-12-01", "2026-12-31", {"/project"}))
+            counted = result(session("/project"))
+            self.assertEqual((counted["turns"], counted["requests"], counted["tokens"]), (1, 14, 2_100_000))
+            self.assertEqual((counted["wait_tokens"], counted["late_direct_tokens"]), (150_000, 150_000))
+            for text in (session("/other"), session("/project", source={"subagent": {}}), "",
+                         session("/project", prompt="unrelated"), session("/project", stamp="2026-11-02T00:00:00Z")):
+                self.assertEqual(result(text)["tokens"], 0)
 
 
 if __name__ == "__main__":

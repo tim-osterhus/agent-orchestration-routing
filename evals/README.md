@@ -14,6 +14,14 @@ Cases come from router work between November 24 and December 24, 2026. Only roun
 | `capability-guard` | holdout | Jobs that may need integrations keep them. |
 | `live-quality` | holdout | Review accuracy and handoff quality. Requires authorized model runs. |
 
+## Measuring after adoption
+
+`python3 evals/replay.py --cwd <project folder> --since YYYY-MM-DD --until YYYY-MM-DD` reads local Codex sessions started in that folder and prints counts for router-governed controller turns. Compressed sessions need the `zstd` command. Compare a period before the change with one after it:
+
+- `late_direct_share`: tokens spent in direct runs past the handoff threshold. It was 0.358 in the baseline sample.
+- `wait_share`: tokens spent on requests that only wait. Baseline 0.132.
+- `tokens_per_turn`: baseline 22.0 million. It varies with the work, so do not read it alone.
+
 ## Reading the numbers
 
 - Token changes are replays of measured request counts and context sizes. They assume the same work gets done, so they are estimates, not observed savings.
