@@ -592,7 +592,7 @@ class PlanTests(unittest.TestCase):
     def test_lean_jobs_drop_unused_listings_only_for_reviewer(self):
         flags = {"--disable-slash-commands", "--strict-mcp-config", "--no-chrome"}
         def argv(config, **kwargs):
-            resolved = bundle.resolve(config, mode="balanced", code="OM", **kwargs)
+            resolved = bundle.resolve(config, **{"mode": "balanced", "code": "OM", **kwargs})
             return bundle.launch_plan(resolved, self.cwd, self.prompt, self.artifacts)["argv"]
         config = bundle.load_config()
         for mode in ("implementation", "orchestration"):
@@ -600,7 +600,11 @@ class PlanTests(unittest.TestCase):
             self.assertLessEqual(flags, set(lean))
             self.assertEqual(lean[lean.index("--tools") + 1], "default")
             self.assertFalse(flags & set(argv(config, job="Builder", claude_mode=mode)))
+            self.assertFalse(flags & set(argv(config, job="Visual Critic", code="OH", claude_mode=mode)))
         self.assertLessEqual(flags, set(argv(config, role="qa")))
+        config["claude"]["modes"]["implementation"]["lean_jobs"] = ["Visual Critic"]
+        self.assertLessEqual(flags, set(argv(config, job="Visual Critic", code="OH")))
+        self.assertFalse(flags & set(argv(config, job="Reviewer")))
         config["claude"]["modes"]["implementation"]["lean_jobs"] = []
         self.assertFalse(flags & set(argv(config, job="Reviewer")))
         config["claude"]["modes"]["implementation"]["lean_jobs"] = ["Unknown job"]
