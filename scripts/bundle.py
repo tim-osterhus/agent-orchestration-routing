@@ -428,7 +428,8 @@ def resolve(config, *, mode=None, code=None, slot=None, role=None, design=None, 
         choice = {"code": candidate, **item, "dispatch": ("native-" if native else "external-") + item["provider"]}
         choice["funding_route"] = funding_route(item)
         choice["funding_preference"] = status(candidate)
-        if "job" in entry:
+        # A role override can match an entry whose job does different work; do not label or configure it as that job.
+        if "job" in entry and role in config["jobs"][entry["job"]]["roles"]:
             choice["job"] = entry["job"]
             choice["fit"] = entry["fit"]
         if "slot" in entry:

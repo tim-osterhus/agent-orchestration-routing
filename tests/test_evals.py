@@ -32,7 +32,7 @@ class EvalTests(unittest.TestCase):
 
     def test_replayed_thresholds_match_shared_dispatch(self):
         text = (ROOT / "skills/agent-orch-router/references/dispatch.md").read_text()
-        context, calls = re.search(r"~(\d+)K context tokens, after ~(\d+) consecutive direct tool calls", text).groups()
+        context, calls = re.search(r"~(\d+)K context tokens and ~(\d+) consecutive direct tool calls", text).groups()
         self.assertEqual(int(context) * 1000, self.suite["handoff"]["context_threshold"])
         self.assertEqual(int(calls), self.suite["handoff"]["direct_calls"])
 

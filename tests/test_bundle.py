@@ -602,6 +602,11 @@ class PlanTests(unittest.TestCase):
             self.assertFalse(flags & set(argv(config, job="Builder", claude_mode=mode)))
             self.assertFalse(flags & set(argv(config, job="Visual Critic", code="OH", claude_mode=mode)))
         self.assertLessEqual(flags, set(argv(config, role="qa")))
+        # CSH's first Efficient entry is Reviewer; an override for other work is not a review.
+        for role in ("implementation", "browser", "research"):
+            chosen = bundle.resolve(config, mode="efficient", code="CSH", role=role, role_override=True)["choices"][0]
+            self.assertNotIn("job", chosen)
+            self.assertFalse(flags & set(argv(config, mode="efficient", code="CSH", role=role, role_override=True)), role)
         config["claude"]["modes"]["implementation"]["lean_jobs"] = ["Visual Critic"]
         self.assertLessEqual(flags, set(argv(config, job="Visual Critic", code="OH")))
         self.assertFalse(flags & set(argv(config, job="Reviewer")))
