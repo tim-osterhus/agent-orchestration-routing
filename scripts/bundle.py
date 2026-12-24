@@ -278,6 +278,8 @@ def validate(config):
             require(isinstance(mode[field], list) and all(isinstance(rule, str) and rule for rule in mode[field]), f"Invalid {field} for {name}")
         for field in ("restricted", "suppress_mcp", "no_chrome"):
             require(type(mode[field]) is bool, f"Invalid {field} for {name}")
+        lean = mode.get("lean_jobs", [])
+        require(isinstance(lean, list) and all(job in config["jobs"] for job in lean), f"Invalid lean_jobs for {name}")
         require(not (mode["restricted"] and mode["permission_mode"] == "bypassPermissions"), "Claude restricted mode is incompatible with bypassPermissions")
         if name == "consultation":
             reviewer = mode["reviewer"]
@@ -567,9 +569,15 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
             args += ["--max-turns", str(settings["max_turns"])]
         if settings["restricted"]:
             args += ["--restricted", "--setting-sources", "", "--disable-slash-commands", "--settings", '{"autoMemoryEnabled":false}']
-        if settings["suppress_mcp"]:
+        # Skill, MCP and browser listings are re-sent on every request. These jobs work from files and commands.
+        lean = choice.get("job") in settings.get("lean_jobs", [])
+        if lean and not settings["restricted"]:
+            args += ["--disable-slash-commands"]
+        if lean:
+            plan["required_checks"].append("packet needs no skill, MCP server or browser; otherwise clear lean_jobs in an overlay")
+        if settings["suppress_mcp"] or lean:
             args += ["--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
-        if settings["no_chrome"]:
+        if settings["no_chrome"] or lean:
             args += ["--no-chrome"]
         if choice["claude_mode"] == "consultation":
             tools = settings["tools"]

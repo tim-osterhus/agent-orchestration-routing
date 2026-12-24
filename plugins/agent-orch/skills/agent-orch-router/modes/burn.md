@@ -2,11 +2,11 @@
 
 Select a named variant explicitly. Use [shared dispatch](../references/dispatch.md) and the selected provider's execution reference. Establish the intended account, authorized backlog, the user's usage reserve, and reset/deadline or queue endpoint before dispatch. Ask only for missing inputs. Choose by task fit within the named top-level pool. Except for the OH-led native helper under Claude Burn, any outside-pool assignment requires a new explicit order. Any cross-funding handoff, even for the same model and effort, also requires a new explicit order. Record the funding route and whose allowance it uses.
 
-Do not switch accounts, retry merely to consume allowance, enable overages, or fall back to API billing. Respect quota windows and the user's reserve. Stop on quota, billing, authentication, rate-limit, or model-access failures; do not change authentication or enable paid extra usage. On a stall, record the next useful check and take another ready authorized item. Stop launching at quota, the endpoint, queue completion, or authorized backlog completion. Let owned work finish within its deadline, preserve partial results and pending items, and restore the previous mode and bias (Balanced Default if none). The user may end or extend the sprint. Burn does not enable Orchestration or change permissions.
+Do not switch accounts or authentication, retry merely to consume allowance, enable overages, or fall back to API billing. Respect quota windows and the user's reserve. Stop on quota, billing, authentication, rate-limit, or model-access failures. On a stall, save evidence and the next useful check or unblocker, take another ready authorized item; if none, stop launching and report stalls. Stop launching at quota, the endpoint, queue completion, or authorized backlog completion. Let owned work finish within its deadline, preserve partial results and pending items, and restore the previous mode and bias (Balanced Default if none). The user may end or extend the sprint. Burn does not enable Orchestration or change permissions.
 
 ## Codex Burn
 
-Complete useful authorized Codex backlog work before its account endpoint. Keep accounts separate and preserve Claude usage unless the user explicitly authorizes an exception. If a packet stalls without a useful next check, save its evidence and what would unblock it; take another ready, authorized item. If none remain, stop launching and report stalled items.
+Complete useful authorized Codex backlog work before its account endpoint. Keep accounts separate and preserve Claude usage unless the user explicitly authorizes an exception.
 
 <!-- BEGIN GENERATED:pool:codex-burn -->
 | Slot | Exact profile | Eligibility | Task fit |

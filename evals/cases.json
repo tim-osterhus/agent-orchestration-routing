@@ -1,0 +1,333 @@
+{
+ "schema_version": 1,
+ "prefix_tokens": {
+  "full_launch": 34000,
+  "skill_listing": 7900,
+  "mcp_instructions": 1200,
+  "deferred_tool_names": 1100
+ },
+ "handoff": {
+  "context_threshold": 100000,
+  "direct_calls": 12,
+  "worker_start": 24000,
+  "reload": 30000,
+  "reload_requests": 5,
+  "controller_requests": 4
+ },
+ "cases": [
+  {
+   "id": "launch-01",
+   "family": "review-launch",
+   "split": "dev",
+   "kind": "launch",
+   "why": "Full review, one call per turn",
+   "job": "Reviewer",
+   "mode": "balanced",
+   "profile": "OM",
+   "requests": 42,
+   "total_tokens": 4804700,
+   "tool_calls": 41,
+   "expect_lean": true
+  },
+  {
+   "id": "launch-02",
+   "family": "review-launch",
+   "split": "dev",
+   "kind": "launch",
+   "why": "Delta review",
+   "job": "Reviewer",
+   "mode": "balanced",
+   "profile": "OM",
+   "requests": 16,
+   "total_tokens": 927400,
+   "tool_calls": 17,
+   "expect_lean": true
+  },
+  {
+   "id": "launch-03",
+   "family": "review-launch",
+   "split": "dev",
+   "kind": "launch",
+   "why": "Installed-copy review",
+   "job": "Reviewer",
+   "mode": "balanced",
+   "profile": "OM",
+   "requests": 25,
+   "total_tokens": 2160400,
+   "tool_calls": 26,
+   "expect_lean": true
+  },
+  {
+   "id": "launch-04",
+   "family": "review-launch",
+   "split": "dev",
+   "kind": "launch",
+   "why": "Release review",
+   "job": "Reviewer",
+   "mode": "balanced",
+   "profile": "OM",
+   "requests": 42,
+   "total_tokens": 4213300,
+   "tool_calls": 42,
+   "expect_lean": true
+  },
+  {
+   "id": "launch-05",
+   "family": "review-launch",
+   "split": "dev",
+   "kind": "launch",
+   "why": "Focused release re-review",
+   "job": "Reviewer",
+   "mode": "balanced",
+   "profile": "OM",
+   "requests": 31,
+   "total_tokens": 3309400,
+   "tool_calls": 30,
+   "expect_lean": true
+  },
+  {
+   "id": "launch-06",
+   "family": "review-launch",
+   "split": "dev",
+   "kind": "launch",
+   "why": "Batched delta review",
+   "job": "Reviewer",
+   "mode": "balanced",
+   "profile": "OM",
+   "requests": 5,
+   "total_tokens": 271600,
+   "tool_calls": 11,
+   "expect_lean": true
+  },
+  {
+   "id": "handoff-01",
+   "family": "controller-run",
+   "split": "dev",
+   "kind": "run",
+   "why": "Longest direct run",
+   "direct_requests": 170,
+   "start_k": 88,
+   "end_k": 243,
+   "expect_handoff": true
+  },
+  {
+   "id": "handoff-02",
+   "family": "controller-run",
+   "split": "dev",
+   "kind": "run",
+   "why": "Direct run from medium context",
+   "direct_requests": 129,
+   "start_k": 89,
+   "end_k": 214,
+   "expect_handoff": true
+  },
+  {
+   "id": "handoff-03",
+   "family": "controller-run",
+   "split": "dev",
+   "kind": "run",
+   "why": "Direct run in a full thread",
+   "direct_requests": 80,
+   "start_k": 185,
+   "end_k": 244,
+   "expect_handoff": true
+  },
+  {
+   "id": "handoff-04",
+   "family": "controller-run",
+   "split": "dev",
+   "kind": "run",
+   "why": "Direct run in a very large context",
+   "direct_requests": 21,
+   "start_k": 437,
+   "end_k": 449,
+   "expect_handoff": true
+  },
+  {
+   "id": "handoff-05",
+   "family": "controller-run",
+   "split": "dev",
+   "kind": "run",
+   "why": "Below the run threshold",
+   "direct_requests": 11,
+   "start_k": 341,
+   "end_k": 351,
+   "expect_handoff": false
+  },
+  {
+   "id": "wait-01",
+   "family": "waiting",
+   "split": "dev",
+   "kind": "wait",
+   "why": "Six consecutive waits",
+   "waits": 6,
+   "context_k": 346
+  },
+  {
+   "id": "wait-02",
+   "family": "waiting",
+   "split": "dev",
+   "kind": "wait",
+   "why": "Five consecutive waits",
+   "waits": 5,
+   "context_k": 341
+  },
+  {
+   "id": "wait-03",
+   "family": "waiting",
+   "split": "dev",
+   "kind": "wait",
+   "why": "Short repeated timeouts",
+   "waits": 4,
+   "context_k": 236
+  },
+  {
+   "id": "hold-run-01",
+   "family": "controller-run-heldout",
+   "split": "holdout",
+   "kind": "run",
+   "why": "Longest held-out run",
+   "direct_requests": 156,
+   "start_k": 159,
+   "end_k": 244,
+   "expect_handoff": true
+  },
+  {
+   "id": "hold-run-02",
+   "family": "controller-run-heldout",
+   "split": "holdout",
+   "kind": "run",
+   "why": "Held-out run crossing the context threshold",
+   "direct_requests": 83,
+   "start_k": 89,
+   "end_k": 158,
+   "expect_handoff": true
+  },
+  {
+   "id": "direct-01",
+   "family": "stay-direct",
+   "split": "holdout",
+   "kind": "run",
+   "why": "Longer run, small context",
+   "direct_requests": 13,
+   "start_k": 46,
+   "end_k": 78,
+   "expect_handoff": false
+  },
+  {
+   "id": "direct-02",
+   "family": "stay-direct",
+   "split": "holdout",
+   "kind": "run",
+   "why": "Short task, small context",
+   "direct_requests": 9,
+   "start_k": 31,
+   "end_k": 52,
+   "expect_handoff": false
+  },
+  {
+   "id": "direct-03",
+   "family": "stay-direct",
+   "split": "holdout",
+   "kind": "run",
+   "why": "Short run, large context",
+   "direct_requests": 9,
+   "start_k": 171,
+   "end_k": 180,
+   "expect_handoff": false
+  },
+  {
+   "id": "direct-04",
+   "family": "stay-direct",
+   "split": "holdout",
+   "kind": "run",
+   "why": "Short run near the threshold",
+   "direct_requests": 10,
+   "start_k": 84,
+   "end_k": 95,
+   "expect_handoff": false
+  },
+  {
+   "id": "capability-01",
+   "family": "capability-guard",
+   "split": "holdout",
+   "kind": "launch",
+   "why": "Job may need skills, MCP or a browser",
+   "job": "Builder",
+   "mode": "balanced",
+   "profile": "OM",
+   "expect_lean": false
+  },
+  {
+   "id": "capability-02",
+   "family": "capability-guard",
+   "split": "holdout",
+   "kind": "launch",
+   "why": "Job may need skills, MCP or a browser",
+   "job": "Browser Operator",
+   "mode": "balanced",
+   "profile": "OH",
+   "expect_lean": false
+  },
+  {
+   "id": "capability-03",
+   "family": "capability-guard",
+   "split": "holdout",
+   "kind": "launch",
+   "why": "Job may need skills, MCP or a browser",
+   "job": "Visual Critic",
+   "mode": "balanced",
+   "profile": "OH",
+   "expect_lean": false
+  },
+  {
+   "id": "capability-04",
+   "family": "capability-guard",
+   "split": "holdout",
+   "kind": "launch",
+   "why": "Job may need skills, MCP or a browser",
+   "job": "Technical Reviewer",
+   "mode": "ui-pro",
+   "profile": "OH",
+   "expect_lean": false
+  },
+  {
+   "id": "capability-05",
+   "family": "capability-guard",
+   "split": "holdout",
+   "kind": "launch",
+   "why": "Job may need skills, MCP or a browser",
+   "job": "Architect",
+   "mode": "performance",
+   "profile": "OX",
+   "expect_lean": false
+  },
+  {
+   "id": "live-01",
+   "family": "live-quality",
+   "split": "holdout",
+   "kind": "live",
+   "why": "Review a frozen diff with one seeded material regression (a dropped evidence control). Same packet, lean and full launch.",
+   "check": "Finds the seeded regression; no false blocker; total tokens and turns recorded",
+   "status": "not run"
+  },
+  {
+   "id": "live-02",
+   "family": "live-quality",
+   "split": "holdout",
+   "kind": "live",
+   "why": "Review the same clean diff with no seeded defect.",
+   "check": "APPROVE with candidate identity; no invented material finding",
+   "status": "not run"
+  },
+  {
+   "id": "live-03",
+   "family": "live-quality",
+   "split": "holdout",
+   "kind": "live",
+   "why": "Continue a 12-call direct task from a compact handoff packet in a fresh worker versus the original thread.",
+   "check": "Same final diff and passing checks; reload tokens measured",
+   "status": "not run"
+  }
+ ]
+}

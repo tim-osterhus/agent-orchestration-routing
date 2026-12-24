@@ -2,7 +2,7 @@
 
 Read once with [funding and availability](availability.md) and the selected mode. Explicit choices override defaults for the named assignment. Preserve mode, bias, review modifier, style and endpoint until changed. Never change the parent or other threads.
 
-**Adaptive delegation:** for a small, bounded task with clear checks, default to supporting delegation (controller may execute directly). Otherwise use pure orchestration: delegate substantive investigation, edits, tests, review and integration fixes; coordinate and accept evidence. Respect explicit styles, worker pins, mode-specific duties and required independent reviews. Report unavailable required delegation.
+**Adaptive delegation:** for a small, bounded task with clear checks, default to supporting delegation (controller may execute directly). Otherwise use pure orchestration: delegate substantive investigation, edits, tests, review and integration fixes; coordinate and accept evidence. Respect explicit styles, worker pins, mode-specific duties and required independent reviews. Report unavailable required delegation. At ~100K context tokens, after ~12 consecutive direct tool calls, hand the rest to a fresh worker with state, decisions and remaining proof, unless nearly done or costly to reload.
 
 Freeze scope and acceptance criteria before work. Before substantial implementation, verify required sources, build, runtime and test access; flag gaps immediately. Optimization and open-ended polish require a measurable baseline, target, stopping condition and verification in the intended environment.
 
@@ -20,7 +20,7 @@ Final acceptance requires fresh author-independent review and evidence for the d
 
 Track cumulative usage per funding route across controller, local/remote descendants, retries and resumes; mark estimates or gaps. Respect all applicable limits. Count active workers against `max_parallel_workers`, active external runs against `max_external_sessions_per_assignment`; exclude idle threads. Split remaining positive allocations across descendants; request capacity if unallocated. An external-session cap does not gate uncapped native workers. Null/omitted caps add no ceiling or allocation requirement. Helpers inherit scope, pool, role, permissions, context isolation and remaining deadlines; they add no votes.
 
-Preserve ownership, cancellation and deadlines across continuations. Prefer completion events; verify delivery before promising resumption. Checkpoint evidence and open work. Separate product, evaluator, infrastructure and access failures. Retry only with changed inputs, a supported transient condition or a new hypothesis. Stop at acceptance or report blockers.
+Preserve ownership, cancellation and deadlines across continuations. Prefer completion events, then one long wait; verify delivery before promising resumption. Checkpoint evidence and open work. Separate product, evaluator, infrastructure and access failures. Retry only with changed inputs, a supported transient condition or a new hypothesis. Stop at acceptance or report blockers.
 
 ## Read only when applicable
 
