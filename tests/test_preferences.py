@@ -39,6 +39,9 @@ class PreferenceTests(unittest.TestCase):
                     {"role_modes": {"balanced": {"Builder": ["OM", "GNH", "AX"]}}}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.load(bad)
+        overlay = bundle.merge(self.load({}), {"disabled_profiles": ["OH"]})
+        self.assertEqual(bundle.apply_preferences(overlay, {"disabled_profiles": ["OM", "OH"]})["disabled_profiles"], ["OH", "OM"])
+        self.assertEqual(bundle.apply_preferences(overlay, {"disabled_profiles": []})["disabled_profiles"], ["OH"])
         cfg = self.load({"disabled_profiles": ["SH", "OM", "GNH"]})
         with self.assertRaisesRegex(ValueError, "No eligible"):
             bundle.resolve(cfg, job="Builder")

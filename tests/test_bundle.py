@@ -246,6 +246,24 @@ class RoutingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disabled"):
             self.resolve(mode="opus-haiku", code="OH", claude_mode="orchestration")
 
+    def test_role_override_prefers_an_eligible_entry(self):
+        plain = self.resolve(code="AH", role="implementation")["choices"][0]
+        self.assertTrue(plain["explicit_only"])
+        self.assertEqual(self.resolve(code="AH", role="implementation", role_override=True)["choices"][0], plain)
+
+    def test_disabled_profile_is_disabled_under_its_aliases(self):
+        config = bundle.merge(self.config, {"profiles": {"OPUS": {"alias_of": "OM"}}, "disabled_profiles": ["OM"]})
+        for code in ("OM", "OPUS"):
+            with self.assertRaisesRegex(ValueError, "Disabled profile"):
+                bundle.resolve(config, mode="balanced", job="Builder", code=code)
+        config["disabled_profiles"] = ["OPUS"]
+        self.assertEqual(bundle.resolve(config, mode="balanced", job="Builder", code="OM")["choices"][0]["code"], "OM")
+
+    def test_sandbox_roles_must_exist(self):
+        for key in ("Reviewer", "review"):
+            with self.assertRaisesRegex(ValueError, "sandbox_by_role"):
+                bundle.validate(bundle.merge(self.config, {"codex": {"sandbox_by_role": {key: "read-only"}}}))
+
     def test_no_silent_orchestration_or_model_substitution(self):
         with self.assertRaisesRegex(ValueError, "role/lifecycle"):
             self.resolve(code="OH", role="frontend", claude_mode="orchestration")
@@ -603,10 +621,13 @@ class PlanTests(unittest.TestCase):
             self.assertFalse(flags & set(argv(config, job="Visual Critic", code="OH", claude_mode=mode)))
         self.assertLessEqual(flags, set(argv(config, role="qa")))
         # CSH's first Efficient entry is Reviewer; an override for other work is not a review.
-        for role in ("implementation", "browser", "research"):
+        for role in ("implementation", "research"):
             chosen = bundle.resolve(config, mode="efficient", code="CSH", role=role, role_override=True)["choices"][0]
             self.assertNotIn("job", chosen)
             self.assertFalse(flags & set(argv(config, mode="efficient", code="CSH", role=role, role_override=True)), role)
+        chosen = bundle.resolve(config, mode="efficient", code="CSH", role="browser", role_override=True)["choices"][0]
+        self.assertEqual(chosen["job"], "Browser Operator")
+        self.assertFalse(flags & set(argv(config, mode="efficient", code="CSH", role="browser", role_override=True)))
         config["claude"]["modes"]["implementation"]["lean_jobs"] = ["Visual Critic"]
         self.assertLessEqual(flags, set(argv(config, job="Visual Critic", code="OH")))
         self.assertFalse(flags & set(argv(config, job="Reviewer")))
@@ -784,6 +805,10 @@ class PlanTests(unittest.TestCase):
                 timer.remaining()
             with self.assertRaises(TimeoutError):
                 timer.progress()
+
+    def test_empty_resume_is_an_error_not_a_new_session(self):
+        with self.assertRaises(ValueError):
+            self.plan(code="OM", resume="")
 
     def test_idle_and_total_limits_are_independent(self):
         for idle in (None, 900):

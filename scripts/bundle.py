@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -69,6 +70,15 @@ def profile(config, code, seen=None):
     return deepcopy(item)
 
 
+def is_disabled(config, code):
+    """A disabled profile stays disabled under its aliases; disabling one alias leaves the others alone."""
+    while code not in config["disabled_profiles"]:
+        code = config["profiles"][code].get("alias_of")
+        if code is None:
+            return False
+    return True
+
+
 def job_pool(config, mode, assignments):
     entries = []
     for job, codes in assignments.items():
@@ -110,7 +120,9 @@ def apply_preferences(config, patch):
         for job, codes in jobs.items():
             require(job in config["role_modes"][mode] and isinstance(codes, list) and
                     sorted(codes) == sorted(config["role_modes"][mode][job]), f"Only reorder {mode}/{job}")
-    return merge(config, patch)
+    disabled = patch.get("disabled_profiles", [])
+    require(isinstance(disabled, list), "Invalid disabled_profiles preferences")
+    return {**merge(config, patch), "disabled_profiles": list(dict.fromkeys(config["disabled_profiles"] + disabled))}
 
 
 def mode_pools(config, variant=None):
@@ -258,6 +270,8 @@ def validate(config):
     codex = config["codex"]
     require(all(value in {"read-only", "workspace-write", "danger-full-access"} for value in codex["sandbox_by_role"].values()), "Invalid Codex sandbox")
     require("default" in codex["sandbox_by_role"], "Missing default Codex sandbox")
+    unknown = sorted(set(codex["sandbox_by_role"]) - set(config["roles"]) - {"default"})
+    require(not unknown, f"Unknown role in sandbox_by_role: {unknown}")
     require(codex["approval_policy"] in {"never", "on-request", "on-failure", "untrusted"}, "Invalid Codex approval policy")
     require(type(codex["bypass_approvals_and_sandbox"]) is bool, "Invalid Codex bypass setting")
     require(codex["timeout_seconds"] is None or type(codex["timeout_seconds"]) is int and codex["timeout_seconds"] > 0, "Invalid Codex timeout")
@@ -367,7 +381,7 @@ def resolve(config, *, mode=None, code=None, slot=None, role=None, design=None, 
     plugin = config["designs"][design].get("plugin_agents")
     def status(code):
         item = profile(config, code)
-        if code in config["disabled_profiles"] or (plugin and item["provider"] == "codex"
+        if is_disabled(config, code) or (plugin and item["provider"] == "codex"
                 and config["funding"]["claude-code"] == "disabled"):
             return "disabled"
         return config["funding"].get(funding_route(item), "preferred")
@@ -392,7 +406,8 @@ def resolve(config, *, mode=None, code=None, slot=None, role=None, design=None, 
         require(matches or allow_out_of_pool, "Profile is outside the active pool; explicit out-of-pool authorization is required")
         require(matches or role_override, "Out-of-pool profile has no role/lifecycle eligibility in the active pool. Explicit --role-override required.")
         require(role_override or any(eligible(entry, role, assignment_kind, ongoing, final) for entry in matches), "Profile violates role/lifecycle restrictions; explicit override required")
-        allowed = [entry for entry in matches if role_override or eligible(entry, role, assignment_kind, ongoing, final)]
+        allowed = [entry for entry in matches if eligible(entry, role, assignment_kind, ongoing, final)]
+        allowed = allowed or (matches if role_override else [])
         # An exact profile request stays exact even if its aliases or slot bindings change.
         # A profile request needs one exact launch target, not duplicate model launches.
         # Take the first eligible job only. Never merge flags from other slots.
@@ -531,7 +546,7 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
     cwd, prompt_file, artifacts = (str(Path(path).expanduser().resolve()) for path in (cwd, prompt_file, artifacts))
     require(Path(cwd).is_dir(), "cwd must be an existing directory")
     require(Path(prompt_file).is_file(), "prompt file must exist")
-    if resume:
+    if resume is not None:  # An empty value is a lost session ID, not a request for a new session.
         uuid.UUID(resume)
     plan = {"executes": False, "profile": choice, "cwd": cwd, "stdin_file": prompt_file,
             "stdout_file": str(Path(artifacts) / "result.json"), "stderr_file": str(Path(artifacts) / "stderr.log"),
@@ -543,7 +558,7 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
         if resolved["burn"].get("out_of_provider_exception"):
             plan["required_checks"].append("explicit cross-provider exception uses a separate account route, not the selected burn account")
     if choice["provider"] == "codex":
-        require(not resume, "Codex resume planning is not implemented; use the documented exact-session CLI route")
+        require(resume is None, "Codex resume planning is not implemented; use the documented exact-session CLI route")
         require(choice.get("service_tier", "standard") == "standard", "Only Standard service tier is supported")
         settings = choice["execution"]
         sandbox = settings["sandbox_by_role"].get(resolved["role"], settings["sandbox_by_role"]["default"])
@@ -798,14 +813,32 @@ def sync_plugin(config, check):
 
 def worktree_hashes(cwd, protect=()):
     """Hash tracked and untracked-unignored files, plus explicitly protected paths even when ignored."""
-    paths = set(git_lines(cwd, "ls-files", "-z", "--cached", "--others", "--exclude-standard"))
+    listed = git_lines(cwd, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    paths = {rel.rstrip("/") for rel in listed}
+    nested = {}
+    for rel in paths:
+        if is_nested_repository(cwd / rel):  # Git lists a submodule or nested checkout as one entry.
+            nested.update({f"{rel}/{inner}": digest for inner, digest in worktree_hashes(cwd / rel).items()})
     for spec in protect:
         target = cwd / spec
         if target.is_dir():
-            paths.update(item.relative_to(cwd).as_posix() for item in target.rglob("*") if item.is_file() and ".git" not in item.parts)
-        elif target.is_file():
+            paths.update(item.relative_to(cwd).as_posix() for item in target.rglob("*")
+                         if (item.is_symlink() or item.is_file()) and ".git" not in item.parts)
+        elif target.is_symlink() or target.is_file():
             paths.add(target.relative_to(cwd).as_posix())
-    return {rel: hashlib.sha256((cwd / rel).read_bytes()).hexdigest() for rel in sorted(paths) if (cwd / rel).is_file()}
+    hashes = {rel: file_digest(cwd / rel) for rel in paths if (cwd / rel).is_symlink() or (cwd / rel).is_file()}
+    return dict(sorted({**nested, **hashes}.items()))
+
+
+def is_nested_repository(path):
+    return path.is_dir() and not path.is_symlink() and (path / ".git").exists()
+
+
+def file_digest(path):
+    """Cover what Git tracks: link targets and the executable bit as well as content."""
+    if path.is_symlink():
+        return "link:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+    return ("exec:" if path.stat().st_mode & 0o100 else "") + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def dirty_paths(cwd):
@@ -813,16 +846,22 @@ def dirty_paths(cwd):
     while entries:
         entry = entries.pop(0)
         dirty.append(entry[3:])
-        if entry[0] in "RC":
+        if set(entry[:2]) & {"R", "C"}:
             dirty.append(entries.pop(0))  # Rename/copy source path follows the destination.
-    return sorted(set(dirty))
+    # Status paths start at the repository root; Write patterns and hashes start at cwd.
+    prefix = "".join(git_lines(cwd, "rev-parse", "--show-prefix")).rstrip("\n")
+    dirty = {path[len(prefix):].rstrip("/") for path in dirty if path.startswith(prefix)}
+    for path in list(dirty):
+        if is_nested_repository(cwd / path):
+            dirty.update(f"{path}/{inner}" for inner in dirty_paths(cwd / path))
+    return sorted(dirty)
 
 
 def snapshot(cwd, out, protect=()):
     cwd, out = Path(cwd).expanduser().resolve(), Path(out).expanduser().resolve()
     require(cwd.is_dir(), "cwd must be an existing directory")
     require(not out.is_relative_to(cwd), "Write snapshots outside the project so they are not reported as changes")
-    protect = sorted({spec.rstrip("/") + ("/" if (cwd / spec).is_dir() else "") for spec in protect})
+    protect = sorted({protected_path(cwd, spec) for spec in protect})
     head = subprocess.run(["git", "-C", str(cwd), "rev-parse", "HEAD"], capture_output=True, text=True, env=git_env())
     record = {"schema": 1, "cwd": str(cwd), "head": head.stdout.strip() or None, "protected": protect,
               "dirty": dirty_paths(cwd), "files": worktree_hashes(cwd, protect)}
@@ -831,10 +870,43 @@ def snapshot(cwd, out, protect=()):
     return {"snapshot": str(out), "files": len(record["files"]), "dirty": record["dirty"], "protected": protect}
 
 
+def protected_path(cwd, spec):
+    """Name a protected path from cwd, even if it is absolute or does not exist yet."""
+    target = Path(os.path.normpath(cwd / spec))
+    if not target.is_relative_to(cwd):
+        target = target.parent.resolve() / target.name
+    require(target.is_relative_to(cwd) and target != cwd, f"Protect a path inside the project: {spec}")
+    return target.relative_to(cwd).as_posix() + ("/" if spec.endswith("/") or target.is_dir() else "")
+
+
+def plain_pattern(pattern):
+    while pattern.startswith("./"):
+        pattern = pattern[2:].lstrip("/")
+    return "" if pattern == "." else pattern
+
+
 def owns(pattern, path):
     """A trailing slash owns a directory tree; otherwise fnmatch, where `*` also crosses `/`."""
-    pattern = pattern[2:] if pattern.startswith("./") else pattern
-    return path.startswith(pattern) if pattern.endswith("/") else fnmatchcase(path, pattern)
+    pattern = plain_pattern(pattern)
+    if pattern.endswith("/"):
+        return path.startswith(pattern) or path == pattern[:-1]
+    return not pattern or path == pattern or fnmatchcase(path, pattern)
+
+
+def may_overlap(first, second):
+    """Whether two Write patterns could own the same path, including one that does not exist yet."""
+    def ends(pattern):
+        pattern = plain_pattern(pattern)
+        if not pattern or pattern.endswith("/"):
+            return pattern, ""
+        pieces = re.split(r"[*?\[]", pattern)
+        # The literal text after the last wildcard; a character class hides where it ends.
+        return pieces[0], (None if len(pieces) == 1 else "" if "[" in pattern else pieces[-1])
+    (head, tail), (other_head, other_tail) = ends(first), ends(second)
+    if tail is None or other_tail is None:
+        return owns(first, plain_pattern(second)) or owns(second, plain_pattern(first))
+    return ((head.startswith(other_head) or other_head.startswith(head))
+            and (tail.endswith(other_tail) or other_tail.endswith(tail)))
 
 
 def check_ownership(snapshot_file, owners_file):
@@ -857,8 +929,7 @@ def check_ownership(snapshot_file, owners_file):
     for index, first in enumerate(names):
         for second in names[index + 1:]:
             shared = [path for path in universe if {first, second} <= set(owners_of(path))]
-            literal = [p for p in owners[first] for q in owners[second]
-                       if p == q or owns(p, q.rstrip("/")) or owns(q, p.rstrip("/"))]
+            literal = [p for p in owners[first] for q in owners[second] if may_overlap(p, q)]
             if shared or literal:
                 overlaps.append({"workers": [first, second], "files": shared, "patterns": sorted(set(literal))})
     changes = {"added": sorted(set(current) - set(base["files"])), "deleted": sorted(set(base["files"]) - set(current)),
@@ -870,7 +941,9 @@ def check_ownership(snapshot_file, owners_file):
         "changes": {path: owners_of(path) for path in changed},
         "unowned_changes": [path for path in changed if not owners_of(path)],
         "multiply_owned_changes": [path for path in changed if len(owners_of(path)) > 1],
-        "protected_changes": [path for path in changed if any(owns(spec, path) for spec in base["protected"])],
+        "protected_changes": [path for path in changed
+                              if any(path == spec or path.startswith(spec.rstrip("/") + "/") or owns(spec, path)
+                                     for spec in base["protected"])],
         "notice": "Ignored files outside protected paths are not tracked. Cross-check each worker's reported touched files."}
     result["ok"] = not any(result[key] for key in ("overlaps", "owned_dirty", "unowned_changes", "multiply_owned_changes", "protected_changes"))
     return result

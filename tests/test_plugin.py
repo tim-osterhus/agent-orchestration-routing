@@ -292,6 +292,67 @@ class OwnershipTests(unittest.TestCase):
         self.assertEqual(result["unowned_changes"], ["README.md", "private/bench.json"])
         self.assertEqual(result["protected_changes"], ["private/bench.json"])
 
+    def test_subdirectory_checks_use_project_paths(self):
+        # Git reports status from the repository root; Write patterns start at --cwd.
+        (self.repo / "src/a.py").write_text("user edit\n")
+        (self.repo / "b.py").write_text("outside\n")
+        result = bundle.snapshot(self.repo / "src", self.runs / "baseline.json")
+        self.assertEqual(result["dirty"], ["a.py"])
+        self.assertEqual(self.check({"one": ["a.py"]})["owned_dirty"], [{"file": "a.py", "workers": ["one"]}])
+        self.assertTrue(self.check({"one": ["b.py"]})["ok"])
+
+    def test_intent_to_add_rename_keeps_both_paths(self):
+        git = ["git", "-C", str(self.repo)]
+        (self.repo / "src/a.py").rename(self.repo / "src/moved.py")
+        subprocess.run([*git, "add", "-N", "src/moved.py"], check=True, env=bundle.git_env())
+        self.assertEqual(bundle.dirty_paths(self.repo), ["docs/guide.md", "src/a.py", "src/moved.py"])
+
+    @unittest.skipIf(os.name == "nt", "POSIX links and modes")
+    def test_links_modes_and_nested_repositories_are_tracked(self):
+        nested = self.repo / "vendor/lib"
+        nested.mkdir(parents=True)
+        (nested / "l.py").write_text("l\n")
+        (self.repo / "current").symlink_to("src")
+        for command in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "base"]):
+            subprocess.run(["git", "-C", str(nested), *command], check=True, capture_output=True, env=bundle.git_env())
+        subprocess.run(["git", "-C", str(self.repo), "-c", "advice.addEmbeddedRepo=false", "add", "vendor/lib", "current"],
+                       check=True, capture_output=True, env=bundle.git_env())
+        self.snapshot()
+        self.assertEqual(self.check({"one": ["src/a.py"]})["changes"], {})
+        (nested / "l.py").write_text("worker edit\n")
+        (self.repo / "current").unlink()
+        (self.repo / "current").symlink_to("docs")
+        (self.repo / "src/b.py").chmod(0o755)
+        self.assertEqual(self.check({"one": ["src/a.py"]})["unowned_changes"], ["current", "src/b.py", "vendor/lib/l.py"])
+        self.snapshot()
+        self.assertIn({"file": "vendor/lib/l.py", "workers": ["one"]}, self.check({"one": ["vendor/lib/"]})["owned_dirty"])
+
+    def test_protected_paths_match_literally_however_they_are_written(self):
+        route = self.repo / "app/[id]/page.tsx"
+        route.parent.mkdir(parents=True)
+        route.write_text("p\n")
+        (self.repo / ".env").write_text("e\n")
+        result = bundle.snapshot(self.repo, self.runs / "baseline.json", ["app/[id]/page.tsx", str(self.repo / ".env"), "secrets/"])
+        self.assertEqual(result["protected"], [".env", "app/[id]/page.tsx", "secrets/"])
+        route.write_text("changed\n")
+        (self.repo / ".env").write_text("changed\n")
+        (self.repo / "secrets").mkdir()
+        (self.repo / "secrets/x").write_text("new\n")
+        result = self.check({"one": ["*"]})
+        self.assertEqual(result["protected_changes"], [".env", "app/[id]/page.tsx", "secrets/x"])
+        self.assertFalse(result["ok"])
+        with self.assertRaisesRegex(ValueError, "inside the project"):
+            bundle.snapshot(self.repo, self.runs / "other.json", ["../elsewhere"])
+
+    def test_patterns_that_could_share_a_new_file_overlap(self):
+        for first, second in [("src/*.py", "src/api/"), ("src/", "./src/new.py"), ("./", "src/a.py"), (".", "new/"),
+                              ("src/*", "src/*.py"), ("*_test.py", "src/*.py"), ("app/[id]/page.tsx", "app/[id]/page.tsx"),
+                              ("src", "src/")]:
+            self.assertTrue(bundle.may_overlap(first, second) and bundle.may_overlap(second, first), (first, second))
+        for first, second in [("src/*.py", "src/*.md"), ("src/", "docs/"), ("src/a.py", "src/b.py"), ("src/a*", "src/b*"),
+                              ("src/", "srcs/a.py"), ("src/*.py", "docs/new.py")]:
+            self.assertFalse(bundle.may_overlap(first, second) or bundle.may_overlap(second, first), (first, second))
+
     def test_cli_exit_status_reflects_violations(self):
         command = [sys.executable, str(ROOT / "scripts/bundle.py")]
         result = subprocess.run(command + ["snapshot", "--cwd", str(self.repo), "--out", str(self.runs / "baseline.json")],
