@@ -376,6 +376,37 @@ class OwnershipTests(unittest.TestCase):
         (self.repo / "data").symlink_to(outside[1])
         self.assertIn("data", self.check({"one": ["src/"]})["protected_changes"])
 
+    @unittest.skipIf(os.name == "nt", "POSIX links")
+    def test_protected_links_cover_where_they_lead_and_file_modes(self):
+        shared = self.repo.parent / "shared"
+        for release in ("1", "2"):
+            (shared / "releases" / release).mkdir(parents=True)
+            (shared / "releases" / release / "key").write_text(release)
+        (shared / "current").symlink_to(shared / "releases/1")
+        (shared / "run.sh").write_text("")
+        for link, target in (("releases", "releases"), ("stable", "current"), ("run.sh", "run.sh")):
+            (self.repo / "private" / link).symlink_to(shared / target)
+        bundle.snapshot(self.repo, self.runs / "baseline.json", ["private"])
+        (shared / "current").unlink()
+        (shared / "current").symlink_to(shared / "releases/2")
+        (shared / "run.sh").chmod(0o755)
+        self.assertEqual(self.check({"one": ["src/"]})["protected_changes"], ["private/run.sh", "private/stable"])
+
+    def test_nested_repository_removed_from_the_index_is_still_checked(self):
+        nested = self.repo / "lib"
+        nested.mkdir()
+        (nested / "f").write_text("f\n")
+        user = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        def git(folder, *command):
+            subprocess.run(["git", "-C", str(folder), *user, *command], check=True, capture_output=True, env=bundle.git_env())
+        for folder, command in ((nested, ["init", "-q"]), (nested, ["add", "."]), (nested, ["commit", "-qm", "f"]),
+                                (self.repo, ["add", "lib"]), (self.repo, ["commit", "-qm", "lib"]), (self.repo, ["rm", "-q", "--cached", "lib"])):
+            git(folder, *command)
+        (self.repo / ".git/info/exclude").write_text("lib\n")
+        (nested / "f").write_text("user edit\n")
+        self.snapshot()
+        self.assertEqual(self.check({"one": ["lib/f"]})["owned_dirty"], [{"file": "lib/f", "workers": ["one"]}])
+
     def test_submodule_edits_count_even_when_git_is_told_to_ignore_them(self):
         library = self.repo.parent / "library"
         library.mkdir()
@@ -406,7 +437,7 @@ class OwnershipTests(unittest.TestCase):
         texts = ["".join(p) for n in range(7) for p in itertools.product("ab/", repeat=n)]
         patterns = ["".join(p) for n in range(1, 4) for p in itertools.product(["a", "b", "/", "*", "?", "[a]", "[!a]"], repeat=n)]
         def matched(pattern, paths):
-            return {path for path in paths if path and not path.endswith("/") and bundle.owns(pattern, path)}
+            return {path for path in paths if all(path.split("/")) and bundle.owns(pattern, path)}
         cache = {pattern: matched(pattern, texts) for pattern in patterns}
         chooser = random.Random(7)
         for _ in range(3000):
@@ -414,7 +445,7 @@ class OwnershipTests(unittest.TestCase):
             # A pattern can also be a literal name.
             spelled = [name + end for pattern in pair for name in (pattern, pattern.removesuffix("/")) for end in texts[:40]]
             shared = cache[first] & cache[second] or matched(first, spelled) & matched(second, spelled)
-            self.assertEqual(bundle.may_overlap(first, second), bool(shared), pair)
+            self.assertEqual(bundle.may_overlap(first, second), first == second or bool(shared), pair)
 
     def test_patterns_that_could_share_a_new_file_overlap(self):
         for first, second in [("src/*.py", "src/api/"), ("src/", "./src/new.py"), ("./", "src/a.py"), (".", "new/"),
@@ -425,7 +456,8 @@ class OwnershipTests(unittest.TestCase):
         for first, second in [("src/*.py", "src/*.md"), ("src/", "docs/"), ("src/a.py", "src/b.py"), ("src/a*", "src/b*"),
                               ("src/", "srcs/a.py"), ("src/*.py", "docs/new.py"), ("app/[id]/page.tsx", "app/[slug]/page.tsx"),
                               ("app/[id]/page.tsx", "app/[id]/layout.tsx"), ("src/[a-m]*.py", "src/[n-z]*.py"),
-                              ("src/?.py", "src/api/"), ("[!a]", "a"), ("src/[ab].py", "src/[!ab].py")]:
+                              ("src/?.py", "src/api/"), ("[!a]", "a"), ("src/[ab].py", "src/[!ab].py"),
+                              ("src?/a.py", "src/?a.py")]:
             self.assertFalse(bundle.may_overlap(first, second) or bundle.may_overlap(second, first), (first, second))
 
     def test_cli_exit_status_reflects_violations(self):

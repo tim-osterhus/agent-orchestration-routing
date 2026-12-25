@@ -534,7 +534,7 @@ class ClaudeIdleTimer:
             self.progress()
 
 
-def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
+def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None, lean=None):
     require(len(resolved["choices"]) == 1, "Select one explicit --profile for a launch plan")
     choice = resolved["choices"][0]
     require(not choice["execution"].get("external_companion"), "Use the configured external Claude companion recipe")
@@ -584,12 +584,13 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None):
             args += ["--max-turns", str(settings["max_turns"])]
         if settings["restricted"]:
             args += ["--restricted", "--setting-sources", "", "--disable-slash-commands", "--settings", '{"autoMemoryEnabled":false}']
-        # Skill, MCP and browser listings are re-sent on every request. These jobs work from files and commands.
-        lean = choice.get("job") in settings.get("lean_jobs", [])
+        # Skill, MCP and browser listings are re-sent on every request, used or not.
+        if lean is None:
+            lean = choice.get("job") in settings.get("lean_jobs", [])
         if lean and not settings["restricted"]:
             args += ["--disable-slash-commands"]
         if lean:
-            plan["required_checks"].append("packet needs no skill, MCP server or browser; otherwise clear lean_jobs in an overlay")
+            plan["required_checks"].append("packet needs no skill, MCP server or browser; otherwise plan with --no-lean")
         if settings["suppress_mcp"] or lean:
             args += ["--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
         if settings["no_chrome"] or lean:
@@ -860,11 +861,14 @@ def is_nested_repository(path):
 def file_digest(path, follow=False):
     """Cover what Git tracks: link targets and the executable bit as well as content.
 
-    ``follow`` adds the content behind a link, which protects a file kept outside the checkout.
+    ``follow`` adds where a link finally leads and the file there, which protects files kept outside the checkout.
     """
     if path.is_symlink():
         link = "link:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
-        return link + ("" if not (follow and path.is_file()) else ":" + hashlib.sha256(path.read_bytes()).hexdigest())
+        if not follow or not path.exists():
+            return link
+        target = path.resolve()
+        return ":".join([link, hashlib.sha256(os.fsencode(target)).hexdigest(), *([file_digest(target)] if target.is_file() else [])])
     return ("exec:" if path.stat().st_mode & 0o100 else "") + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -879,7 +883,7 @@ def dirty_paths(cwd):
     # Status paths start at the repository root; Write patterns and hashes start at cwd.
     prefix = "".join(git_lines(cwd, "rev-parse", "--show-prefix")).rstrip("\n")
     dirty = {path[len(prefix):].rstrip("/") for path in dirty if path.startswith(prefix)}
-    for path in listed_paths(cwd):  # Status can hide changes inside a nested repository.
+    for path in dirty | listed_paths(cwd):  # Status can hide changes inside a nested repository.
         if is_nested_repository(cwd / path):
             dirty.update(f"{path}/{inner}" for inner in dirty_paths(cwd / path))
     return sorted(dirty)
@@ -952,8 +956,9 @@ def may_overlap(first, second):
         return [exact, [*exact, "/", "?", "*"]] if pattern.endswith("/") else [exact, pattern_tokens(pattern)]
 
     def meet(left, right):
-        # The last item records whether the text so far must end in a slash, which no file path does.
-        todo, seen = [(0, 0, False)], set()
+        # The last item records that a slash cannot come next: at the start or after another one.
+        # A path that ends there is no file either.
+        todo, seen = [(0, 0, True)], set()
         while todo:
             state = i, j, slash = todo.pop()
             if state in seen:
@@ -963,13 +968,16 @@ def may_overlap(first, second):
                 return True
             a, b = left[i] if i < len(left) else None, right[j] if j < len(right) else None
             if a == "*" or b == "*":  # A star ends here, or takes one more piece of the other side.
-                todo += [(i + 1, j, slash if a == "*" != b else a == "/")] * (a is not None)
-                todo += [(i, j + 1, slash if b == "*" != a else b == "/")] * (b is not None)
-            elif a and b and share_character(a, b):
+                for piece, other, step in ((a, b, (i + 1, j)), (b, a, (i, j + 1))):
+                    if piece == "*" != other:
+                        todo.append((*step, slash))
+                    elif piece is not None and not (slash and piece == "/"):
+                        todo.append((*step, piece == "/"))
+            elif a and b and share_character(a, b) and not (slash and "/" in (a, b)):
                 todo.append((i + 1, j + 1, "/" in (a, b)))
         return False
 
-    return any(meet(left, right) for left in forms(first) for right in forms(second))
+    return first == second or any(meet(left, right) for left in forms(first) for right in forms(second))
 
 
 def check_ownership(snapshot_file, owners_file):
@@ -1036,6 +1044,8 @@ def main(argv=None):
     parser.add_argument("--allow-out-of-pool", action="store_true")
     parser.add_argument("--role-override", action="store_true")
     parser.add_argument("--claude-mode", choices=["consultation", "implementation", "orchestration"])
+    parser.add_argument("--lean", action=argparse.BooleanOptionalAction, default=None,
+                        help="Claude launch without skills, MCP servers or Chrome (default: jobs in lean_jobs)")
     parser.add_argument("--direct", action="store_true", help="Standalone Claude companion assignment, without router pool restrictions")
     parser.add_argument("--cwd")
     parser.add_argument("--prompt-file")
@@ -1050,6 +1060,7 @@ def main(argv=None):
     try:
         config = load_config(args.config, args.preset, args.overlay, preferences=args.preferences)
         require(not args.direct or args.action == "claude-plan", "--direct applies only to claude-plan")
+        require(args.lean is None or args.action == "claude-plan", "--lean applies only to claude-plan")
         if args.action == "plugin":
             require(not (args.config or args.preset or args.overlay or args.preferences), "The plugin copy is generated from the bundled configuration only")
             output = sync_plugin(config, args.check)
@@ -1083,7 +1094,7 @@ def main(argv=None):
             if args.action.endswith("-plan"):
                 require(args.cwd and args.prompt_file and args.artifacts, "Launch planning requires --cwd, --prompt-file, and --artifacts")
                 require(len(output["choices"]) == 1 and output["choices"][0]["provider"] == args.action.split("-")[0], "Profile provider does not match the requested adapter")
-                output = launch_plan(output, args.cwd, args.prompt_file, args.artifacts, args.resume)
+                output = launch_plan(output, args.cwd, args.prompt_file, args.artifacts, args.resume, args.lean)
         print(json.dumps(output, indent=2))
         return 1 if output.get("ok") is False else 0
     except (KeyError, TypeError, ValueError, OSError) as error:

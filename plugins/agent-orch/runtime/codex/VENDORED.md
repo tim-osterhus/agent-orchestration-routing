@@ -33,7 +33,7 @@ Shared workspaces (2026-12-24): relays and sessions in one repository share `sta
 - When a broker cannot start, it is stopped, and every relay that waited for it uses its own server.
 - `lib/state.mjs` limits only finished jobs to 50. A queued or running job keeps its record.
 - The broker stays reserved for a client from `thread/start` or `thread/resume` until its turn ends or it disconnects. A second relay is therefore rejected before it creates a thread and can use its own server.
-- If a client leaves during its turn, the broker interrupts the turn and stays busy until it ends. If it has not ended after 10 seconds, the broker stops with its app-server, by force if needed.
+- If a client leaves during its turn, the broker interrupts the turn and stays busy until it ends. If it has not ended after 10 seconds, the broker stops with its app-server, by force if needed. A resumed relay waiting for that broker then fails with a connection error, because resumed work never moves to another server by itself.
 - The broker exits when its app-server does, and a client rejects requests after its server is gone. Jobs then fail with a connection error instead of running forever.
 - `broker/shutdown` accepts `onlyIfIdle`. Session end stops its own jobs first and leaves the broker running while any other client is connected.
 - `setup` checks the login on its own server when the recorded broker is gone.

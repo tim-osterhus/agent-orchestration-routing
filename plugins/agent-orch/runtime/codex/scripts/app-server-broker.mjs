@@ -93,26 +93,35 @@ async function main() {
   }
 
   function interruptAbandonedTurn() {
-    // Its `turn/completed` or the timer settles the turn. A rejection can mean it has not started yet.
-    if (activeTurn?.turnId) appClient.request("turn/interrupt", activeTurn).catch(() => {});
+    const turn = activeTurn;
+    if (!turn?.turnId) return;
+    appClient.request("turn/interrupt", { threadId: turn.threadId, turnId: turn.turnId }).catch(() => {
+      // Refused after the turn was seen running: it is over, though its end was never reported.
+      // Refused before that, the turn may still start, and is interrupted then.
+      if (activeTurn === turn && turn.running) releaseStream();
+    });
   }
 
-  // Nobody can receive this turn's result, but it may still be editing files. The broker stays
-  // busy until the turn ends, so the next client cannot start beside it.
+  // Nobody can receive this client's turn, but it may still be editing files. The broker stays busy
+  // until the turn ends, so the next client cannot start beside it. A turn that does not end in time
+  // is stopped with the app-server. Called again when a request that was pending is answered.
   function handleDeparture(socket) {
-    if (activeStreamSocket !== socket || activeRequestSocket === socket || abandonedTimer || stopping) {
-      return; // A request still in progress is settled when its response arrives.
+    if (stopping) return;
+    if (activeRequestSocket !== socket && activeStreamSocket !== socket) {
+      if (!activeRequestSocket && !activeStreamSocket) releaseStream();
+      return;
     }
-    if (!activeTurn) {
+    const pending = activeRequestSocket === socket;
+    if (!pending && !activeTurn) {
       releaseStream();
       return;
     }
-    abandonedTimer = setTimeout(async () => {
-      process.stderr.write(`Abandoned turn ${activeTurn?.turnId} did not stop; stopping broker.\n`);
-      await shutdown(server);
+    abandonedTimer ??= setTimeout(async () => {
+      process.stderr.write("An abandoned turn did not stop; stopping broker.\n");
+      await shutdown(server, { force: true });
       process.exit(1);
     }, ABANDONED_TURN_MS);
-    interruptAbandonedTurn();
+    if (!pending) interruptAbandonedTurn();
   }
 
   function routeNotification(message) {
@@ -123,8 +132,10 @@ async function main() {
     send(target, message);
     const notifiedThreadId = message.params?.threadId ?? null;
     if (message.method === "turn/started" && activeStreamThreadIds?.has(notifiedThreadId) && message.params?.turn?.id) {
-      activeTurn = { threadId: notifiedThreadId, turnId: message.params.turn.id };
+      activeTurn = { threadId: notifiedThreadId, turnId: message.params.turn.id, running: true };
       if (abandonedTimer) interruptAbandonedTurn();
+    } else if (activeTurn && message.params?.turnId === activeTurn.turnId) {
+      activeTurn.running = true;
     }
     if (message.method === "turn/completed") {
       lastCompletedTurnId = message.params?.turn?.id ?? null;
@@ -140,24 +151,30 @@ async function main() {
     }
   }
 
-  async function shutdown(server) {
+  async function shutdown(server, { force = false } = {}) {
     stopping = true;
-    // Stop listening first: a relay that finds no broker uses its own server.
+    // Stop listening first: a relay that finds no broker uses its own server. Clients still connected
+    // are refused until the app-server is gone, so none can start again beside it.
     const closed = new Promise((resolve) => server.close(resolve));
-    for (const socket of sockets) {
-      socket.end();
-    }
     await appClient.close().catch(() => {});
-    for (const socket of sockets) {
-      socket.destroy();
-    }
-    await closed;
     if (listenTarget.kind === "unix" && fs.existsSync(listenTarget.path)) {
       fs.unlinkSync(listenTarget.path);
     }
     if (pidFile && fs.existsSync(pidFile)) {
       fs.unlinkSync(pidFile);
     }
+    if (force && process.platform !== "win32") {
+      try {
+        process.kill(-process.pid, "SIGKILL"); // The server can run below a launcher that just died.
+      } catch {
+        // Started by hand, without a process group of its own.
+      }
+    }
+    for (const socket of sockets) {
+      socket.end();
+      setTimeout(() => socket.destroy(), 500);
+    }
+    await closed;
   }
 
   appClient.setNotificationHandler(routeNotification);
@@ -227,6 +244,7 @@ async function main() {
           isInterruptRequest(message) && activeStreamSocket && activeStreamSocket !== socket && !activeRequestSocket;
 
         if (
+          stopping ||
           ((activeRequestSocket && activeRequestSocket !== socket) || (activeStreamSocket && activeStreamSocket !== socket)) &&
           !allowInterruptDuringActiveStream
         ) {

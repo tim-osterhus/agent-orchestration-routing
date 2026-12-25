@@ -628,6 +628,10 @@ class PlanTests(unittest.TestCase):
         chosen = bundle.resolve(config, mode="efficient", code="CSH", role="browser", role_override=True)["choices"][0]
         self.assertEqual(chosen["job"], "Browser Operator")
         self.assertFalse(flags & set(argv(config, mode="efficient", code="CSH", role="browser", role_override=True)))
+        for job, lean in (("Builder", True), ("Reviewer", False)):  # The launch choice wins over the configured jobs.
+            resolved = bundle.resolve(config, mode="balanced", code="OM", job=job)
+            args = bundle.launch_plan(resolved, self.cwd, self.prompt, self.artifacts, lean=lean)["argv"]
+            self.assertEqual(flags & set(args), flags if lean else set())
         config["claude"]["modes"]["implementation"]["lean_jobs"] = ["Visual Critic"]
         self.assertLessEqual(flags, set(argv(config, job="Visual Critic", code="OH")))
         self.assertFalse(flags & set(argv(config, job="Reviewer")))

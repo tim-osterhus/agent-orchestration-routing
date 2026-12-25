@@ -170,6 +170,20 @@ export async function ensureBrokerSession(cwd, options = {}) {
   }
 }
 
+// The broker leads its own group. A server that ignores SIGTERM would otherwise outlive it.
+async function forceGroupExit(pid) {
+  if (process.platform === "win32" || !Number.isFinite(pid)) return;
+  try {
+    for (let waited = 0; waited < 1000; waited += 50) {
+      process.kill(-pid, 0);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    // The group is gone.
+  }
+}
+
 async function startBrokerSession(cwd, options) {
   const existing = loadBrokerSession(cwd);
   if (existing && (await isBrokerEndpointReady(existing.endpoint))) {
@@ -216,6 +230,7 @@ async function startBrokerSession(cwd, options) {
       pid: child.pid ?? null,
       killProcess: options.killProcess ?? terminateProcessTree
     });
+    await forceGroupExit(child.pid);
     fs.writeFileSync(path.join(resolveStateDir(cwd), BROKER_FAILURE_FILE), String(Date.now()));
     return null;
   }

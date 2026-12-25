@@ -19,6 +19,7 @@ const log = (event) => fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ 
 const out = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
 const sandboxes = { "read-only": "readOnly", "workspace-write": "workspaceWrite", "danger-full-access": "dangerFullAccess" };
 const hangs = process.env.FIRST_HANGS && !fs.existsSync(process.env.FAKE_LOG);
+if (hangs) process.on("SIGTERM", () => {});
 let n = 0;
 const turns = new Map();
 log({ event: "start" });
@@ -44,6 +45,7 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
   const text = params.input[0].text;
   const turn = { id: "tu-" + process.pid + "-" + ++n, status: "inProgress" };
   log({ event: "turn", text });
+  if (text.includes("NO REPLY")) return;
   if (text.includes("AT ONCE")) { // The reply and the end of the turn arrive together.
     return process.stdout.write([{ id, result: { turn } }, { method: "turn/completed", params: { threadId: params.threadId,
       turn: { ...turn, status: "completed", items: [] } } }].map((message) => JSON.stringify(message) + "\\n").join(""));
@@ -61,10 +63,11 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
       out({ method: "item/completed", params: { threadId: params.threadId, turnId: turn.id,
         item: { type: "agentMessage", id: "m", text: "done: " + text, phase: "final_answer" } } });
     }
+    if (text.includes("SILENT END")) return;
     out({ method: "turn/completed", params: { threadId: params.threadId,
       turn: { ...turn, status: failed ? "failed" : "completed", items: [], error: failed } } });
   }, Number(/MS=(\\d+)/.exec(text)?.[1] ?? 50))));
-}).on("close", () => { if (!process.env.STUCK) process.exit(0); });
+}).on("close", () => { if (!process.env.STUCK && !hangs) process.exit(0); });
 if (process.env.STUCK) process.on("SIGTERM", () => {});
 `;
 
@@ -209,15 +212,45 @@ describe("shared workspace", { concurrency: 3 }, () => {
     assert.deepEqual([space.processes("app-server-broker"), space.processes("codex app-server")], [[], []]);
   });
 
-  test("an abandoned turn that ignores its interrupt is stopped by force", posix, async (t) => {
-    const space = workspace(t, { STUCK: "1" });
-    space.order("a", "STUCK MS=600000");
-    await space.dispatch("a", 300);
-    const { pid } = await space.started("STUCK");
-    process.kill(space.processes("task-worker")[0], "SIGKILL");
-    for (let attempt = 0; attempt < 100 && space.processes("app-server").length > 0; attempt += 1) await sleep(200);
-    assert.deepEqual(space.processes("app-server"), []);
-    assert.throws(() => process.kill(pid, 0));
+  for (const [what, text] of [["ignores its interrupt", "STUCK MS=600000"], ["never gets a reply", "NO REPLY"]]) {
+    test(`an abandoned turn that ${what} is stopped by force with its broker`, posix, async (t) => {
+      const space = workspace(t, { STUCK: "1" });
+      // The server runs below a launcher, as in the npm package, so stopping its parent is not enough.
+      fs.renameSync(path.join(space.root, "bin/codex"), path.join(space.root, "bin/codex-server"));
+      fs.writeFileSync(path.join(space.root, "bin/codex"), `#!${process.execPath}
+        const child = require("node:child_process").spawn(__dirname + "/codex-server", process.argv.slice(2), { stdio: "inherit" });
+        process.on("SIGTERM", () => child.kill("SIGTERM")); child.on("exit", (code) => process.exit(code ?? 1));`, { mode: 0o755 });
+      space.order("a", text);
+      await space.dispatch("a", 300);
+      const { pid } = await space.started(text);
+      process.kill(space.processes("task-worker")[0], "SIGKILL");
+      for (let attempt = 0; attempt < 100 && space.processes("app-server-broker").length > 0; attempt += 1) await sleep(200);
+      assert.throws(() => process.kill(pid, 0), "the abandoned server outlived its broker");
+      assert.deepEqual(space.processes("app-server-broker"), []);
+    });
+  }
+
+  test("a turn whose end is never reported does not hold the broker", posix, async (t) => {
+    const space = workspace(t);
+    for (const [name, text] of [["a", "SILENT END"], ["b", "NEXT"]]) {
+      space.order(name, text);
+      assert.equal((await space.finish(name, "S1", ["--resume-thread", "th-old"])).json.rawOutput, `done: ${text}`);
+    }
+    assert.equal(space.processes("app-server-broker").length, 1);
+    assert.deepEqual(space.log().map((entry) => entry.event), ["start", "turn", "done", "interrupt", "turn", "done"]);
+  });
+
+  test("a relay whose broker stops between lookup and use goes on alone", posix, async (t) => {
+    const space = workspace(t);
+    const result = await space.module(`import net from "node:net";
+      import { saveBrokerSession } from ${JSON.stringify(`${scripts}lib/broker-lifecycle.mjs`)};
+      import { CodexAppServerClient } from ${JSON.stringify(`${scripts}lib/app-server.mjs`)};
+      const file = ${JSON.stringify(path.join(space.root, "b.sock"))}; let seen = 0;
+      net.createServer((socket) => { seen += 1; if (seen > 1) socket.destroy(); }).listen(file, async () => {
+        saveBrokerSession(process.cwd(), { endpoint: "unix:" + file });
+        const client = await CodexAppServerClient.connect(process.cwd());
+        console.log(JSON.stringify([client.transport, seen])); process.exit(0); });`);
+    assert.deepEqual(result.json, ["direct", 2], result.stderr);
   });
 
   test("a turn abandoned before it starts is interrupted once it does", posix, async (t) => {
@@ -273,6 +306,11 @@ describe("shared workspace", { concurrency: 3 }, () => {
       return result.json;
     };
     assert.equal(await claim(Math.round(performance.timeOrigin)), false);
+    assert.equal(await claim(Math.round(performance.timeOrigin) - 3_600_000), true);
+    // Another waiter is already replacing it: deleting too could remove the lock that waiter takes.
+    fs.writeFileSync(`${file}.takeover`, "");
+    assert.equal(await claim(Math.round(performance.timeOrigin) - 3_600_000), false);
+    fs.utimesSync(`${file}.takeover`, 1, 1);
     assert.equal(await claim(Math.round(performance.timeOrigin) - 3_600_000), true);
   });
 
