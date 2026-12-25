@@ -10,12 +10,18 @@ import { parseArgs } from "./lib/args.mjs";
 import { BROKER_BUSY_RPC_CODE, CodexAppServerClient } from "./lib/app-server.mjs";
 import { parseBrokerEndpoint } from "./lib/broker-endpoint.mjs";
 
+// A client that opens a thread is about to run a turn on it. Holding the broker from here lets a
+// second relay fall back to its own server instead of creating a thread it cannot start.
+const RESERVING_METHODS = new Set(["thread/start", "thread/resume"]);
 const STREAMING_METHODS = new Set(["turn/start", "review/start", "thread/compact/start"]);
 
 function buildStreamThreadIds(method, params, result) {
   const threadIds = new Set();
   if (params?.threadId) {
     threadIds.add(params.threadId);
+  }
+  if (result?.thread?.id) {
+    threadIds.add(result.thread.id);
   }
   if (method === "review/start" && result?.reviewThreadId) {
     threadIds.add(result.reviewThreadId);
@@ -71,6 +77,7 @@ async function main() {
   let activeStreamSocket = null;
   let activeStreamThreadIds = null;
   const sockets = new Set();
+  let stopping = false;
 
   function clearSocketOwnership(socket) {
     if (activeRequestSocket === socket) {
@@ -101,6 +108,7 @@ async function main() {
   }
 
   async function shutdown(server) {
+    stopping = true;
     for (const socket of sockets) {
       socket.end();
     }
@@ -159,6 +167,10 @@ async function main() {
         }
 
         if (message.id !== undefined && message.method === "broker/shutdown") {
+          if (message.params?.onlyIfIdle && [activeRequestSocket, activeStreamSocket].some((owner) => owner && owner !== socket)) {
+            send(socket, { id: message.id, error: buildJsonRpcError(BROKER_BUSY_RPC_CODE, "Shared Codex broker is busy.") });
+            continue;
+          }
           send(socket, { id: message.id, result: {} });
           await shutdown(server);
           process.exit(0);
@@ -201,7 +213,7 @@ async function main() {
         try {
           const result = await appClient.request(message.method, message.params ?? {});
           send(socket, { id: message.id, result });
-          if (isStreaming) {
+          if (isStreaming || RESERVING_METHODS.has(message.method)) {
             activeStreamSocket = socket;
             activeStreamThreadIds = buildStreamThreadIds(message.method, message.params ?? {}, result);
           }
@@ -216,9 +228,6 @@ async function main() {
           if (activeRequestSocket === socket) {
             activeRequestSocket = null;
           }
-          if (activeStreamSocket === socket && !isStreaming) {
-            activeStreamSocket = null;
-          }
         }
       }
     });
@@ -232,6 +241,14 @@ async function main() {
       sockets.delete(socket);
       clearSocketOwnership(socket);
     });
+  });
+
+  // Without its app-server the broker can only strand callers: disconnect them and let the next relay start anew.
+  appClient.exitPromise.then(async () => {
+    if (stopping) return;
+    process.stderr.write(`Codex app-server exited; stopping broker. ${appClient.exitError?.message ?? ""}\n`);
+    await shutdown(server);
+    process.exit(1);
   });
 
   process.on("SIGTERM", async () => {

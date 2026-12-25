@@ -29,10 +29,10 @@ Start in Claude Code and invoke the same router through its local skill mechanis
 
 For secondary Codex work, preflight the native `codex` executable, relevant help flags, and `codex login status`. Check alternate credential/provider routing without reading secret stores. Use the existing authorized account. Do not silently switch to API billing.
 
-From the bundle root, with an existing `task.txt`:
+From the bundle root, with an existing task packet in a private folder outside the workspace:
 
 ```sh
-python3 scripts/bundle.py codex-plan --design claude-first --profile AM --role implementation --cwd . --prompt-file task.txt --artifacts .runs/codex
+python3 scripts/bundle.py codex-plan --design claude-first --profile AM --role implementation --cwd . --prompt-file "$run_dir/task.txt" --artifacts "$run_dir/codex"
 ```
 
 The plan uses `codex exec` with an exact model/effort and JSONL output. The bundled sandbox requests full access and no interactive prompts. Configure a narrower sandbox or approval profile as needed. Verify effective permissions, record the session ID, and check results independently. Sandbox settings do not authorize connector side effects.

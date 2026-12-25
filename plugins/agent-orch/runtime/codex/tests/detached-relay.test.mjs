@@ -241,11 +241,11 @@ test("a worker that dies mid-turn is reported as lost, with its thread, instead 
   }
 });
 
-test("a held call returns early on new Codex activity, with a description the relay can show", { timeout: 20000 }, async () => {
+test("a held call returns early on new Codex activity, with a description the relay can show", { timeout: 40000 }, async () => {
   const broker = await fakeBroker(os.tmpdir(), { finishAfterMs: null, commandAtMs: 1500 });
   const space = workspace(broker);
   space.env.AGENT_ORCH_CODEX_RELAY_HOLD_MS = "300";
-  const args = ["--json", "--detach", "--wait-ms", "2500", "--model", "gpt-6.1-sol", "--effort", "high", "--prompt-file", space.order];
+  const args = ["--json", "--detach", "--wait-ms", "5000", "--model", "gpt-6.1-sol", "--effort", "high", "--prompt-file", space.order];
   const timed = async () => { const started = Date.now(); const result = await run(args, space); return { ...result, ms: Date.now() - started }; };
   try {
     const calls = [await timed()];
@@ -253,13 +253,13 @@ test("a held call returns early on new Codex activity, with a description the re
     const active = calls.at(-1);
     assert.equal(active.json.status, "running", active.stderr);
     assert.match(active.json.description, /^Codex \u00b7 Running command: npm test \u00b7 100 tokens \u00b7 \d+s$/);
-    assert.ok(active.ms < 2400, `new activity returns before the wait budget (${active.ms} ms)`);
+    assert.ok(active.ms < 4900, `new activity returns before the wait budget (${active.ms} ms)`);
     assert.deepEqual(Object.keys(active.json).sort(), ["description", "jobId", "next", "status"]);
     assert.equal(active.stderr, "");
 
     const quiet = await timed();
     assert.equal(quiet.json.status, "running");
-    assert.ok(quiet.ms >= 2400, `a quiet job holds until the wait budget (${quiet.ms} ms)`);
+    assert.ok(quiet.ms >= 4900, `a quiet job holds until the wait budget (${quiet.ms} ms)`);
     assert.equal(new Set([...calls, quiet].map(call => call.json.jobId)).size, 1);
     assert.equal(broker.methods.filter(method => method === "turn/start").length, 1);
   } finally {

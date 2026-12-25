@@ -154,7 +154,7 @@ class PluginPackageTests(unittest.TestCase):
 
 
 class VendoredRuntimeTests(unittest.TestCase):
-    PATCHED = {"codex-companion.mjs", "app-server-broker.mjs", "session-lifecycle-hook.mjs", "lib/codex.mjs", "lib/app-server.mjs",
+    PATCHED = {"lib/process.mjs", "codex-companion.mjs", "app-server-broker.mjs", "session-lifecycle-hook.mjs", "lib/codex.mjs", "lib/app-server.mjs",
                "lib/state.mjs", "lib/broker-lifecycle.mjs", "lib/claude-session-transfer.mjs", "lib/tracked-jobs.mjs"}
 
     def test_license_notice_provenance_and_change_notices(self):
@@ -177,7 +177,7 @@ class VendoredRuntimeTests(unittest.TestCase):
     @unittest.skipUnless(NODE, "node is required")
     def test_runtime_node_suites(self):
         result = subprocess.run([NODE, "--test", *map(str, sorted((RUNTIME / "tests").glob("*.test.mjs")))],
-                                cwd=ROOT, capture_output=True, text=True, timeout=120, env=bundle.git_env())
+                                cwd=ROOT, capture_output=True, text=True, timeout=240, env=bundle.git_env())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     @unittest.skipUnless(NODE, "node is required")

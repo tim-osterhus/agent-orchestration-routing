@@ -7,6 +7,7 @@ import process from "node:process";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createBrokerEndpoint, parseBrokerEndpoint } from "./broker-endpoint.mjs";
+import { withLock } from "./lock.mjs";
 import { resolveStateDir } from "./state.mjs";
 
 export const PID_FILE_ENV = "AGENT_ORCH_CODEX_APP_SERVER_PID_FILE";
@@ -41,19 +42,30 @@ export async function waitForBrokerEndpoint(endpoint, timeoutMs = 2000) {
   return false;
 }
 
-export async function sendBrokerShutdown(endpoint) {
-  await new Promise((resolve) => {
+/** Resolves false only if the broker refused because another client is using it. */
+export async function sendBrokerShutdown(endpoint, { onlyIfIdle = false } = {}) {
+  return await new Promise((resolve) => {
+    let response = "";
+    const stopped = () => resolve(true);
     const socket = connectToEndpoint(endpoint);
     socket.setEncoding("utf8");
     socket.on("connect", () => {
-      socket.write(`${JSON.stringify({ id: 1, method: "broker/shutdown", params: {} })}\n`);
+      socket.write(`${JSON.stringify({ id: 1, method: "broker/shutdown", params: { onlyIfIdle } })}\n`);
     });
-    socket.on("data", () => {
+    socket.on("data", (chunk) => {
+      response += chunk;
+      if (!response.includes("\n")) return;
       socket.end();
-      resolve();
+      let refused = false;
+      try {
+        refused = Boolean(JSON.parse(response.slice(0, response.indexOf("\n"))).error);
+      } catch {
+        // An unreadable reply still means the broker accepted the connection and is stopping.
+      }
+      resolve(!refused);
     });
-    socket.on("error", resolve);
-    socket.on("close", resolve);
+    socket.on("error", stopped);
+    socket.on("close", stopped);
   });
 }
 
@@ -112,6 +124,16 @@ async function isBrokerEndpointReady(endpoint) {
 }
 
 export async function ensureBrokerSession(cwd, options = {}) {
+  const existing = loadBrokerSession(cwd);
+  if (existing && (await isBrokerEndpointReady(existing.endpoint))) {
+    return existing;
+  }
+  // Relays dispatched together must share one broker; only the recorded one is ever stopped.
+  fs.mkdirSync(resolveStateDir(cwd), { recursive: true });
+  return await withLock(path.join(resolveStateDir(cwd), "broker.lock"), () => startBrokerSession(cwd, options));
+}
+
+async function startBrokerSession(cwd, options) {
   const existing = loadBrokerSession(cwd);
   if (existing && (await isBrokerEndpointReady(existing.endpoint))) {
     return existing;

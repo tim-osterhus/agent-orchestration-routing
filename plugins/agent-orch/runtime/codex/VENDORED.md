@@ -27,6 +27,14 @@ Bounded relay waits (2026-11-13): Claude Code moves a Bash call that outlives it
 
 Live relay progress (2026-11-13): a `--detach` or `--attach` call that has waited at least 30 seconds (`AGENT_ORCH_CODEX_RELAY_HOLD_MS`) returns as soon as the job log grows, otherwise at the 100-second budget. The running JSON is now `{"status": "running", "jobId", "description", "next"}`. `description` reads `Codex · <latest activity> · <tokens> · <elapsed>`. Relays copy it into their next Bash call's description, which Claude Code shows as the subagent's activity. The marker also records `jobFile` and `logFile`.
 
+Shared workspaces (2026-12-24): relays and sessions in one repository share `state.json` and one broker, so these changes keep them from harming each other. Tests are in `tests/shared-workspace.test.mjs`.
+
+- `scripts/lib/lock.mjs` (added, not vendored) provides short lock files. `lib/state.mjs` holds one across each load, change and save, and replaces files atomically, so parallel jobs no longer drop each other's records. `lib/broker-lifecycle.mjs` holds one while starting a broker, so relays dispatched together share it instead of leaving extra brokers running.
+- The broker stays reserved for a client from `thread/start` or `thread/resume` until its turn ends or it disconnects. A second relay is therefore rejected before it creates a thread and can use its own server.
+- The broker exits when its app-server does, and a client rejects requests after its server is gone. Jobs then fail with a connection error instead of running forever.
+- `broker/shutdown` accepts `onlyIfIdle`. Session end stops its own jobs first and leaves the broker to another session that is using it.
+- Task JSON has `error.message` when Codex reports a failed turn. Cancelling a foreground task reaches a process that leads no process group. A prompt passed as the only `task` argument keeps its quotes and backslashes.
+
 `lib/tracked-jobs.mjs` persists structured relay context and bounded cause chains. `codex-companion.mjs` also writes relay failures beside foreground work orders and emits their JSON with a nonzero exit. Permission and routing policy are unchanged. Read-only reconciliation is documented in the plugin dispatch reference.
 
 Sandbox selection (2026-11-30): `task --full-access` requests the full-access Codex sandbox. The companion checks the sandbox and approval policy before starting a task turn. Existing read-only and workspace-write work-order fingerprints are unchanged. Changing only permissions requires a new work order.

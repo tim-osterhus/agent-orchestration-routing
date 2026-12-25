@@ -14,7 +14,7 @@ import {
   sendBrokerShutdown,
   teardownBrokerSession
 } from "./lib/broker-lifecycle.mjs";
-import { loadState, resolveStateFile, saveState } from "./lib/state.mjs";
+import { loadState, resolveStateFile, updateState } from "./lib/state.mjs";
 import { TRANSCRIPT_PATH_ENV } from "./lib/claude-session-transfer.mjs";
 import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
 
@@ -42,7 +42,16 @@ function appendEnvVar(name, value) {
   fs.appendFileSync(process.env.CLAUDE_ENV_FILE, `export ${name}=${shellEscape(value)}\n`, "utf8");
 }
 
-function cleanupSessionJobs(cwd, sessionId) {
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== "ESRCH";
+  }
+}
+
+async function cleanupSessionJobs(cwd, sessionId) {
   if (!cwd || !sessionId) {
     return;
   }
@@ -59,6 +68,7 @@ function cleanupSessionJobs(cwd, sessionId) {
     return;
   }
 
+  const stopped = [];
   for (const job of removedJobs) {
     const stillRunning = job.status === "queued" || job.status === "running";
     if (!stillRunning) {
@@ -66,14 +76,19 @@ function cleanupSessionJobs(cwd, sessionId) {
     }
     try {
       terminateProcessTree(job.pid ?? Number.NaN);
+      if (Number.isFinite(job.pid)) stopped.push(job.pid);
     } catch {
       // Ignore teardown failures during session shutdown.
     }
   }
 
-  saveState(workspaceRoot, {
-    ...state,
-    jobs: state.jobs.filter((job) => job.sessionId !== sessionId)
+  // Their broker connections close with them, so the broker can tell whether anyone else is using it.
+  for (let waited = 0; waited < 2000 && stopped.some(isAlive); waited += 50) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  updateState(workspaceRoot, (current) => {
+    current.jobs = current.jobs.filter((job) => job.sessionId !== sessionId);
   });
 }
 
@@ -100,11 +115,16 @@ async function handleSessionEnd(input) {
   const sessionDir = brokerSession?.sessionDir ?? null;
   const pid = brokerSession?.pid ?? null;
 
+  await cleanupSessionJobs(cwd, input.session_id || process.env[SESSION_ID_ENV]);
   if (brokerEndpoint) {
-    await sendBrokerShutdown(brokerEndpoint);
+    // The broker is shared by every session in this workspace. Leave it to the session still using it.
+    let accepted = await sendBrokerShutdown(brokerEndpoint, { onlyIfIdle: true });
+    if (!accepted) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      accepted = await sendBrokerShutdown(brokerEndpoint, { onlyIfIdle: true });
+    }
+    if (!accepted) return;
   }
-
-  cleanupSessionJobs(cwd, input.session_id || process.env[SESSION_ID_ENV]);
   teardownBrokerSession({
     endpoint: brokerEndpoint,
     pidFile,

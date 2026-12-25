@@ -161,14 +161,15 @@ Existing out-of-pool and role/lifecycle override controls remain available for e
 
 ## Claude plans and the optional preset
 
-Use an actual self-contained task file and existing workspace. For example, if a task packet has been saved as `task.txt` at this checkout's root:
+Use an actual self-contained task file and existing workspace. Keep the packet and results in a private folder outside that workspace, so a reviewer cannot read earlier verdicts. For example, with a packet saved as `$run_dir/task.txt`:
 
 ```sh
-python3 scripts/bundle.py claude-plan --profile OM --role qa --cwd . --prompt-file task.txt --artifacts .runs/review
-python3 scripts/bundle.py claude-plan --profile OM --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
-python3 scripts/bundle.py claude-plan --direct --role implementation --cwd . --prompt-file task.txt --artifacts .runs/implementation
-python3 scripts/bundle.py claude-plan --mode balanced --profile OM --role implementation --claude-mode orchestration --cwd . --prompt-file task.txt --artifacts .runs/adaptive
-python3 scripts/bundle.py claude-plan --preset opus-haiku --mode opus-haiku --profile OH --role implementation --claude-mode orchestration --cwd . --prompt-file task.txt --artifacts .runs/team
+run_dir=~/.local/state/agent-orch/my-task
+python3 scripts/bundle.py claude-plan --profile OM --role qa --cwd . --prompt-file "$run_dir/task.txt" --artifacts "$run_dir/review"
+python3 scripts/bundle.py claude-plan --profile OM --role implementation --cwd . --prompt-file "$run_dir/task.txt" --artifacts "$run_dir/implementation"
+python3 scripts/bundle.py claude-plan --direct --role implementation --cwd . --prompt-file "$run_dir/task.txt" --artifacts "$run_dir/implementation"
+python3 scripts/bundle.py claude-plan --mode balanced --profile OM --role implementation --claude-mode orchestration --cwd . --prompt-file "$run_dir/task.txt" --artifacts "$run_dir/adaptive"
+python3 scripts/bundle.py claude-plan --preset opus-haiku --mode opus-haiku --profile OH --role implementation --claude-mode orchestration --cwd . --prompt-file "$run_dir/task.txt" --artifacts "$run_dir/team"
 ```
 
 Choose `--claude-mode orchestration` explicitly for any eligible Claude profile. It uses auto permissions by default. The controller can work alone or choose native subagents and efforts within the assignment's scope and pool. The optional `opus-haiku` preset instead restricts controllers to OH/OX and configures Haiku XHigh workers, full tools and permission bypass. Bypass needs assignment-level authorization.

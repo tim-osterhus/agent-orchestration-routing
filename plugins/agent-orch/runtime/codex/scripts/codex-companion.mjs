@@ -161,8 +161,10 @@ function normalizeArgv(argv) {
   return argv;
 }
 
-function parseCommandInput(argv, config = {}) {
-  return parseArgs(normalizeArgv(argv), {
+function parseCommandInput(argv, { promptOnly = false, ...config } = {}) {
+  // A lone prompt is already one argument; splitting it again would eat quotes and backslashes.
+  const args = promptOnly && argv.length === 1 && !argv[0].trimStart().startsWith("-") ? argv : normalizeArgv(argv);
+  return parseArgs(args, {
     ...config,
     aliasMap: {
       C: "cwd",
@@ -540,7 +542,8 @@ async function executeTaskRun(request) {
     rawOutput,
     touchedFiles: result.touchedFiles,
     reasoningSummary: result.reasoningSummary,
-    tokenUsage: result.tokenUsage ?? null
+    tokenUsage: result.tokenUsage ?? null,
+    ...(result.status === 0 ? {} : { error: { message: failureMessage || "Codex reported a failed turn without a reason." } })
   };
 
   return {
@@ -1004,6 +1007,7 @@ async function handleReview(argv) {
 
 async function handleTask(argv) {
   const { options, positionals } = parseCommandInput(argv, {
+    promptOnly: true,
     valueOptions: ["model", "effort", "cwd", "prompt-file", "resume-thread", "wait-ms"],
     booleanOptions: ["json", "write", "full-access", "resume-last", "resume", "fresh", "background", "detach", "attach"],
     aliasMap: {

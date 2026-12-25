@@ -403,6 +403,7 @@ function completeTurn(state, turn = null, options = {}) {
 
   if (turn) {
     state.finalTurn = turn;
+    state.error ??= turn.error ?? null;
     if (!state.turnId) {
       state.turnId = turn.id;
     }

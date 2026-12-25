@@ -88,6 +88,9 @@ class AppServerClientBase {
     if (this.closed) {
       throw new Error("codex app-server client is closed.");
     }
+    if (this.exitResolved) {
+      return Promise.reject(this.exitError ?? new Error("codex app-server connection closed."));
+    }
 
     const id = this.nextId;
     this.nextId += 1;
@@ -202,6 +205,9 @@ class SpawnedCodexAppServerClient extends AppServerClientBase {
     this.proc.stderr.on("data", (chunk) => {
       this.stderr += chunk;
     });
+
+    // A write can race the exit; the exit handler reports it.
+    this.proc.stdin.on("error", () => {});
 
     this.proc.on("error", (error) => {
       this.handleExit(error);

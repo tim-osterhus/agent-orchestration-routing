@@ -1047,7 +1047,7 @@ class PlanTests(unittest.TestCase):
                     continue
                 args = shlex.split(line)
                 args[0] = sys.executable
-                args = [self.prompt if arg == "task.txt" else arg for arg in args]
+                args = [self.prompt if arg == "$run_dir/task.txt" else arg.replace("$run_dir", self.artifacts) for arg in args]
                 result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, f"{source.relative_to(ROOT)}: {line}\n{result.stderr}")
                 output = json.loads(result.stdout)
