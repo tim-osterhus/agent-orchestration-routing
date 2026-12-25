@@ -2,8 +2,8 @@
 """Offline router efficiency cases. Launches nothing.
 
 Launch cases run the real planner and check flags, then replay measured request counts without the dropped
-listings. Run and wait cases replay measured context sizes under the written dispatch rule. Token results are
-counterfactual estimates that assume the same work. They do not measure answer quality.
+listings. Wait cases replay measured context sizes with one wait. Token results are counterfactual estimates
+that assume the same work. They do not measure answer quality; recorded live results do.
 """
 import argparse
 import importlib.util
@@ -34,26 +34,12 @@ def launch(case, suite, config):
     return ok, before, before - (dropped * case["requests"] if lean and before else 0)
 
 
-def run(case, suite, _config, reload=None):
-    rule = suite["handoff"]
-    reload = rule["reload"] if reload is None else reload
-    n, start, end = case["direct_requests"], case["start_k"] * 1000, case["end_k"] * 1000
-    contexts = [start + (end - start) * i / max(1, n - 1) for i in range(n)]
-    before, after, base = sum(contexts), 0, None
-    for index, context in enumerate(contexts):
-        if base is None and index >= rule["direct_calls"] and context >= rule["context_threshold"]:
-            base = context
-            after += rule["controller_requests"] * context + rule["reload_requests"] * (rule["worker_start"] + reload)
-        after += context if base is None else min(context, rule["worker_start"] + reload + context - base)
-    return (base is not None) == case["expect_handoff"], round(before), round(after)
-
-
 def wait(case, _suite, _config):
     context = case["context_k"] * 1000
     return True, case["waits"] * context, context
 
 
-KINDS = {"launch": launch, "run": run, "wait": wait}
+KINDS = {"launch": launch, "wait": wait}
 
 
 def evaluate(suite, config):

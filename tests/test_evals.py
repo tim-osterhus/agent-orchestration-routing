@@ -17,11 +17,14 @@ class EvalTests(unittest.TestCase):
     def setUp(self):
         self.suite = json.loads((ROOT / "evals/cases.json").read_text())
 
-    def test_offline_cases_pass_and_live_cases_are_not_claimed(self):
+    def test_offline_cases_pass_and_live_cases_record_a_result(self):
         rows = evals.evaluate(self.suite, evals.bundle.load_config())
         self.assertEqual(len({row["id"] for row in rows}), len(self.suite["cases"]))
         self.assertEqual([row["id"] for row in rows if row["status"] == "FAIL"], [])
-        self.assertEqual({row["status"] for row in rows if row["family"] == "live-quality"}, {"not run"})
+        for case in self.suite["cases"]:
+            if case["kind"] == "live":
+                self.assertIn(case["status"], {"kept", "rejected", "optional"})
+                self.assertRegex(case["result"], r"\d")
 
     def test_families_do_not_cross_the_holdout_split(self):
         splits = {}
@@ -29,14 +32,6 @@ class EvalTests(unittest.TestCase):
             splits.setdefault(case["family"], set()).add(case["split"])
         self.assertTrue(all(len(value) == 1 for value in splits.values()), splits)
         self.assertEqual({next(iter(value)) for value in splits.values()}, {"dev", "holdout"})
-
-    def test_replayed_thresholds_match_shared_dispatch(self):
-        text = (ROOT / "skills/agent-orch-router/references/dispatch.md").read_text()
-        context, calls = re.search(r"~(\d+)K context tokens and ~(\d+) consecutive direct tool calls", text).groups()
-        self.assertEqual(int(context) * 1000, self.suite["handoff"]["context_threshold"])
-        self.assertEqual(int(calls), self.suite["handoff"]["direct_calls"])
-        replay = self.replay()
-        self.assertEqual((replay.THRESHOLD, replay.DIRECT_CALLS), (int(context) * 1000, int(calls)))
 
     def test_shared_dispatch_asks_for_one_long_wait(self):
         text = (ROOT / "skills/agent-orch-router/references/dispatch.md").read_text()
@@ -54,10 +49,14 @@ class EvalTests(unittest.TestCase):
         for name, arguments in [("wait_agent", "{}"), ("write_stdin", json.dumps({"session_id": 1, "chars": ""})),
                                 ("write_stdin", json.dumps({"session_id": 1})), ("exec_command", json.dumps({"cmd": "sleep 30"})),
                                 ("exec_command", json.dumps({"cmd": "while true; do sleep 5; done"})),
-                                ("exec_command", json.dumps({"cmd": "make\nsleep 30"}))]:
+                                ("exec_command", json.dumps({"cmd": "make\nsleep 30"})), ("exec", "make\nsleep 30"),
+                                ("exec_command", json.dumps({"cmd": "bash -lc 'sleep 30'"})),
+                                ("exec_command", json.dumps({"cmd": 'bash -lc "sleep 30"'})),
+                                ("exec", "tools.exec_command({cmd:'sleep 30'})"), ("exec", "tools.exec_command({cmd: `sleep 30`})")]:
             self.assertEqual(kind(name, arguments), "wait", (name, arguments))
         for name, arguments in [("write_stdin", json.dumps({"chars": "yes\n"})), ("exec_command", json.dumps({"cmd": "rg 'sleep 30' src"})),
-                                ("exec_command", json.dumps({"cmd": 'rg "sleep 30" src'})), ("exec_command", json.dumps({"cmd": "sleep 1"}))]:
+                                ("exec_command", json.dumps({"cmd": 'rg "sleep 30" src'})),
+                                ("exec_command", json.dumps({"cmd": 'rg "wait|sleep 30" src'})), ("exec_command", json.dumps({"cmd": "sleep 1"}))]:
             self.assertEqual(kind(name, arguments), "direct", (name, arguments))
 
     def test_lean_expectation_fails_when_the_setting_is_removed(self):

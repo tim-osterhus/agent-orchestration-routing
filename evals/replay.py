@@ -15,8 +15,9 @@ import subprocess
 ROUTER = re.compile(r"\$agent-orch-router|agent-orch-router/(?:SKILL|modes|references)")
 WAITS = {"wait", "wait_agent", "sleep"}
 # A sleep that is itself the command, not the word inside a search or a file name.
-SLEEP = re.compile(r"""(?:^|(?<!\\)"|[;&|(]|\\n|\b(?:do|then)\b)\s*sleep\s+(\d+)""")
+SLEEP = re.compile(r"""(?:^|(?<!\\)"|(?:\bcmd\s*:|\s-l?c)\s*\\?["'`]|[;&(\n]|\|\||\\n|\b(?:do|then)\b)\s*sleep\s+(\d+)""")
 WORKER_CONTROLS = {"spawn_agent", "send_message", "followup_task", "list_agents", "list_agent_models"}
+# Direct work past these is counted as late. The numbers only describe a session; no rule uses them.
 THRESHOLD, DIRECT_CALLS = 100_000, 12
 
 

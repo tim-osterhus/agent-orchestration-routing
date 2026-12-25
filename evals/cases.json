@@ -6,14 +6,6 @@
   "mcp_instructions": 1200,
   "deferred_tool_names": 1100
  },
- "handoff": {
-  "context_threshold": 100000,
-  "direct_calls": 12,
-  "worker_start": 24000,
-  "reload": 30000,
-  "reload_requests": 5,
-  "controller_requests": 4
- },
  "cases": [
   {
    "id": "launch-01",
@@ -100,61 +92,6 @@
    "expect_lean": true
   },
   {
-   "id": "handoff-01",
-   "family": "controller-run",
-   "split": "dev",
-   "kind": "run",
-   "why": "Longest direct run",
-   "direct_requests": 170,
-   "start_k": 88,
-   "end_k": 243,
-   "expect_handoff": true
-  },
-  {
-   "id": "handoff-02",
-   "family": "controller-run",
-   "split": "dev",
-   "kind": "run",
-   "why": "Direct run from medium context",
-   "direct_requests": 129,
-   "start_k": 89,
-   "end_k": 214,
-   "expect_handoff": true
-  },
-  {
-   "id": "handoff-03",
-   "family": "controller-run",
-   "split": "dev",
-   "kind": "run",
-   "why": "Direct run in a full thread",
-   "direct_requests": 80,
-   "start_k": 185,
-   "end_k": 244,
-   "expect_handoff": true
-  },
-  {
-   "id": "handoff-04",
-   "family": "controller-run",
-   "split": "dev",
-   "kind": "run",
-   "why": "Direct run in a very large context",
-   "direct_requests": 21,
-   "start_k": 437,
-   "end_k": 449,
-   "expect_handoff": true
-  },
-  {
-   "id": "handoff-05",
-   "family": "controller-run",
-   "split": "dev",
-   "kind": "run",
-   "why": "Below the run threshold",
-   "direct_requests": 11,
-   "start_k": 341,
-   "end_k": 351,
-   "expect_handoff": false
-  },
-  {
    "id": "wait-01",
    "family": "waiting",
    "split": "dev",
@@ -180,72 +117,6 @@
    "why": "Short repeated timeouts",
    "waits": 4,
    "context_k": 236
-  },
-  {
-   "id": "hold-run-01",
-   "family": "controller-run-heldout",
-   "split": "holdout",
-   "kind": "run",
-   "why": "Longest held-out run",
-   "direct_requests": 156,
-   "start_k": 159,
-   "end_k": 244,
-   "expect_handoff": true
-  },
-  {
-   "id": "hold-run-02",
-   "family": "controller-run-heldout",
-   "split": "holdout",
-   "kind": "run",
-   "why": "Held-out run crossing the context threshold",
-   "direct_requests": 83,
-   "start_k": 89,
-   "end_k": 158,
-   "expect_handoff": true
-  },
-  {
-   "id": "direct-01",
-   "family": "stay-direct",
-   "split": "holdout",
-   "kind": "run",
-   "why": "Longer run, small context",
-   "direct_requests": 13,
-   "start_k": 46,
-   "end_k": 78,
-   "expect_handoff": false
-  },
-  {
-   "id": "direct-02",
-   "family": "stay-direct",
-   "split": "holdout",
-   "kind": "run",
-   "why": "Short task, small context",
-   "direct_requests": 9,
-   "start_k": 31,
-   "end_k": 52,
-   "expect_handoff": false
-  },
-  {
-   "id": "direct-03",
-   "family": "stay-direct",
-   "split": "holdout",
-   "kind": "run",
-   "why": "Short run, large context",
-   "direct_requests": 9,
-   "start_k": 171,
-   "end_k": 180,
-   "expect_handoff": false
-  },
-  {
-   "id": "direct-04",
-   "family": "stay-direct",
-   "split": "holdout",
-   "kind": "run",
-   "why": "Short run near the threshold",
-   "direct_requests": 10,
-   "start_k": 84,
-   "end_k": 95,
-   "expect_handoff": false
   },
   {
    "id": "capability-01",
@@ -307,27 +178,30 @@
    "family": "live-quality",
    "split": "holdout",
    "kind": "live",
-   "why": "Review a frozen diff with one seeded material regression (a dropped evidence control). Same packet, lean and full launch.",
-   "check": "Finds the seeded regression; no false blocker; total tokens and turns recorded",
-   "status": "not run"
+   "why": "Review frozen diffs with one planted material defect each. Same packet, lean and full launch, medium and high effort.",
+   "check": "Finds the planted defect; total tokens recorded",
+   "status": "kept",
+   "result": "9 diffs, 72 reviews: every planted defect found in every arm. Lean launches used 11.7% fewer tokens (95% interval 2.3 to 19.7) over all 14 diffs."
   },
   {
    "id": "live-02",
    "family": "live-quality",
    "split": "holdout",
    "kind": "live",
-   "why": "Review the same clean diff with no seeded defect.",
-   "check": "APPROVE with candidate identity; no invented material finding",
-   "status": "not run"
+   "why": "Review real diffs without a planted defect, including one with nothing material wrong.",
+   "check": "APPROVE where nothing is wrong; no invented material finding",
+   "status": "kept",
+   "result": "5 diffs, 40 reviews: the clean diff was approved 8 of 8 times. On two diffs with real bugs, high effort reported them in 7 of 8 reviews and medium in 4 of 8, so review effort was not lowered."
   },
   {
    "id": "live-03",
    "family": "live-quality",
    "split": "holdout",
    "kind": "live",
-   "why": "Continue a 12-call direct task from a compact handoff packet in a fresh worker versus the original thread.",
-   "check": "Same final diff and passing checks; reload tokens measured",
-   "status": "not run"
+   "why": "Finish a task in its thread, or hand the rest to a fresh worker with a compact packet.",
+   "check": "Same passing checks; tokens, cost and time of both routes recorded",
+   "status": "rejected",
+   "result": "5 tasks, 15 pairs at 100K to 210K context, equal checks. Handoff used 11% fewer tokens but 62% more list-price cost and 43% more time. It cost more in all 15 pairs."
   }
  ]
 }
