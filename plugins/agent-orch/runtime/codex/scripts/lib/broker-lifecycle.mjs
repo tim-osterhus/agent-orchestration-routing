@@ -7,12 +7,15 @@ import process from "node:process";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createBrokerEndpoint, parseBrokerEndpoint } from "./broker-endpoint.mjs";
-import { withLock } from "./lock.mjs";
+import { LOCK_TIMEOUT, withLock } from "./lock.mjs";
+import { terminateProcessTree } from "./process.mjs";
 import { resolveStateDir } from "./state.mjs";
 
 export const PID_FILE_ENV = "AGENT_ORCH_CODEX_APP_SERVER_PID_FILE";
 export const LOG_FILE_ENV = "AGENT_ORCH_CODEX_APP_SERVER_LOG_FILE";
 const BROKER_STATE_FILE = "broker.json";
+const BROKER_LOCK_FILE = "broker.lock";
+const BROKER_FAILURE_FILE = "broker.failed";
 
 export function createBrokerSessionDir(prefix = "cxc-") {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -123,6 +126,29 @@ async function isBrokerEndpointReady(endpoint) {
   }
 }
 
+/** Removes a stopped broker's files, and its record unless another process already replaced it. */
+export async function retireBrokerSession(cwd, session, { killProcess = null, waitMs } = {}) {
+  fs.mkdirSync(resolveStateDir(cwd), { recursive: true });
+  try {
+    await withLock(path.join(resolveStateDir(cwd), BROKER_LOCK_FILE), () => {
+      teardownBrokerSession({ ...session, killProcess });
+      if (loadBrokerSession(cwd)?.endpoint === session.endpoint) clearBrokerSession(cwd);
+    }, { waitMs });
+  } catch (error) {
+    // Whoever holds the lock is starting the next broker, and replaces the old record itself.
+    if (error.code !== LOCK_TIMEOUT) throw error;
+  }
+}
+
+function lastBrokerFailure(cwd) {
+  try {
+    return Number(fs.readFileSync(path.join(resolveStateDir(cwd), BROKER_FAILURE_FILE), "utf8"));
+  } catch {
+    return 0;
+  }
+}
+
+/** Resolves null when no broker can be shared; the caller then uses its own server. */
 export async function ensureBrokerSession(cwd, options = {}) {
   const existing = loadBrokerSession(cwd);
   if (existing && (await isBrokerEndpointReady(existing.endpoint))) {
@@ -130,7 +156,16 @@ export async function ensureBrokerSession(cwd, options = {}) {
   }
   // Relays dispatched together must share one broker; only the recorded one is ever stopped.
   fs.mkdirSync(resolveStateDir(cwd), { recursive: true });
-  return await withLock(path.join(resolveStateDir(cwd), "broker.lock"), () => startBrokerSession(cwd, options));
+  const askedAt = Date.now();
+  try {
+    return await withLock(path.join(resolveStateDir(cwd), BROKER_LOCK_FILE), () =>
+      // A start that failed while this caller waited would most likely fail again.
+      lastBrokerFailure(cwd) >= askedAt ? null : startBrokerSession(cwd, options)
+    );
+  } catch (error) {
+    if (error.code !== LOCK_TIMEOUT) throw error;
+    return null;
+  }
 }
 
 async function startBrokerSession(cwd, options) {
@@ -177,8 +212,9 @@ async function startBrokerSession(cwd, options) {
       logFile,
       sessionDir,
       pid: child.pid ?? null,
-      killProcess: options.killProcess ?? null
+      killProcess: options.killProcess ?? terminateProcessTree
     });
+    fs.writeFileSync(path.join(resolveStateDir(cwd), BROKER_FAILURE_FILE), String(Date.now()));
     return null;
   }
 

@@ -19,12 +19,21 @@ const log = (event) => fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ 
 const out = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
 const sandboxes = { "read-only": "readOnly", "workspace-write": "workspaceWrite", "danger-full-access": "dangerFullAccess" };
 let n = 0;
+const turns = new Map();
 log({ event: "start" });
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
   const { id, method, params = {} } = JSON.parse(line);
   if (id === undefined) return;
-  if (method === "thread/start") {
-    return out({ id, result: { thread: { id: "th-" + process.pid + "-" + ++n }, model: params.model, reasoningEffort: "high",
+  if (method === "initialize") return void setTimeout(() => out({ id, result: {} }), Number(process.env.INIT_MS ?? 0));
+  if (method === "account/read") return out({ id, result: { account: { type: "chatgpt" }, requiresOpenaiAuth: true } });
+  if (method === "turn/interrupt") {
+    clearTimeout(turns.get(params.turnId));
+    log({ event: "interrupt", turnId: params.turnId });
+    out({ id, result: {} });
+    return out({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted", items: [] } } });
+  }
+  if (method === "thread/start" || method === "thread/resume") {
+    return out({ id, result: { thread: { id: params.threadId ?? "th-" + process.pid + "-" + ++n }, model: params.model, reasoningEffort: "high",
       approvalPolicy: "never", sandbox: { type: sandboxes[params.sandbox] } } });
   }
   if (method !== "turn/start") return out({ id, result: {} });
@@ -32,7 +41,8 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
   const turn = { id: "tu-" + process.pid + "-" + ++n, status: "inProgress" };
   log({ event: "turn", text });
   out({ id, result: { turn } });
-  setTimeout(() => {
+  turns.set(turn.id, setTimeout(() => {
+    log({ event: "done", text });
     const failed = text.includes("FAIL") ? { message: "You've hit your usage limit." } : null;
     if (!failed) {
       out({ method: "item/completed", params: { threadId: params.threadId, turnId: turn.id,
@@ -40,18 +50,18 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
     }
     out({ method: "turn/completed", params: { threadId: params.threadId,
       turn: { ...turn, status: failed ? "failed" : "completed", items: [], error: failed } } });
-  }, Number(/MS=(\\d+)/.exec(text)?.[1] ?? 50));
+  }, Number(/MS=(\\d+)/.exec(text)?.[1] ?? 50)));
 }).on("close", () => process.exit(0));
 `;
 
-function workspace(t) {
+function workspace(t, extraEnv = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "ao-")));
   for (const directory of ["repo", "bin", "t"]) fs.mkdirSync(path.join(root, directory));
   fs.writeFileSync(path.join(root, "bin/codex"), FAKE_CODEX, { mode: 0o755 });
   execFileSync("git", ["init", "-q", path.join(root, "repo")]);
   const cwd = path.join(root, "repo");
   const env = { PATH: `${root}/bin:${process.env.PATH}`, HOME: root, CODEX_HOME: root, TMPDIR: `${root}/t`,
-    FAKE_LOG: `${root}/codex.log`, AGENT_ORCH_CODEX_DATA: `${root}/state`, AGENT_ORCH_CODEX_SESSION_ID: "S1" };
+    FAKE_LOG: `${root}/codex.log`, AGENT_ORCH_CODEX_DATA: `${root}/state`, AGENT_ORCH_CODEX_SESSION_ID: "S1", ...extraEnv };
   const run = (args, { input = "", session = "S1" } = {}) => new Promise((resolve) => {
     const child = spawn(process.execPath, args, { cwd, env: { ...env, AGENT_ORCH_CODEX_SESSION_ID: session } });
     let stdout = "";
@@ -65,8 +75,8 @@ function workspace(t) {
       resolve({ code, stdout, stderr, json });
     });
   });
-  const dispatch = (name, waitMs, session) => run([`${scripts}codex-companion.mjs`, "task", "--json", "--detach", "--wait-ms", String(waitMs),
-    "--model", "m", "--effort", "high", "--prompt-file", path.join(root, `${name}.md`)], { session });
+  const dispatch = (name, waitMs, session, more = []) => run([`${scripts}codex-companion.mjs`, "task", "--json", "--detach", "--wait-ms", String(waitMs),
+    "--model", "m", "--effort", "high", ...more, "--prompt-file", path.join(root, `${name}.md`)], { session });
   const log = () => fs.existsSync(env.FAKE_LOG) ? fs.readFileSync(env.FAKE_LOG, "utf8").trim().split("\n").map(JSON.parse) : [];
   const processes = (text) => execFileSync("ps", ["-axo", "pid=,command="], { encoding: "utf8" }).split("\n")
     .filter((line) => line.includes(root) && line.includes(text)).map((line) => Number.parseInt(line, 10));
@@ -77,9 +87,11 @@ function workspace(t) {
   return {
     root, cwd, env, run, dispatch, log, processes,
     order: (name, text) => fs.writeFileSync(path.join(root, `${name}.md`), text),
-    async finish(name, session) {
+    module: (code) => run(["--input-type=module", "-e", code]),
+    stateDir: () => path.join(root, "state/state", fs.readdirSync(path.join(root, "state/state"))[0]),
+    async finish(name, session, more) {
       for (let attempt = 0; attempt < 40; attempt += 1) {
-        const result = await dispatch(name, 1000, session);
+        const result = await dispatch(name, 1000, session, more);
         if (result.json?.status !== "running") return result;
       }
       return assert.fail(`${name} never finished`);
@@ -152,6 +164,79 @@ describe("shared workspace", { concurrency: 3 }, () => {
     const prompt = `Fix the user's "login" bug in C:\\tmp  and don't stop`;
     await space.run([`${scripts}codex-companion.mjs`, "task", prompt]);
     assert.equal((await space.started("Fix the")).text, prompt);
+  });
+
+  test("ending a session stops its turn and keeps the broker for a relay waiting on it", posix, async (t) => {
+    const space = workspace(t);
+    space.order("a", "LEAVING MS=60000");
+    space.order("b", "WAITING");
+    await space.dispatch("a", 300, "S1");
+    await space.started("LEAVING");
+    const resume = ["--resume-thread", "th-old"];
+    let waiting;
+    for (let attempt = 0; attempt < 40 && !/busy/.test(waiting?.json?.description); attempt += 1) {
+      waiting = await space.dispatch("b", 250, "S2", resume);
+    }
+    assert.match(waiting.json.description, /busy/);
+    assert.equal((await space.endSession("S1")).code, 0);
+    assert.equal((await space.finish("b", "S2", resume)).json.rawOutput, "done: WAITING");
+    assert.deepEqual(space.log().filter((entry) => entry.event !== "start").map((entry) => entry.event), ["turn", "interrupt", "turn", "done"]);
+    assert.equal((await space.endSession("S2")).code, 0);
+    assert.equal(space.processes("app-server-broker").length, 0);
+  });
+
+  test("relays use their own server when no broker can start, and leave none behind", posix, async (t) => {
+    const space = workspace(t, { INIT_MS: "2500" });
+    const names = Array.from({ length: 8 }, (_, index) => `slow${index}`);
+    for (const name of names) space.order(name, name);
+    const began = Date.now();
+    const results = await Promise.all(names.map((name) => space.finish(name)));
+    assert.deepEqual(results.map((result) => result.json?.rawOutput), names.map((name) => `done: ${name}`));
+    assert.ok(Date.now() - began < 15_000, "a failed start was repeated for every waiting relay");
+    assert.equal(space.processes("app-server-broker").length, 0);
+  });
+
+  test("a running job outlives any number of newer finished ones", posix, async (t) => {
+    const space = workspace(t);
+    const result = await space.module(`import { listJobs, upsertJob } from ${JSON.stringify(`${scripts}lib/state.mjs`)};
+      upsertJob(process.cwd(), { id: "active", status: "running" });
+      for (let i = 0; i < 55; i += 1) upsertJob(process.cwd(), { id: "x" + i, status: "completed" });
+      const jobs = listJobs(process.cwd()); console.log(JSON.stringify([jobs.length, jobs.some((job) => job.id === "active")]));`);
+    assert.deepEqual(result.json, [51, true], result.stderr);
+  });
+
+  test("retiring a broker keeps the record of the one that replaced it", posix, async (t) => {
+    const space = workspace(t);
+    const result = await space.module(`import { loadBrokerSession, retireBrokerSession, saveBrokerSession } from ${JSON.stringify(`${scripts}lib/broker-lifecycle.mjs`)};
+      const [older, newer] = ["unix:/nowhere/old.sock", "unix:/nowhere/new.sock"].map((endpoint) => ({ endpoint }));
+      const cwd = process.cwd(); saveBrokerSession(cwd, newer);
+      await retireBrokerSession(cwd, older); const kept = loadBrokerSession(cwd)?.endpoint;
+      await retireBrokerSession(cwd, newer); console.log(JSON.stringify([kept, loadBrokerSession(cwd)]));`);
+    assert.deepEqual(result.json, ["unix:/nowhere/new.sock", null], result.stderr);
+  });
+
+  test("a lock belongs to its process however old it is, and not to a later process with its ID", posix, async (t) => {
+    const space = workspace(t);
+    const file = path.join(space.root, "x.lock");
+    const claim = async (start) => {
+      fs.writeFileSync(file, `${process.pid} ${start} token`);
+      const old = new Date(Date.now() - 120_000);
+      fs.utimesSync(file, old, old);
+      const result = await space.module(`import { withLockSync } from ${JSON.stringify(`${scripts}lib/lock.mjs`)};
+        let got = false; try { withLockSync(${JSON.stringify(file)}, () => { got = true; }, { waitMs: 400 }); } catch {} console.log(got);`);
+      return result.json;
+    };
+    assert.equal(await claim(Math.round(performance.timeOrigin)), false);
+    assert.equal(await claim(Math.round(performance.timeOrigin) - 3_600_000), true);
+  });
+
+  test("setup reports the login when the recorded broker is gone", posix, async (t) => {
+    const space = workspace(t);
+    space.order("a", "ONE");
+    await space.finish("a");
+    process.kill(space.processes("app-server-broker")[0], "SIGKILL");
+    const setup = await space.run([`${scripts}codex-companion.mjs`, "setup", "--json"]);
+    assert.equal(setup.json?.auth?.loggedIn, true, setup.stdout + setup.stderr);
   });
 
   test("a process outside its own group is still terminated", () => {

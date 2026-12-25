@@ -342,6 +342,7 @@ class BrokerCodexAppServerClient extends AppServerClientBase {
 export class CodexAppServerClient {
   static async connect(cwd, options = {}) {
     let brokerEndpoint = null;
+    let sharedByWorkspace = false;
     if (!options.disableBroker) {
       brokerEndpoint = options.brokerEndpoint ?? options.env?.[BROKER_ENDPOINT_ENV] ?? process.env[BROKER_ENDPOINT_ENV] ?? null;
       if (!brokerEndpoint && options.reuseExistingBroker) {
@@ -350,12 +351,21 @@ export class CodexAppServerClient {
       if (!brokerEndpoint && !options.reuseExistingBroker) {
         const brokerSession = await ensureBrokerSession(cwd, { env: options.env });
         brokerEndpoint = brokerSession?.endpoint ?? null;
+        sharedByWorkspace = true;
       }
     }
     const client = brokerEndpoint
       ? new BrokerCodexAppServerClient(cwd, { ...options, brokerEndpoint })
       : new SpawnedCodexAppServerClient(cwd, options);
-    await client.initialize();
+    try {
+      await client.initialize();
+    } catch (error) {
+      // An idle broker can stop just after it was found. It answers `initialize` itself, so nothing was forwarded.
+      if (!sharedByWorkspace || !brokerEndpoint) throw error;
+      const direct = new SpawnedCodexAppServerClient(cwd, options);
+      await direct.initialize();
+      return direct;
+    }
     return client;
   }
 }

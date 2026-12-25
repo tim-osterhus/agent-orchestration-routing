@@ -80,9 +80,11 @@ export function loadState(cwd) {
 }
 
 function pruneJobs(jobs) {
+  let finished = 0;
+  // An active job still needs its record and files, however many newer ones finished.
   return [...jobs]
     .sort((left, right) => String(right.updatedAt ?? "").localeCompare(String(left.updatedAt ?? "")))
-    .slice(0, MAX_JOBS);
+    .filter((job) => job.status === "queued" || job.status === "running" || (finished += 1) <= MAX_JOBS);
 }
 
 function removeFileIfExists(filePath) {

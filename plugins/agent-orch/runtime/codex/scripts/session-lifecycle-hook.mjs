@@ -7,12 +7,11 @@ import process from "node:process";
 import { terminateProcessTree } from "./lib/process.mjs";
 import { BROKER_ENDPOINT_ENV } from "./lib/app-server.mjs";
 import {
-  clearBrokerSession,
   LOG_FILE_ENV,
   loadBrokerSession,
   PID_FILE_ENV,
-  sendBrokerShutdown,
-  teardownBrokerSession
+  retireBrokerSession,
+  sendBrokerShutdown
 } from "./lib/broker-lifecycle.mjs";
 import { loadState, resolveStateFile, updateState } from "./lib/state.mjs";
 import { TRANSCRIPT_PATH_ENV } from "./lib/claude-session-transfer.mjs";
@@ -125,15 +124,9 @@ async function handleSessionEnd(input) {
     }
     if (!accepted) return;
   }
-  teardownBrokerSession({
-    endpoint: brokerEndpoint,
-    pidFile,
-    logFile,
-    sessionDir,
-    pid,
-    killProcess: terminateProcessTree
-  });
-  clearBrokerSession(cwd);
+  if (!brokerSession) return;
+  await retireBrokerSession(cwd, { endpoint: brokerEndpoint, pidFile, logFile, sessionDir, pid },
+    { killProcess: terminateProcessTree, waitMs: 1000 });
 }
 
 async function main() {

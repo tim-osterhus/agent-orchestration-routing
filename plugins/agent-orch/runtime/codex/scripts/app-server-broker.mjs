@@ -14,6 +14,8 @@ import { parseBrokerEndpoint } from "./lib/broker-endpoint.mjs";
 // second relay fall back to its own server instead of creating a thread it cannot start.
 const RESERVING_METHODS = new Set(["thread/start", "thread/resume"]);
 const STREAMING_METHODS = new Set(["turn/start", "review/start", "thread/compact/start"]);
+// How long an interrupted turn whose client left may take to end before the app-server is stopped.
+const ABANDONED_TURN_MS = 10_000;
 
 function buildStreamThreadIds(method, params, result) {
   const threadIds = new Set();
@@ -76,17 +78,40 @@ async function main() {
   let activeRequestSocket = null;
   let activeStreamSocket = null;
   let activeStreamThreadIds = null;
+  let activeTurn = null;
+  let lastCompletedTurnId = null;
+  let abandonedTimer = null;
   const sockets = new Set();
   let stopping = false;
 
-  function clearSocketOwnership(socket) {
-    if (activeRequestSocket === socket) {
-      activeRequestSocket = null;
+  function releaseStream() {
+    clearTimeout(abandonedTimer);
+    abandonedTimer = null;
+    activeStreamSocket = null;
+    activeStreamThreadIds = null;
+    activeTurn = null;
+  }
+
+  // Nobody can receive this turn's result, but it may still be editing files. The broker stays
+  // busy until the turn ends, so the next client cannot start beside it.
+  function handleDeparture(socket) {
+    if (activeStreamSocket !== socket || activeRequestSocket === socket || abandonedTimer || stopping) {
+      return; // A request still in progress is settled when its response arrives.
     }
-    if (activeStreamSocket === socket) {
-      activeStreamSocket = null;
-      activeStreamThreadIds = null;
+    const turn = activeTurn;
+    if (!turn) {
+      releaseStream();
+      return;
     }
+    abandonedTimer = setTimeout(async () => {
+      process.stderr.write(`Abandoned turn ${turn.turnId} did not stop; stopping broker.\n`);
+      await shutdown(server);
+      process.exit(1);
+    }, ABANDONED_TURN_MS);
+    appClient.request("turn/interrupt", turn).catch(() => {
+      // The app-server no longer runs this turn.
+      if (activeTurn === turn) releaseStream();
+    });
   }
 
   function routeNotification(message) {
@@ -95,11 +120,17 @@ async function main() {
       return;
     }
     send(target, message);
+    const notifiedThreadId = message.params?.threadId ?? null;
+    if (message.method === "turn/started" && activeStreamThreadIds?.has(notifiedThreadId) && message.params?.turn?.id) {
+      activeTurn = { threadId: notifiedThreadId, turnId: message.params.turn.id };
+    }
+    if (message.method === "turn/completed") {
+      lastCompletedTurnId = message.params?.turn?.id ?? null;
+    }
     if (message.method === "turn/completed" && activeStreamSocket === target) {
-      const threadId = message.params?.threadId ?? null;
+      const threadId = notifiedThreadId;
       if (!threadId || !activeStreamThreadIds || activeStreamThreadIds.has(threadId)) {
-        activeStreamSocket = null;
-        activeStreamThreadIds = null;
+        releaseStream();
         if (activeRequestSocket === target) {
           activeRequestSocket = null;
         }
@@ -167,7 +198,8 @@ async function main() {
         }
 
         if (message.id !== undefined && message.method === "broker/shutdown") {
-          if (message.params?.onlyIfIdle && [activeRequestSocket, activeStreamSocket].some((owner) => owner && owner !== socket)) {
+          // Every connected client counts, including one waiting for its turn.
+          if (message.params?.onlyIfIdle && [...sockets].some((other) => other !== socket)) {
             send(socket, { id: message.id, error: buildJsonRpcError(BROKER_BUSY_RPC_CODE, "Shared Codex broker is busy.") });
             continue;
           }
@@ -213,9 +245,14 @@ async function main() {
         try {
           const result = await appClient.request(message.method, message.params ?? {});
           send(socket, { id: message.id, result });
-          if (isStreaming || RESERVING_METHODS.has(message.method)) {
+          const turnId = result?.turn?.id ?? null;
+          const alreadyCompleted = turnId !== null && turnId === lastCompletedTurnId;
+          if ((isStreaming || RESERVING_METHODS.has(message.method)) && !alreadyCompleted) {
             activeStreamSocket = socket;
             activeStreamThreadIds = buildStreamThreadIds(message.method, message.params ?? {}, result);
+            if (isStreaming && turnId) {
+              activeTurn = { threadId: result.reviewThreadId ?? message.params?.threadId, turnId };
+            }
           }
           if (activeRequestSocket === socket) {
             activeRequestSocket = null;
@@ -229,18 +266,16 @@ async function main() {
             activeRequestSocket = null;
           }
         }
+        if (!sockets.has(socket)) handleDeparture(socket);
       }
     });
 
-    socket.on("close", () => {
+    const leave = () => {
       sockets.delete(socket);
-      clearSocketOwnership(socket);
-    });
-
-    socket.on("error", () => {
-      sockets.delete(socket);
-      clearSocketOwnership(socket);
-    });
+      handleDeparture(socket);
+    };
+    socket.on("close", leave);
+    socket.on("error", leave);
   });
 
   // Without its app-server the broker can only strand callers: disconnect them and let the next relay start anew.

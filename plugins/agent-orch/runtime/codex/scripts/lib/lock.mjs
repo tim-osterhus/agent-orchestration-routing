@@ -1,12 +1,20 @@
 // Added for agent-orch, not vendored: short per-workspace locks shared by separate relay processes. See ../../VENDORED.md.
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
+import { performance } from "node:perf_hooks";
 import process from "node:process";
 
-const RETRY_MS = 20;
+import { runCommand } from "./process.mjs";
 
-function tryAcquire(file, staleMs) {
-  const token = `${process.pid} ${randomUUID()}`;
+export const LOCK_TIMEOUT = "AGENT_ORCH_LOCK_TIMEOUT";
+const RETRY_MS = 20;
+// Locks are normally held for milliseconds, so only an older one is worth a process lookup.
+const LOOKUP_AFTER_MS = 1000;
+// `ps` reports whole seconds and a process notes its own start slightly late.
+const START_TOLERANCE_MS = 3000;
+
+function tryAcquire(file, waiter) {
+  const token = `${process.pid} ${Math.round(performance.timeOrigin)} ${randomUUID()}`;
   try {
     fs.writeFileSync(file, token, { flag: "wx" });
     return token;
@@ -14,25 +22,45 @@ function tryAcquire(file, staleMs) {
     // Windows can report a file that is being deleted as EPERM.
     if (error.code !== "EEXIST" && !(process.platform === "win32" && error.code === "EPERM")) throw error;
   }
-  removeAbandoned(file, staleMs);
+  removeAbandoned(file, waiter);
   return null;
 }
 
-// A dead owner is the normal sign. Age is only for a reused process ID, so a live owner that was
-// suspended with the computer keeps its lock.
-function removeAbandoned(file, staleMs) {
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== "ESRCH";
+  }
+}
+
+/** When a running process started, or null where `ps` cannot tell (Windows, minimal Linux images). */
+function startedAt(pid) {
+  if (process.platform === "win32") return null;
+  const result = runCommand("ps", ["-o", "lstart=", "-p", String(pid)], { env: { ...process.env, LC_ALL: "C" } });
+  const time = result.error || result.status !== 0 ? Number.NaN : Date.parse(result.stdout.trim());
+  return Number.isFinite(time) ? time : null;
+}
+
+// The owner is gone if its process is, or if a later process now has its ID. Age proves nothing
+// where that can be checked: a live owner may have been suspended with the computer.
+function isAbandoned(owner, ageMs, waiter) {
+  const [pid, ownerStart] = owner.split(" ").map(Number);
+  if (!Number.isInteger(pid) || pid <= 0) return ageMs > waiter.staleMs; // Not written yet, or damaged.
+  if (!isRunning(pid)) return true;
+  if (ageMs <= LOOKUP_AFTER_MS) return false;
+  if (waiter.lookedUp?.owner !== owner) waiter.lookedUp = { owner, start: startedAt(pid) };
+  const { start } = waiter.lookedUp;
+  if (start === null || !Number.isFinite(ownerStart)) return ageMs > waiter.staleMs;
+  return start > ownerStart + START_TOLERANCE_MS;
+}
+
+function removeAbandoned(file, waiter) {
   try {
     const owner = fs.readFileSync(file, "utf8");
-    const pid = Number.parseInt(owner, 10);
-    let abandoned = Date.now() - fs.statSync(file).mtimeMs > staleMs;
-    if (!abandoned && Number.isFinite(pid)) {
-      try {
-        process.kill(pid, 0);
-      } catch (error) {
-        abandoned = error.code === "ESRCH";
-      }
-    }
-    if (abandoned && fs.readFileSync(file, "utf8") === owner) fs.unlinkSync(file);
+    const ageMs = Date.now() - fs.statSync(file).mtimeMs;
+    if (isAbandoned(owner, ageMs, waiter) && fs.readFileSync(file, "utf8") === owner) fs.unlinkSync(file);
   } catch {
     // Released or replaced meanwhile; the caller tries again.
   }
@@ -46,11 +74,16 @@ function release(file, token) {
   }
 }
 
+function timedOut(file) {
+  return Object.assign(new Error(`Timed out waiting for ${file}.`), { code: LOCK_TIMEOUT });
+}
+
 export function withLockSync(file, run, { waitMs = 15_000, staleMs = 60_000 } = {}) {
   const deadline = Date.now() + waitMs;
+  const waiter = { staleMs };
   let token;
-  while (!(token = tryAcquire(file, staleMs))) {
-    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${file}.`);
+  while (!(token = tryAcquire(file, waiter))) {
+    if (Date.now() > deadline) throw timedOut(file);
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RETRY_MS);
   }
   try {
@@ -62,9 +95,10 @@ export function withLockSync(file, run, { waitMs = 15_000, staleMs = 60_000 } = 
 
 export async function withLock(file, run, { waitMs = 15_000, staleMs = 60_000 } = {}) {
   const deadline = Date.now() + waitMs;
+  const waiter = { staleMs };
   let token;
-  while (!(token = tryAcquire(file, staleMs))) {
-    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${file}.`);
+  while (!(token = tryAcquire(file, waiter))) {
+    if (Date.now() > deadline) throw timedOut(file);
     await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
   }
   try {

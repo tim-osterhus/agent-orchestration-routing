@@ -1084,10 +1084,16 @@ export async function getCodexAuthStatus(cwd, options = {}) {
 
   let client = null;
   try {
-    client = await CodexAppServerClient.connect(cwd, {
-      env: options.env,
-      reuseExistingBroker: true
-    });
+    try {
+      client = await CodexAppServerClient.connect(cwd, {
+        env: options.env,
+        reuseExistingBroker: true
+      });
+    } catch (error) {
+      // The recorded broker is gone, which says nothing about the login.
+      if (!["ENOENT", "ECONNREFUSED"].includes(error?.code)) throw error;
+      client = await CodexAppServerClient.connect(cwd, { env: options.env, disableBroker: true });
+    }
     return await getCodexAuthStatusFromClient(client, cwd);
   } catch (error) {
     return buildAuthStatus({
