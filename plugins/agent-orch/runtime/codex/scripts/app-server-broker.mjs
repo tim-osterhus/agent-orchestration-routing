@@ -16,6 +16,7 @@ const RESERVING_METHODS = new Set(["thread/start", "thread/resume"]);
 const STREAMING_METHODS = new Set(["turn/start", "review/start", "thread/compact/start"]);
 // How long an interrupted turn whose client left may take to end before the app-server is stopped.
 const ABANDONED_TURN_MS = 10_000;
+const INTERRUPT_AFTER_MS = 1000;
 
 function buildStreamThreadIds(method, params, result) {
   const threadIds = new Set();
@@ -78,33 +79,45 @@ async function main() {
   let activeRequestSocket = null;
   let activeStreamSocket = null;
   let activeStreamThreadIds = null;
-  let activeTurn = null;
+  const turns = new Map(); // The client's unfinished turns by thread: { turnId, running }.
   let lastCompletedTurnId = null;
   let abandonedTimer = null;
+  let interruptTimer = null;
+  let interrupting = false;
   const sockets = new Set();
   let stopping = false;
 
   function releaseStream() {
     clearTimeout(abandonedTimer);
+    clearTimeout(interruptTimer);
     abandonedTimer = null;
+    interruptTimer = null;
+    interrupting = false;
     activeStreamSocket = null;
     activeStreamThreadIds = null;
-    activeTurn = null;
+    turns.clear();
   }
 
-  function interruptAbandonedTurn() {
-    const turn = activeTurn;
-    if (!turn?.turnId) return;
-    appClient.request("turn/interrupt", { threadId: turn.threadId, turnId: turn.turnId }).catch(() => {
+  // Called when a turn of a departed client ended. Sub-agents run on threads of their own.
+  function releaseWhenSettled() {
+    if (abandonedTimer && !activeRequestSocket && turns.size === 0) releaseStream();
+  }
+
+  function interruptTurn(threadId) {
+    const turn = turns.get(threadId);
+    if (!turn?.turnId || stopping) return;
+    appClient.request("turn/interrupt", { threadId, turnId: turn.turnId }).catch(() => {
       // Refused after the turn was seen running: it is over, though its end was never reported.
       // Refused before that, the turn may still start, and is interrupted then.
-      if (activeTurn === turn && turn.running) releaseStream();
+      if (turns.get(threadId) !== turn || !turn.running) return;
+      turns.delete(threadId);
+      releaseWhenSettled();
     });
   }
 
-  // Nobody can receive this client's turn, but it may still be editing files. The broker stays busy
-  // until the turn ends, so the next client cannot start beside it. A turn that does not end in time
-  // is stopped with the app-server. Called again when a request that was pending is answered.
+  // Nobody can receive this client's turns, but they may still be editing files. The broker stays busy
+  // until they end, so the next client cannot start beside them. Turns that do not end in time are
+  // stopped with the app-server. Called again when a request that was pending is answered.
   function handleDeparture(socket) {
     if (stopping) return;
     if (activeRequestSocket !== socket && activeStreamSocket !== socket) {
@@ -112,16 +125,20 @@ async function main() {
       return;
     }
     const pending = activeRequestSocket === socket;
-    if (!pending && !activeTurn) {
+    if (!pending && turns.size === 0) {
       releaseStream();
       return;
     }
     abandonedTimer ??= setTimeout(async () => {
       process.stderr.write("An abandoned turn did not stop; stopping broker.\n");
-      await shutdown(server, { force: true });
+      await shutdown(server);
       process.exit(1);
     }, ABANDONED_TURN_MS);
-    if (!pending) interruptAbandonedTurn();
+    // A client that has its answer leaves before the end of the turn is reported. Let that arrive.
+    interruptTimer ??= setTimeout(() => {
+      interrupting = true;
+      for (const threadId of turns.keys()) interruptTurn(threadId);
+    }, INTERRUPT_AFTER_MS);
   }
 
   function routeNotification(message) {
@@ -130,28 +147,30 @@ async function main() {
       return;
     }
     send(target, message);
-    const notifiedThreadId = message.params?.threadId ?? null;
-    if (message.method === "turn/started" && activeStreamThreadIds?.has(notifiedThreadId) && message.params?.turn?.id) {
-      activeTurn = { threadId: notifiedThreadId, turnId: message.params.turn.id, running: true };
-      if (abandonedTimer) interruptAbandonedTurn();
-    } else if (activeTurn && message.params?.turnId === activeTurn.turnId) {
-      activeTurn.running = true;
+    const threadId = message.params?.threadId ?? null;
+    const turn = turns.get(threadId);
+    if (message.method === "turn/started" && threadId && message.params?.turn?.id) {
+      turns.set(threadId, { turnId: message.params.turn.id, running: true });
+      if (interrupting) interruptTurn(threadId);
+    } else if (turn && message.params?.turnId === turn.turnId) {
+      turn.running = true;
     }
-    if (message.method === "turn/completed") {
-      lastCompletedTurnId = message.params?.turn?.id ?? null;
+    if (message.method !== "turn/completed") {
+      return;
     }
-    if (message.method === "turn/completed" && activeStreamSocket === target) {
-      const threadId = notifiedThreadId;
-      if (!threadId || !activeStreamThreadIds || activeStreamThreadIds.has(threadId)) {
-        releaseStream();
-        if (activeRequestSocket === target) {
-          activeRequestSocket = null;
-        }
+    lastCompletedTurnId = message.params?.turn?.id ?? null;
+    turns.delete(threadId);
+    if (abandonedTimer) {
+      releaseWhenSettled();
+    } else if (activeStreamSocket === target && (!threadId || !activeStreamThreadIds || activeStreamThreadIds.has(threadId))) {
+      releaseStream();
+      if (activeRequestSocket === target) {
+        activeRequestSocket = null;
       }
     }
   }
 
-  async function shutdown(server, { force = false } = {}) {
+  async function shutdown(server) {
     stopping = true;
     // Stop listening first: a relay that finds no broker uses its own server. Clients still connected
     // are refused until the app-server is gone, so none can start again beside it.
@@ -163,9 +182,10 @@ async function main() {
     if (pidFile && fs.existsSync(pidFile)) {
       fs.unlinkSync(pidFile);
     }
-    if (force && process.platform !== "win32") {
+    if (process.platform !== "win32") {
       try {
-        process.kill(-process.pid, "SIGKILL"); // The server can run below a launcher that just died.
+        // The server can run below a launcher that just died. This also ends the broker.
+        process.kill(-process.pid, "SIGKILL");
       } catch {
         // Started by hand, without a process group of its own.
       }
@@ -280,7 +300,9 @@ async function main() {
             activeStreamSocket = socket;
             activeStreamThreadIds = buildStreamThreadIds(message.method, message.params ?? {}, result);
             if (isStreaming) {
-              activeTurn = { threadId: result.reviewThreadId ?? message.params?.threadId, turnId };
+              const threadId = result.reviewThreadId ?? message.params?.threadId;
+              if (!turns.has(threadId)) turns.set(threadId, { turnId, running: false });
+              if (interrupting) interruptTurn(threadId);
             }
           }
           if (activeRequestSocket === socket) {

@@ -55,6 +55,11 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
     out({ method: "turn/started", params: { threadId: params.threadId, turn } });
     run();
   }, 1500) : run();
+  if (text.includes("SUBAGENT")) {
+    const child = { id: "tu-sub-" + ++n, status: "inProgress" };
+    turns.set(child.id, setTimeout(() => {}, 60000));
+    out({ method: "turn/started", params: { threadId: "th-sub", turn: child } });
+  }
   begin(() => turns.set(turn.id, setTimeout(() => {
     turns.delete(turn.id);
     log({ event: "done", text });
@@ -64,6 +69,11 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
         item: { type: "agentMessage", id: "m", text: "done: " + text, phase: "final_answer" } } });
     }
     if (text.includes("SILENT END")) return;
+    if (text.includes("LATE END")) {
+      turns.set(turn.id, 0);
+      return void setTimeout(() => { turns.delete(turn.id); log({ event: "end" });
+        out({ method: "turn/completed", params: { threadId: params.threadId, turn: { ...turn, status: "completed", items: [] } } }); }, 800);
+    }
     out({ method: "turn/completed", params: { threadId: params.threadId,
       turn: { ...turn, status: failed ? "failed" : "completed", items: [], error: failed } } });
   }, Number(/MS=(\\d+)/.exec(text)?.[1] ?? 50))));
@@ -104,6 +114,13 @@ function workspace(t, extraEnv = {}) {
   return {
     root, cwd, env, run, dispatch, log, processes,
     order: (name, text) => fs.writeFileSync(path.join(root, `${name}.md`), text),
+    // Runs the server below another process, as the npm package can, so stopping its parent is not enough.
+    addLauncher() {
+      fs.renameSync(path.join(root, "bin/codex"), path.join(root, "bin/codex-server"));
+      fs.writeFileSync(path.join(root, "bin/codex"), `#!${process.execPath}
+        const child = require("node:child_process").spawn(__dirname + "/codex-server", process.argv.slice(2), { stdio: "inherit" });
+        process.on("SIGTERM", () => child.kill("SIGTERM")); child.on("exit", (code) => process.exit(code ?? 1));`, { mode: 0o755 });
+    },
     module: (code) => run(["--input-type=module", "-e", code]),
     stateDir: () => path.join(root, "state/state", fs.readdirSync(path.join(root, "state/state"))[0]),
     async finish(name, session, more) {
@@ -215,11 +232,7 @@ describe("shared workspace", { concurrency: 3 }, () => {
   for (const [what, text] of [["ignores its interrupt", "STUCK MS=600000"], ["never gets a reply", "NO REPLY"]]) {
     test(`an abandoned turn that ${what} is stopped by force with its broker`, posix, async (t) => {
       const space = workspace(t, { STUCK: "1" });
-      // The server runs below a launcher, as in the npm package, so stopping its parent is not enough.
-      fs.renameSync(path.join(space.root, "bin/codex"), path.join(space.root, "bin/codex-server"));
-      fs.writeFileSync(path.join(space.root, "bin/codex"), `#!${process.execPath}
-        const child = require("node:child_process").spawn(__dirname + "/codex-server", process.argv.slice(2), { stdio: "inherit" });
-        process.on("SIGTERM", () => child.kill("SIGTERM")); child.on("exit", (code) => process.exit(code ?? 1));`, { mode: 0o755 });
+      space.addLauncher();
       space.order("a", text);
       await space.dispatch("a", 300);
       const { pid } = await space.started(text);
@@ -229,6 +242,35 @@ describe("shared workspace", { concurrency: 3 }, () => {
       assert.deepEqual(space.processes("app-server-broker"), []);
     });
   }
+
+  test("a departed client's sub-agents are stopped too, and a late end is not an interrupt", posix, async (t) => {
+    const space = workspace(t);
+    const resume = ["--resume-thread", "th-old"];
+    space.order("late", "LATE END");
+    assert.equal((await space.finish("late", "S1", resume)).json.rawOutput, "done: LATE END");
+    space.order("a", "SUBAGENT MS=60000");
+    await space.dispatch("a", 300, "S1", resume);
+    await space.started("SUBAGENT");
+    process.kill(space.processes("task-worker")[0], "SIGKILL");
+    space.order("b", "NEXT");
+    assert.equal((await space.finish("b", "S1", resume)).json.rawOutput, "done: NEXT");
+    assert.deepEqual(space.log().map((entry) => entry.event),
+      ["start", "turn", "done", "end", "turn", "interrupt", "interrupt", "turn", "done"]);
+  });
+
+  test("session end leaves no server behind a launcher, and setup sees the login during a turn", posix, async (t) => {
+    const space = workspace(t, { STUCK: "1" });
+    space.addLauncher();
+    space.order("a", "BUSY MS=600000");
+    await space.dispatch("a", 300);
+    const { pid } = await space.started("BUSY");
+    const setup = await space.run([`${scripts}codex-companion.mjs`, "setup", "--json"]);
+    assert.equal(setup.json?.auth?.loggedIn, true, setup.stdout + setup.stderr);
+    assert.equal((await space.endSession("S1")).code, 0);
+    const alive = () => { try { return process.kill(pid, 0); } catch { return false; } };
+    for (let attempt = 0; attempt < 50 && alive(); attempt += 1) await sleep(100); // It ignores SIGTERM for 2 s.
+    assert.equal(alive(), false, "the server outlived its session");
+  });
 
   test("a turn whose end is never reported does not hold the broker", posix, async (t) => {
     const space = workspace(t);

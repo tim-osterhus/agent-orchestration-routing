@@ -632,6 +632,9 @@ class PlanTests(unittest.TestCase):
             resolved = bundle.resolve(config, mode="balanced", code="OM", job=job)
             args = bundle.launch_plan(resolved, self.cwd, self.prompt, self.artifacts, lean=lean)["argv"]
             self.assertEqual(flags & set(args), flags if lean else set())
+        resolved = bundle.resolve(config, mode="balanced", code="OM", job="Reviewer", claude_mode="consultation")
+        with self.assertRaisesRegex(ValueError, "consultation settings suppress"):
+            bundle.launch_plan(resolved, self.cwd, self.prompt, self.artifacts, lean=False)
         config["claude"]["modes"]["implementation"]["lean_jobs"] = ["Visual Critic"]
         self.assertLessEqual(flags, set(argv(config, job="Visual Critic", code="OH")))
         self.assertFalse(flags & set(argv(config, job="Reviewer")))

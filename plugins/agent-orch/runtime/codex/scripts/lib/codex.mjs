@@ -1020,6 +1020,7 @@ async function getCodexAuthStatusFromClient(client, cwd) {
 
     return buildAppServerAuthStatus(accountResponse, configResponse);
   } catch (error) {
+    if (client.transport === "broker" && error?.rpcCode === BROKER_BUSY_RPC_CODE) throw error;
     return buildAuthStatus({
       loggedIn: false,
       detail: error instanceof Error ? error.message : String(error),
@@ -1089,12 +1090,14 @@ export async function getCodexAuthStatus(cwd, options = {}) {
         env: options.env,
         reuseExistingBroker: true
       });
+      return await getCodexAuthStatusFromClient(client, cwd);
     } catch (error) {
-      // The recorded broker is gone, which says nothing about the login.
-      if (!["ENOENT", "ECONNREFUSED"].includes(error?.code)) throw error;
+      // The recorded broker is gone or running another relay, which says nothing about the login.
+      if (!["ENOENT", "ECONNREFUSED"].includes(error?.code) && error?.rpcCode !== BROKER_BUSY_RPC_CODE) throw error;
+      await client?.close().catch(() => {});
       client = await CodexAppServerClient.connect(cwd, { env: options.env, disableBroker: true });
+      return await getCodexAuthStatusFromClient(client, cwd);
     }
-    return await getCodexAuthStatusFromClient(client, cwd);
   } catch (error) {
     return buildAuthStatus({
       loggedIn: false,

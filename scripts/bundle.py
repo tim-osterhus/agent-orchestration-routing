@@ -585,6 +585,8 @@ def launch_plan(resolved, cwd, prompt_file, artifacts, resume=None, lean=None):
         if settings["restricted"]:
             args += ["--restricted", "--setting-sources", "", "--disable-slash-commands", "--settings", '{"autoMemoryEnabled":false}']
         # Skill, MCP and browser listings are re-sent on every request, used or not.
+        require(lean is not False or not (settings["restricted"] or settings["suppress_mcp"] or settings["no_chrome"]),
+                f"--no-lean cannot load what the {choice['claude_mode']} settings suppress; change them in an overlay")
         if lean is None:
             lean = choice.get("job") in settings.get("lean_jobs", [])
         if lean and not settings["restricted"]:
