@@ -28,4 +28,5 @@ An earlier version of this branch told controllers to hand long direct work to a
 - Token changes are replays of measured request counts and context sizes. They assume the same work gets done, so they are estimates, not observed savings.
 - The cases favor clear examples. Do not average them into an overall saving.
 - Waiting results are a ceiling: they assume nothing actionable arrived between waits.
+- Live intervals resample runs or, for reviews, diffs. All tasks come from this repository and one other, so they say little about other kinds of work.
 - Prefix sizes use 0.265 tokens per character, fitted to 33 first requests (r = 0.985).

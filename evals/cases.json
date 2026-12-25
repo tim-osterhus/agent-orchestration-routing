@@ -202,6 +202,26 @@
    "check": "Same passing checks; tokens, cost and time of both routes recorded",
    "status": "rejected",
    "result": "5 tasks, 15 pairs at 100K to 210K context, equal checks. Handoff used 11% fewer tokens but 62% more list-price cost and 43% more time. It cost more in all 15 pairs."
+  },
+  {
+   "id": "live-04",
+   "family": "live-quality",
+   "split": "holdout",
+   "kind": "live",
+   "why": "Build the same change at medium, high and extra-high effort with Opus.",
+   "check": "Hidden and existing tests pass; tokens, cost and time recorded",
+   "status": "kept",
+   "result": "4 tasks. Medium used 30% fewer tokens than high (95% interval 22 to 37) and passed everything in 23 of 24 runs, against 12 of 12. Extra-high used 60% more than high and passed 12 of 12. Medium stays the Balanced Opus builder."
+  },
+  {
+   "id": "live-05",
+   "family": "live-quality",
+   "split": "holdout",
+   "kind": "live",
+   "why": "Build the same change at medium effort with a full or a lean launch.",
+   "check": "Hidden and existing tests pass; tokens, cost and time recorded",
+   "status": "optional",
+   "result": "6 tasks, 60 runs. Lean used 7.8% fewer tokens (95% interval from 15.9% fewer to 1.0% more) and 7.1% less list-price cost (4.4 to 9.6), and passed everything in 28 of 30 runs, against 29 of 30. Available as --lean; full stays the Builder default."
   }
  ]
 }
