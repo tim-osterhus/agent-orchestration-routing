@@ -92,26 +92,27 @@ async function main() {
     activeTurn = null;
   }
 
+  function interruptAbandonedTurn() {
+    // Its `turn/completed` or the timer settles the turn. A rejection can mean it has not started yet.
+    if (activeTurn?.turnId) appClient.request("turn/interrupt", activeTurn).catch(() => {});
+  }
+
   // Nobody can receive this turn's result, but it may still be editing files. The broker stays
   // busy until the turn ends, so the next client cannot start beside it.
   function handleDeparture(socket) {
     if (activeStreamSocket !== socket || activeRequestSocket === socket || abandonedTimer || stopping) {
       return; // A request still in progress is settled when its response arrives.
     }
-    const turn = activeTurn;
-    if (!turn) {
+    if (!activeTurn) {
       releaseStream();
       return;
     }
     abandonedTimer = setTimeout(async () => {
-      process.stderr.write(`Abandoned turn ${turn.turnId} did not stop; stopping broker.\n`);
+      process.stderr.write(`Abandoned turn ${activeTurn?.turnId} did not stop; stopping broker.\n`);
       await shutdown(server);
       process.exit(1);
     }, ABANDONED_TURN_MS);
-    appClient.request("turn/interrupt", turn).catch(() => {
-      // The app-server no longer runs this turn.
-      if (activeTurn === turn) releaseStream();
-    });
+    interruptAbandonedTurn();
   }
 
   function routeNotification(message) {
@@ -123,6 +124,7 @@ async function main() {
     const notifiedThreadId = message.params?.threadId ?? null;
     if (message.method === "turn/started" && activeStreamThreadIds?.has(notifiedThreadId) && message.params?.turn?.id) {
       activeTurn = { threadId: notifiedThreadId, turnId: message.params.turn.id };
+      if (abandonedTimer) interruptAbandonedTurn();
     }
     if (message.method === "turn/completed") {
       lastCompletedTurnId = message.params?.turn?.id ?? null;
@@ -140,11 +142,16 @@ async function main() {
 
   async function shutdown(server) {
     stopping = true;
+    // Stop listening first: a relay that finds no broker uses its own server.
+    const closed = new Promise((resolve) => server.close(resolve));
     for (const socket of sockets) {
       socket.end();
     }
     await appClient.close().catch(() => {});
-    await new Promise((resolve) => server.close(resolve));
+    for (const socket of sockets) {
+      socket.destroy();
+    }
+    await closed;
     if (listenTarget.kind === "unix" && fs.existsSync(listenTarget.path)) {
       fs.unlinkSync(listenTarget.path);
     }
@@ -156,6 +163,10 @@ async function main() {
   appClient.setNotificationHandler(routeNotification);
 
   const server = net.createServer((socket) => {
+    if (stopping) {
+      socket.destroy();
+      return;
+    }
     sockets.add(socket);
     socket.setEncoding("utf8");
     let buffer = "";
@@ -250,7 +261,7 @@ async function main() {
           if ((isStreaming || RESERVING_METHODS.has(message.method)) && !alreadyCompleted) {
             activeStreamSocket = socket;
             activeStreamThreadIds = buildStreamThreadIds(message.method, message.params ?? {}, result);
-            if (isStreaming && turnId) {
+            if (isStreaming) {
               activeTurn = { threadId: result.reviewThreadId ?? message.params?.threadId, turnId };
             }
           }

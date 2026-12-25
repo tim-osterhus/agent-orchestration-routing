@@ -812,22 +812,45 @@ def sync_plugin(config, check):
 
 def worktree_hashes(cwd, protect=()):
     """Hash tracked and untracked-unignored files, plus explicitly protected paths even when ignored."""
-    listed = git_lines(cwd, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-    paths = {rel.rstrip("/") for rel in listed}
+    paths = listed_paths(cwd)
     nested, followed = {}, set()
     for rel in paths:
         if is_nested_repository(cwd / rel):  # Git lists a submodule or nested checkout as one entry.
             nested.update({f"{rel}/{inner}": digest for inner, digest in worktree_hashes(cwd / rel).items()})
     for spec in protect:
         target = cwd / spec
-        if target.is_dir():
-            followed.update(item.relative_to(cwd).as_posix() for item in target.rglob("*")
-                            if (item.is_symlink() or item.is_file()) and ".git" not in item.parts)
-        elif target.is_symlink() or target.is_file():
+        if target.is_symlink() or target.is_file():
             followed.add(target.relative_to(cwd).as_posix())
+        followed.update(item.relative_to(cwd).as_posix() for item in files_below(target))
     hashes = {rel: file_digest(cwd / rel, follow=rel in followed) for rel in paths | followed
               if (cwd / rel).is_symlink() or (cwd / rel).is_file()}
     return dict(sorted({**nested, **hashes}.items()))
+
+
+def listed_paths(cwd):
+    return {rel.rstrip("/") for rel in git_lines(cwd, "ls-files", "-z", "--cached", "--others", "--exclude-standard")}
+
+
+def files_below(folder):
+    """Files and links below a folder, including those behind linked folders. Each real folder is read once."""
+    found, seen, todo = [], set(), [folder] if folder.is_dir() else []
+    while todo:
+        here = todo.pop()
+        if here.resolve() in seen:
+            continue
+        seen.add(here.resolve())
+        try:
+            items = sorted(here.iterdir(), reverse=True)
+        except PermissionError:
+            continue
+        for item in items:
+            if item.name == ".git":
+                continue
+            if item.is_symlink() or item.is_file():
+                found.append(item)
+            if item.is_dir():
+                todo.append(item)
+    return found
 
 
 def is_nested_repository(path):
@@ -856,7 +879,7 @@ def dirty_paths(cwd):
     # Status paths start at the repository root; Write patterns and hashes start at cwd.
     prefix = "".join(git_lines(cwd, "rev-parse", "--show-prefix")).rstrip("\n")
     dirty = {path[len(prefix):].rstrip("/") for path in dirty if path.startswith(prefix)}
-    for path in list(dirty):
+    for path in listed_paths(cwd):  # Status can hide changes inside a nested repository.
         if is_nested_repository(cwd / path):
             dirty.update(f"{path}/{inner}" for inner in dirty_paths(cwd / path))
     return sorted(dirty)
@@ -925,23 +948,25 @@ def may_overlap(first, second):
         pattern = plain_pattern(pattern)
         if not pattern:
             return [["*"]]
-        exact = [f"[{char}]" if char in "*?[" else char for char in pattern.rstrip("/")]
-        return [exact, [*exact, "/", "*"]] if pattern.endswith("/") else [exact, pattern_tokens(pattern)]
+        exact = [f"[{char}]" if char in "*?[" else char for char in pattern.removesuffix("/")]
+        return [exact, [*exact, "/", "?", "*"]] if pattern.endswith("/") else [exact, pattern_tokens(pattern)]
 
     def meet(left, right):
-        todo, seen = [(0, 0)], set()
+        # The last item records whether the text so far must end in a slash, which no file path does.
+        todo, seen = [(0, 0, False)], set()
         while todo:
-            state = i, j = todo.pop()
+            state = i, j, slash = todo.pop()
             if state in seen:
                 continue
             seen.add(state)
-            if i == len(left) and j == len(right):
+            if i == len(left) and j == len(right) and not slash:
                 return True
             a, b = left[i] if i < len(left) else None, right[j] if j < len(right) else None
             if a == "*" or b == "*":  # A star ends here, or takes one more piece of the other side.
-                todo += [(i + 1, j)] * (a is not None) + [(i, j + 1)] * (b is not None)
+                todo += [(i + 1, j, slash if a == "*" != b else a == "/")] * (a is not None)
+                todo += [(i, j + 1, slash if b == "*" != a else b == "/")] * (b is not None)
             elif a and b and share_character(a, b):
-                todo.append((i + 1, j + 1))
+                todo.append((i + 1, j + 1, "/" in (a, b)))
         return False
 
     return any(meet(left, right) for left in forms(first) for right in forms(second))

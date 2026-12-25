@@ -14,21 +14,25 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const FAKE_CODEX = `#!${process.execPath}
 const fs = require("node:fs");
-if (process.argv[2] !== "app-server") { console.log("offline-codex"); process.exit(0); }
+if (process.argv[2] !== "app-server" || process.argv[3]) { console.log("offline-codex"); process.exit(0); }
 const log = (event) => fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ pid: process.pid, ...event }) + "\\n");
 const out = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
 const sandboxes = { "read-only": "readOnly", "workspace-write": "workspaceWrite", "danger-full-access": "dangerFullAccess" };
+const hangs = process.env.FIRST_HANGS && !fs.existsSync(process.env.FAKE_LOG);
 let n = 0;
 const turns = new Map();
 log({ event: "start" });
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
   const { id, method, params = {} } = JSON.parse(line);
   if (id === undefined) return;
-  if (method === "initialize") return void setTimeout(() => out({ id, result: {} }), Number(process.env.INIT_MS ?? 0));
+  if (hangs) return;
   if (method === "account/read") return out({ id, result: { account: { type: "chatgpt" }, requiresOpenaiAuth: true } });
   if (method === "turn/interrupt") {
-    clearTimeout(turns.get(params.turnId));
     log({ event: "interrupt", turnId: params.turnId });
+    if (!turns.has(params.turnId)) return out({ id, error: { code: -32600, message: "no active turn to interrupt" } });
+    if (process.env.STUCK) return out({ id, result: {} });
+    clearTimeout(turns.get(params.turnId));
+    turns.delete(params.turnId);
     out({ id, result: {} });
     return out({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted", items: [] } } });
   }
@@ -40,8 +44,17 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
   const text = params.input[0].text;
   const turn = { id: "tu-" + process.pid + "-" + ++n, status: "inProgress" };
   log({ event: "turn", text });
+  if (text.includes("AT ONCE")) { // The reply and the end of the turn arrive together.
+    return process.stdout.write([{ id, result: { turn } }, { method: "turn/completed", params: { threadId: params.threadId,
+      turn: { ...turn, status: "completed", items: [] } } }].map((message) => JSON.stringify(message) + "\\n").join(""));
+  }
   out({ id, result: { turn } });
-  turns.set(turn.id, setTimeout(() => {
+  const begin = (run) => text.includes("LATE START") ? setTimeout(() => {
+    out({ method: "turn/started", params: { threadId: params.threadId, turn } });
+    run();
+  }, 1500) : run();
+  begin(() => turns.set(turn.id, setTimeout(() => {
+    turns.delete(turn.id);
     log({ event: "done", text });
     const failed = text.includes("FAIL") ? { message: "You've hit your usage limit." } : null;
     if (!failed) {
@@ -50,8 +63,9 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
     }
     out({ method: "turn/completed", params: { threadId: params.threadId,
       turn: { ...turn, status: failed ? "failed" : "completed", items: [], error: failed } } });
-  }, Number(/MS=(\\d+)/.exec(text)?.[1] ?? 50)));
-}).on("close", () => process.exit(0));
+  }, Number(/MS=(\\d+)/.exec(text)?.[1] ?? 50))));
+}).on("close", () => { if (!process.env.STUCK) process.exit(0); });
+if (process.env.STUCK) process.on("SIGTERM", () => {});
 `;
 
 function workspace(t, extraEnv = {}) {
@@ -186,14 +200,46 @@ describe("shared workspace", { concurrency: 3 }, () => {
   });
 
   test("relays use their own server when no broker can start, and leave none behind", posix, async (t) => {
-    const space = workspace(t, { INIT_MS: "2500" });
+    const space = workspace(t, { FIRST_HANGS: "1" }); // Only the broker's server starts before the others are asked.
     const names = Array.from({ length: 8 }, (_, index) => `slow${index}`);
     for (const name of names) space.order(name, name);
-    const began = Date.now();
     const results = await Promise.all(names.map((name) => space.finish(name)));
     assert.deepEqual(results.map((result) => result.json?.rawOutput), names.map((name) => `done: ${name}`));
-    assert.ok(Date.now() - began < 15_000, "a failed start was repeated for every waiting relay");
-    assert.equal(space.processes("app-server-broker").length, 0);
+    // Another broker would mean that a waiting relay repeated the failed start.
+    assert.deepEqual([space.processes("app-server-broker"), space.processes("codex app-server")], [[], []]);
+  });
+
+  test("an abandoned turn that ignores its interrupt is stopped by force", posix, async (t) => {
+    const space = workspace(t, { STUCK: "1" });
+    space.order("a", "STUCK MS=600000");
+    await space.dispatch("a", 300);
+    const { pid } = await space.started("STUCK");
+    process.kill(space.processes("task-worker")[0], "SIGKILL");
+    for (let attempt = 0; attempt < 100 && space.processes("app-server").length > 0; attempt += 1) await sleep(200);
+    assert.deepEqual(space.processes("app-server"), []);
+    assert.throws(() => process.kill(pid, 0));
+  });
+
+  test("a turn abandoned before it starts is interrupted once it does", posix, async (t) => {
+    const space = workspace(t);
+    space.order("a", "LATE START MS=60000");
+    await space.dispatch("a", 300);
+    await space.started("LATE START");
+    process.kill(space.processes("task-worker")[0], "SIGKILL");
+    space.order("b", "NEXT");
+    const resume = ["--resume-thread", "th-old"]; // A resumed thread waits for the broker.
+    assert.equal((await space.finish("b", "S1", resume)).json.rawOutput, "done: NEXT");
+    assert.deepEqual(space.log().filter((entry) => entry.event !== "start").map((entry) => entry.event),
+      ["turn", "interrupt", "interrupt", "turn", "done"]);
+  });
+
+  test("a turn that ends with its first reply leaves the broker free", posix, async (t) => {
+    const space = workspace(t);
+    for (const name of ["a", "b"]) {
+      space.order(name, `AT ONCE ${name}`);
+      assert.equal((await space.finish(name, "S1", ["--resume-thread", "th-old"])).json.status, 0);
+    }
+    assert.deepEqual(space.log().map((entry) => entry.event), ["start", "turn", "turn"]);
   });
 
   test("a running job outlives any number of newer finished ones", posix, async (t) => {

@@ -29,11 +29,11 @@ Live relay progress (2026-11-13): a `--detach` or `--attach` call that has waite
 
 Shared workspaces (2026-12-24): relays and sessions in one repository share `state.json` and one broker, so these changes keep them from harming each other. Tests are in `tests/shared-workspace.test.mjs`.
 
-- `scripts/lib/lock.mjs` (added, not vendored) provides short lock files. `lib/state.mjs` holds one across each load, change and save, and replaces files atomically, so parallel jobs no longer drop each other's records. `lib/broker-lifecycle.mjs` holds one while starting or retiring a broker, so relays dispatched together share it instead of leaving extra brokers running. A lock is taken over only when its owner is gone or its process ID now belongs to a later process.
+- `scripts/lib/lock.mjs` (added, not vendored) provides short lock files. `lib/state.mjs` holds one across each load, change and save, and replaces files atomically, so parallel jobs no longer drop each other's records. `lib/broker-lifecycle.mjs` holds one while starting or retiring a broker, so relays dispatched together share it instead of leaving extra brokers running. A lock is taken over only when its owner is gone or its process ID now belongs to a later process. Where `ps` cannot tell when a process started, as on Windows, a lock older than 60 seconds is taken over instead.
 - When a broker cannot start, it is stopped, and every relay that waited for it uses its own server.
 - `lib/state.mjs` limits only finished jobs to 50. A queued or running job keeps its record.
 - The broker stays reserved for a client from `thread/start` or `thread/resume` until its turn ends or it disconnects. A second relay is therefore rejected before it creates a thread and can use its own server.
-- If a client leaves during its turn, the broker interrupts the turn and stays busy until it ends. If it has not ended after 10 seconds, the broker stops with its app-server.
+- If a client leaves during its turn, the broker interrupts the turn and stays busy until it ends. If it has not ended after 10 seconds, the broker stops with its app-server, by force if needed.
 - The broker exits when its app-server does, and a client rejects requests after its server is gone. Jobs then fail with a connection error instead of running forever.
 - `broker/shutdown` accepts `onlyIfIdle`. Session end stops its own jobs first and leaves the broker running while any other client is connected.
 - `setup` checks the login on its own server when the recorded broker is gone.

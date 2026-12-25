@@ -14,6 +14,8 @@ import { resolveStateDir } from "./state.mjs";
 export const PID_FILE_ENV = "AGENT_ORCH_CODEX_APP_SERVER_PID_FILE";
 export const LOG_FILE_ENV = "AGENT_ORCH_CODEX_APP_SERVER_LOG_FILE";
 const BROKER_STATE_FILE = "broker.json";
+// A busy computer needs a few seconds to start two processes. A miss only costs the sharing.
+const BROKER_START_MS = 5000;
 const BROKER_LOCK_FILE = "broker.lock";
 const BROKER_FAILURE_FILE = "broker.failed";
 
@@ -204,7 +206,7 @@ async function startBrokerSession(cwd, options) {
     env: options.env ?? process.env
   });
 
-  const ready = await waitForBrokerEndpoint(endpoint, options.timeoutMs ?? 2000);
+  const ready = await waitForBrokerEndpoint(endpoint, options.timeoutMs ?? BROKER_START_MS);
   if (!ready) {
     teardownBrokerSession({
       endpoint,

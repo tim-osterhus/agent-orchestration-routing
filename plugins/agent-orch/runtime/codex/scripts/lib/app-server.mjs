@@ -22,6 +22,7 @@ const PLUGIN_MANIFEST = JSON.parse(fs.readFileSync(PLUGIN_MANIFEST_URL, "utf8"))
 
 export const BROKER_ENDPOINT_ENV = "AGENT_ORCH_CODEX_APP_SERVER_ENDPOINT";
 export const BROKER_BUSY_RPC_CODE = -32001;
+const FORCED_EXIT_MS = 2000;
 
 /** @type {ClientInfo} */
 const DEFAULT_CLIENT_INFO = {
@@ -267,6 +268,10 @@ class SpawnedCodexAppServerClient extends AppServerClientBase {
           }
         }
       }, 50).unref?.();
+      setTimeout(() => {
+        // Callers wait for the exit, so a server that ignores SIGTERM must not hold them.
+        if (this.proc.exitCode === null && this.proc.signalCode === null) this.proc.kill("SIGKILL");
+      }, FORCED_EXIT_MS).unref?.();
     }
 
     await this.exitPromise;

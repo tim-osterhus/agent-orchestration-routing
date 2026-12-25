@@ -357,6 +357,25 @@ class OwnershipTests(unittest.TestCase):
         (self.repo / ".env").write_text("SECRET=changed\n")
         self.assertEqual(self.check({"one": ["src/"]})["protected_changes"], [".env", "private/link.json"])
 
+    @unittest.skipIf(os.name == "nt", "POSIX links")
+    def test_protected_folder_covers_linked_folders_inside_it(self):
+        outside = [self.repo.parent / name for name in ("outside", "twin")]
+        for folder in outside:
+            folder.mkdir()
+            (folder / "k.json").write_text("old\n")
+            (folder / "loop").symlink_to(folder)
+        (self.repo / ".git/info/exclude").write_text("data\nprivate/data\n")
+        for link in ("data", "private/data"):
+            (self.repo / link).symlink_to(outside[0])
+        bundle.snapshot(self.repo, self.runs / "baseline.json", ["private", "data"])
+        self.assertEqual(self.check({"one": ["src/"]})["protected_changes"], [])
+        (outside[0] / "k.json").write_text("changed\n")
+        self.assertEqual(self.check({"one": ["src/"]})["protected_changes"], ["data/k.json", "private/data/k.json"])
+        (outside[0] / "k.json").write_text("old\n")
+        (self.repo / "data").unlink()
+        (self.repo / "data").symlink_to(outside[1])
+        self.assertIn("data", self.check({"one": ["src/"]})["protected_changes"])
+
     def test_submodule_edits_count_even_when_git_is_told_to_ignore_them(self):
         library = self.repo.parent / "library"
         library.mkdir()
@@ -370,6 +389,11 @@ class OwnershipTests(unittest.TestCase):
         (self.repo / "lib/l.py").write_text("user edit\n")
         self.snapshot()
         self.assertIn({"file": "lib/l.py", "workers": ["one"]}, self.check({"one": ["lib/"]})["owned_dirty"])
+        subprocess.run(["git", "-C", str(self.repo / "lib"), "checkout", "-q", "l.py"], check=True, env=bundle.git_env())
+        subprocess.run(["git", "-C", str(self.repo / "lib"), "config", "status.showUntrackedFiles", "no"], check=True, env=bundle.git_env())
+        (self.repo / "lib/new.py").write_text("user file\n")
+        self.snapshot()
+        self.assertEqual(self.check({"one": ["lib/"]})["owned_dirty"], [{"file": "lib/new.py", "workers": ["one"]}])
 
     def test_snapshot_from_an_older_router_is_refused(self):
         self.snapshot()
@@ -379,14 +403,18 @@ class OwnershipTests(unittest.TestCase):
             self.check({"one": ["src/"]})
 
     def test_overlap_agrees_with_every_short_path(self):
-        paths = ["".join(p) for n in range(1, 5) for p in itertools.product("ab/", repeat=n)]
+        texts = ["".join(p) for n in range(7) for p in itertools.product("ab/", repeat=n)]
         patterns = ["".join(p) for n in range(1, 4) for p in itertools.product(["a", "b", "/", "*", "?", "[a]", "[!a]"], repeat=n)]
+        def matched(pattern, paths):
+            return {path for path in paths if path and not path.endswith("/") and bundle.owns(pattern, path)}
+        cache = {pattern: matched(pattern, texts) for pattern in patterns}
         chooser = random.Random(7)
-        for _ in range(4000):
-            first, second = chooser.choice(patterns), chooser.choice(patterns)
-            shared = any(bundle.owns(first, path) and bundle.owns(second, path) for path in paths)
-            if shared:
-                self.assertTrue(bundle.may_overlap(first, second), (first, second))
+        for _ in range(3000):
+            first, second = pair = chooser.choice(patterns), chooser.choice(patterns)
+            # A pattern can also be a literal name.
+            spelled = [name + end for pattern in pair for name in (pattern, pattern.removesuffix("/")) for end in texts[:40]]
+            shared = cache[first] & cache[second] or matched(first, spelled) & matched(second, spelled)
+            self.assertEqual(bundle.may_overlap(first, second), bool(shared), pair)
 
     def test_patterns_that_could_share_a_new_file_overlap(self):
         for first, second in [("src/*.py", "src/api/"), ("src/", "./src/new.py"), ("./", "src/a.py"), (".", "new/"),

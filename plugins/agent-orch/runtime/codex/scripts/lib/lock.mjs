@@ -12,6 +12,7 @@ const RETRY_MS = 20;
 const LOOKUP_AFTER_MS = 1000;
 // `ps` reports whole seconds and a process notes its own start slightly late.
 const START_TOLERANCE_MS = 3000;
+const GUARD_STALE_MS = 10_000;
 
 function tryAcquire(file, waiter) {
   const token = `${process.pid} ${Math.round(performance.timeOrigin)} ${randomUUID()}`;
@@ -38,8 +39,8 @@ function isRunning(pid) {
 /** When a running process started, or null where `ps` cannot tell (Windows, minimal Linux images). */
 function startedAt(pid) {
   if (process.platform === "win32") return null;
-  const result = runCommand("ps", ["-o", "lstart=", "-p", String(pid)], { env: { ...process.env, LC_ALL: "C" } });
-  const time = result.error || result.status !== 0 ? Number.NaN : Date.parse(result.stdout.trim());
+  const result = runCommand("ps", ["-o", "lstart=", "-p", String(pid)], { env: { ...process.env, LC_ALL: "C", TZ: "UTC" } });
+  const time = result.error || result.status !== 0 ? Number.NaN : Date.parse(`${result.stdout.trim()} UTC`);
   return Number.isFinite(time) ? time : null;
 }
 
@@ -60,9 +61,27 @@ function removeAbandoned(file, waiter) {
   try {
     const owner = fs.readFileSync(file, "utf8");
     const ageMs = Date.now() - fs.statSync(file).mtimeMs;
-    if (isAbandoned(owner, ageMs, waiter) && fs.readFileSync(file, "utf8") === owner) fs.unlinkSync(file);
+    if (isAbandoned(owner, ageMs, waiter)) takeOver(file, owner);
   } catch {
     // Released or replaced meanwhile; the caller tries again.
+  }
+}
+
+// One waiter at a time compares and deletes. Otherwise a slower one could delete the lock that the
+// next owner has just taken.
+function takeOver(file, owner) {
+  const guard = `${file}.takeover`;
+  try {
+    fs.writeFileSync(guard, "", { flag: "wx" });
+  } catch {
+    // Held for microseconds, so an old one was left by a process that died in between.
+    if (Date.now() - fs.statSync(guard).mtimeMs > GUARD_STALE_MS) fs.unlinkSync(guard);
+    return;
+  }
+  try {
+    if (fs.readFileSync(file, "utf8") === owner) fs.unlinkSync(file);
+  } finally {
+    fs.unlinkSync(guard);
   }
 }
 
