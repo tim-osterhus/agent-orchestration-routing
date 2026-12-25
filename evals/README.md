@@ -8,7 +8,7 @@ Cases come from router work between November 24 and December 24, 2026. Only roun
 | --- | --- | --- |
 | `review-launch` | dev | Reviewer launches omit unused skill, MCP and browser listings and keep model, effort, tools and permissions. |
 | `controller-run` | dev | Long direct work in a large thread is handed to a fresh worker; short work is not. |
-| `waiting` | dev | One blocking wait replaces consecutive waits. |
+| `waiting` | dev | An estimate of what one blocking wait saves over consecutive waits. `tests/test_evals.py` checks the instruction itself. |
 | `controller-run-heldout` | holdout | The same rule on threads not used to choose its thresholds. |
 | `stay-direct` | holdout | Small contexts and short runs stay with the controller. |
 | `capability-guard` | holdout | Jobs that may need integrations keep them. |
@@ -18,9 +18,9 @@ Cases come from router work between November 24 and December 24, 2026. Only roun
 
 `python3 evals/replay.py --cwd <project folder> --since YYYY-MM-DD --until YYYY-MM-DD` reads local Codex sessions started in that folder and prints counts for router-governed controller turns. Compressed sessions need the `zstd` command. Compare a period before the change with one after it:
 
-- `late_direct_share`: tokens spent in direct runs past the handoff threshold. It was 0.358 in the baseline sample.
-- `wait_share`: tokens spent on requests that only wait. Baseline 0.132.
-- `tokens_per_turn`: baseline 22.0 million. It varies with the work, so do not read it alone.
+- `late_direct_share`: tokens spent in direct runs past the handoff threshold. It was 0.363 in the baseline sample.
+- `wait_share`: tokens spent on requests that only wait. Baseline 0.130.
+- `tokens_per_turn`: baseline 21.7 million. It varies with the work, so do not read it alone.
 
 ## Reading the numbers
 

@@ -29,9 +29,10 @@ Start in Claude Code and invoke the same router through its local skill mechanis
 
 For secondary Codex work, preflight the native `codex` executable, relevant help flags, and `codex login status`. Check alternate credential/provider routing without reading secret stores. Use the existing authorized account. Do not silently switch to API billing.
 
-From the bundle root, with an existing task packet in a private folder outside the workspace:
+From the bundle root, with a task packet already saved as `task.txt` in a private folder outside the workspace:
 
 ```sh
+run_dir=~/.local/state/agent-orch/my-task
 python3 scripts/bundle.py codex-plan --design claude-first --profile AM --role implementation --cwd . --prompt-file "$run_dir/task.txt" --artifacts "$run_dir/codex"
 ```
 

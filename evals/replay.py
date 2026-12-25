@@ -6,7 +6,7 @@ calls and is never printed or saved. Only sessions started in a named --cwd are 
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -14,6 +14,8 @@ import subprocess
 
 ROUTER = re.compile(r"\$agent-orch-router|agent-orch-router/(?:SKILL|modes|references)")
 WAITS = {"wait", "wait_agent", "sleep"}
+# A sleep that is itself the command, not the word inside a search or a file name.
+SLEEP = re.compile(r"""(?:^|(?<!\\)"|[;&|(]|\\n|\b(?:do|then)\b)\s*sleep\s+(\d+)""")
 WORKER_CONTROLS = {"spawn_agent", "send_message", "followup_task", "list_agents", "list_agent_models"}
 THRESHOLD, DIRECT_CALLS = 100_000, 12
 
@@ -28,8 +30,13 @@ def lines(path):
 
 
 def kind(name, arguments):
-    if name in WAITS or any(int(s) >= 3 for s in re.findall(r"\bsleep\s+(\d+)", arguments)):
+    if name in WAITS or any(int(seconds) >= 3 for seconds in SLEEP.findall(arguments)):
         return "wait"
+    if name == "write_stdin":  # Without input it only asks a running command for more output.
+        try:
+            return "direct" if json.loads(arguments).get("chars") else "wait"
+        except (AttributeError, ValueError):
+            return "direct"
     return "worker" if name in WORKER_CONTROLS else "direct"
 
 
@@ -79,10 +86,11 @@ def measure(job):
             if used == last:
                 continue
             last, request = used, payload["info"]["last_token_usage"]
-            tokens, kinds, pending = request["input_tokens"] + request["output_tokens"], set(pending), []
+            tokens, kinds, calls = request["input_tokens"] + request["output_tokens"], set(pending), len(pending)
+            pending = []
             turn["requests"] += 1
             turn["tokens"] += tokens
-            turn["run"] = turn["run"] + 1 if kinds == {"direct"} else 0
+            turn["run"] = turn["run"] + calls if kinds == {"direct"} else 0
             if kinds == {"wait"}:
                 turn["wait_tokens"] += tokens
             if turn["run"] > DIRECT_CALLS and request["input_tokens"] >= THRESHOLD:
@@ -92,7 +100,7 @@ def measure(job):
 
 
 def main():
-    today = date.today()
+    today = datetime.now(timezone.utc).date()  # Session timestamps are in UTC.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cwd", action="append", required=True, help="project folder to include; repeatable")
     parser.add_argument("--sessions", type=Path, default=Path.home() / ".codex/sessions")
@@ -104,7 +112,7 @@ def main():
     first = date.fromisoformat(args.since)
     folders = {str(Path(folder).expanduser().resolve()) for folder in args.cwd}
     jobs = [(path, args.since, args.until, folders) for path in args.sessions.rglob("*.jsonl*")
-            if date.fromtimestamp(path.stat().st_mtime) >= first]
+            if datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).date() >= first]
     jobs.sort(key=lambda job: -job[0].stat().st_size)
     with ProcessPoolExecutor(args.workers) as pool:
         parts = list(pool.map(measure, jobs))

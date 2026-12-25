@@ -161,7 +161,7 @@ Existing out-of-pool and role/lifecycle override controls remain available for e
 
 ## Claude plans and the optional preset
 
-Use an actual self-contained task file and existing workspace. Keep the packet and results in a private folder outside that workspace, so a reviewer cannot read earlier verdicts. For example, with a packet saved as `$run_dir/task.txt`:
+Use an actual self-contained task file and existing workspace. Keep the packet and results in a private folder outside that workspace, so a reviewer does not come across earlier verdicts. Full tools can still read that folder, so do not name it in the packet. For example, with a packet saved as `$run_dir/task.txt`:
 
 ```sh
 run_dir=~/.local/state/agent-orch/my-task

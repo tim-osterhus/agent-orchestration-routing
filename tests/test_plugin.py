@@ -2,7 +2,9 @@
 
 from copy import deepcopy
 import importlib.util
+import itertools
 import json
+import random
 import os
 from pathlib import Path
 import re
@@ -344,13 +346,58 @@ class OwnershipTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inside the project"):
             bundle.snapshot(self.repo, self.runs / "other.json", ["../elsewhere"])
 
+    @unittest.skipIf(os.name == "nt", "POSIX links")
+    def test_protected_link_covers_the_file_behind_it(self):
+        shared = self.repo.parent / "shared.env"
+        shared.write_text("SECRET=old\n")
+        (self.repo / ".git/info/exclude").write_text(".env\n")
+        (self.repo / ".env").symlink_to(shared)
+        (self.repo / "private/link.json").symlink_to(shared)
+        bundle.snapshot(self.repo, self.runs / "baseline.json", [".env", "private"])
+        (self.repo / ".env").write_text("SECRET=changed\n")
+        self.assertEqual(self.check({"one": ["src/"]})["protected_changes"], [".env", "private/link.json"])
+
+    def test_submodule_edits_count_even_when_git_is_told_to_ignore_them(self):
+        library = self.repo.parent / "library"
+        library.mkdir()
+        (library / "l.py").write_text("l\n")
+        user = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        for folder, command in ((library, ["init", "-q"]), (library, ["add", "."]), (library, [*user, "commit", "-qm", "base"]),
+                                (self.repo, ["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", str(library), "lib"]),
+                                (self.repo, ["config", "-f", ".gitmodules", "submodule.lib.ignore", "dirty"]),
+                                (self.repo, ["add", "."]), (self.repo, [*user, "commit", "-qm", "library"])):
+            subprocess.run(["git", "-C", str(folder), *command], check=True, capture_output=True, env=bundle.git_env())
+        (self.repo / "lib/l.py").write_text("user edit\n")
+        self.snapshot()
+        self.assertIn({"file": "lib/l.py", "workers": ["one"]}, self.check({"one": ["lib/"]})["owned_dirty"])
+
+    def test_snapshot_from_an_older_router_is_refused(self):
+        self.snapshot()
+        path = self.runs / "baseline.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), "schema": 1}))
+        with self.assertRaisesRegex(ValueError, "Unsupported snapshot"):
+            self.check({"one": ["src/"]})
+
+    def test_overlap_agrees_with_every_short_path(self):
+        paths = ["".join(p) for n in range(1, 5) for p in itertools.product("ab/", repeat=n)]
+        patterns = ["".join(p) for n in range(1, 4) for p in itertools.product(["a", "b", "/", "*", "?", "[a]", "[!a]"], repeat=n)]
+        chooser = random.Random(7)
+        for _ in range(4000):
+            first, second = chooser.choice(patterns), chooser.choice(patterns)
+            shared = any(bundle.owns(first, path) and bundle.owns(second, path) for path in paths)
+            if shared:
+                self.assertTrue(bundle.may_overlap(first, second), (first, second))
+
     def test_patterns_that_could_share_a_new_file_overlap(self):
         for first, second in [("src/*.py", "src/api/"), ("src/", "./src/new.py"), ("./", "src/a.py"), (".", "new/"),
                               ("src/*", "src/*.py"), ("*_test.py", "src/*.py"), ("app/[id]/page.tsx", "app/[id]/page.tsx"),
-                              ("src", "src/")]:
+                              ("src", "src/"), ("src/[a-m]*.py", "src/b?.py"), ("src/[!a]*.py", "src/b.py"), ("a[", "a["),
+                              ("src/[a-f].py", "src/[d-z].py"), ("*", "[!x]"), ("[]]x", "]x")]:
             self.assertTrue(bundle.may_overlap(first, second) and bundle.may_overlap(second, first), (first, second))
         for first, second in [("src/*.py", "src/*.md"), ("src/", "docs/"), ("src/a.py", "src/b.py"), ("src/a*", "src/b*"),
-                              ("src/", "srcs/a.py"), ("src/*.py", "docs/new.py")]:
+                              ("src/", "srcs/a.py"), ("src/*.py", "docs/new.py"), ("app/[id]/page.tsx", "app/[slug]/page.tsx"),
+                              ("app/[id]/page.tsx", "app/[id]/layout.tsx"), ("src/[a-m]*.py", "src/[n-z]*.py"),
+                              ("src/?.py", "src/api/"), ("[!a]", "a"), ("src/[ab].py", "src/[!ab].py")]:
             self.assertFalse(bundle.may_overlap(first, second) or bundle.may_overlap(second, first), (first, second))
 
     def test_cli_exit_status_reflects_violations(self):

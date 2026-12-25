@@ -35,6 +35,30 @@ class EvalTests(unittest.TestCase):
         context, calls = re.search(r"~(\d+)K context tokens and ~(\d+) consecutive direct tool calls", text).groups()
         self.assertEqual(int(context) * 1000, self.suite["handoff"]["context_threshold"])
         self.assertEqual(int(calls), self.suite["handoff"]["direct_calls"])
+        replay = self.replay()
+        self.assertEqual((replay.THRESHOLD, replay.DIRECT_CALLS), (int(context) * 1000, int(calls)))
+
+    def test_shared_dispatch_asks_for_one_long_wait(self):
+        text = (ROOT / "skills/agent-orch-router/references/dispatch.md").read_text()
+        self.assertIn("Prefer completion events, then one long wait", text)
+
+    @staticmethod
+    def replay():
+        spec = importlib.util.spec_from_file_location("router_replay", ROOT / "evals/replay.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_replay_tells_waiting_from_work(self):
+        kind = self.replay().kind
+        for name, arguments in [("wait_agent", "{}"), ("write_stdin", json.dumps({"session_id": 1, "chars": ""})),
+                                ("write_stdin", json.dumps({"session_id": 1})), ("exec_command", json.dumps({"cmd": "sleep 30"})),
+                                ("exec_command", json.dumps({"cmd": "while true; do sleep 5; done"})),
+                                ("exec_command", json.dumps({"cmd": "make\nsleep 30"}))]:
+            self.assertEqual(kind(name, arguments), "wait", (name, arguments))
+        for name, arguments in [("write_stdin", json.dumps({"chars": "yes\n"})), ("exec_command", json.dumps({"cmd": "rg 'sleep 30' src"})),
+                                ("exec_command", json.dumps({"cmd": 'rg "sleep 30" src'})), ("exec_command", json.dumps({"cmd": "sleep 1"}))]:
+            self.assertEqual(kind(name, arguments), "direct", (name, arguments))
 
     def test_lean_expectation_fails_when_the_setting_is_removed(self):
         config = evals.bundle.load_config()
@@ -43,9 +67,7 @@ class EvalTests(unittest.TestCase):
         self.assertEqual(failed, {"review-launch"})
 
     def test_replay_counts_only_governed_controller_turns_in_scope(self):
-        spec = importlib.util.spec_from_file_location("router_replay", ROOT / "evals/replay.py")
-        replay = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(replay)
+        replay = self.replay()
         def line(kind, stamp="2026-12-02T00:00:00Z", **payload):
             return json.dumps({"timestamp": stamp, "type": kind, "payload": payload})
         def session(cwd, source="vscode", prompt="$agent-orch-router go", stamp="2026-12-02T00:00:00Z"):
@@ -66,6 +88,11 @@ class EvalTests(unittest.TestCase):
             counted = result(session("/project"))
             self.assertEqual((counted["turns"], counted["requests"], counted["tokens"]), (1, 14, 2_100_000))
             self.assertEqual((counted["wait_tokens"], counted["late_direct_tokens"]), (150_000, 150_000))
+            # Parallel calls in one request count one by one.
+            grouped = [json.loads(row) for row in session("/project").splitlines()]
+            first = next(index for index, row in enumerate(grouped) if row["payload"].get("name") == "exec")
+            grouped[first:first] = [grouped[first]] * 12
+            self.assertEqual(result("\n".join(map(json.dumps, grouped)) + "\n")["late_direct_tokens"], 13 * 150_000)
             for text in (session("/other"), session("/project", source={"subagent": {}}), "",
                          session("/project", prompt="unrelated"), session("/project", stamp="2026-11-02T00:00:00Z")):
                 self.assertEqual(result(text)["tokens"], 0)

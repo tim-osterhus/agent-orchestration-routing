@@ -8,7 +8,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import time
@@ -815,18 +814,19 @@ def worktree_hashes(cwd, protect=()):
     """Hash tracked and untracked-unignored files, plus explicitly protected paths even when ignored."""
     listed = git_lines(cwd, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     paths = {rel.rstrip("/") for rel in listed}
-    nested = {}
+    nested, followed = {}, set()
     for rel in paths:
         if is_nested_repository(cwd / rel):  # Git lists a submodule or nested checkout as one entry.
             nested.update({f"{rel}/{inner}": digest for inner, digest in worktree_hashes(cwd / rel).items()})
     for spec in protect:
         target = cwd / spec
         if target.is_dir():
-            paths.update(item.relative_to(cwd).as_posix() for item in target.rglob("*")
-                         if (item.is_symlink() or item.is_file()) and ".git" not in item.parts)
+            followed.update(item.relative_to(cwd).as_posix() for item in target.rglob("*")
+                            if (item.is_symlink() or item.is_file()) and ".git" not in item.parts)
         elif target.is_symlink() or target.is_file():
-            paths.add(target.relative_to(cwd).as_posix())
-    hashes = {rel: file_digest(cwd / rel) for rel in paths if (cwd / rel).is_symlink() or (cwd / rel).is_file()}
+            followed.add(target.relative_to(cwd).as_posix())
+    hashes = {rel: file_digest(cwd / rel, follow=rel in followed) for rel in paths | followed
+              if (cwd / rel).is_symlink() or (cwd / rel).is_file()}
     return dict(sorted({**nested, **hashes}.items()))
 
 
@@ -834,15 +834,20 @@ def is_nested_repository(path):
     return path.is_dir() and not path.is_symlink() and (path / ".git").exists()
 
 
-def file_digest(path):
-    """Cover what Git tracks: link targets and the executable bit as well as content."""
+def file_digest(path, follow=False):
+    """Cover what Git tracks: link targets and the executable bit as well as content.
+
+    ``follow`` adds the content behind a link, which protects a file kept outside the checkout.
+    """
     if path.is_symlink():
-        return "link:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+        link = "link:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+        return link + ("" if not (follow and path.is_file()) else ":" + hashlib.sha256(path.read_bytes()).hexdigest())
     return ("exec:" if path.stat().st_mode & 0o100 else "") + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def dirty_paths(cwd):
-    entries, dirty = git_lines(cwd, "status", "--porcelain=v1", "-z", "--untracked-files=all"), []
+    entries, dirty = git_lines(cwd, "status", "--porcelain=v1", "-z", "--untracked-files=all",
+                               "--ignore-submodules=none"), []
     while entries:
         entry = entries.pop(0)
         dirty.append(entry[3:])
@@ -863,7 +868,7 @@ def snapshot(cwd, out, protect=()):
     require(not out.is_relative_to(cwd), "Write snapshots outside the project so they are not reported as changes")
     protect = sorted({protected_path(cwd, spec) for spec in protect})
     head = subprocess.run(["git", "-C", str(cwd), "rev-parse", "HEAD"], capture_output=True, text=True, env=git_env())
-    record = {"schema": 1, "cwd": str(cwd), "head": head.stdout.strip() or None, "protected": protect,
+    record = {"schema": 2, "cwd": str(cwd), "head": head.stdout.strip() or None, "protected": protect,
               "dirty": dirty_paths(cwd), "files": worktree_hashes(cwd, protect)}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=1) + "\n")
@@ -893,26 +898,59 @@ def owns(pattern, path):
     return not pattern or path == pattern or fnmatchcase(path, pattern)
 
 
+def pattern_tokens(pattern):
+    """Split an fnmatch pattern into `*` and pieces that each match one character."""
+    tokens, at = [], 0
+    while at < len(pattern):
+        end = at + 1
+        if pattern[at] == "[":
+            close = pattern.find("]", at + (3 if pattern[at + 1:at + 2] == "!" else 2))
+            end = close + 1 or end
+        piece = pattern[at:end]
+        tokens.append("[[]" if piece == "[" else piece)
+        at = end
+    return tokens
+
+
+def share_character(first, second):
+    # Two character sets that meet do so at, or right beside, a character one of them names.
+    named = {ord(char) + step for char in first + second for step in (-1, 0, 1)}
+    return first == second or any(fnmatchcase(chr(code), first) and fnmatchcase(chr(code), second) for code in named)
+
+
 def may_overlap(first, second):
     """Whether two Write patterns could own the same path, including one that does not exist yet."""
-    def ends(pattern):
+    def forms(pattern):
+        """Every token list that `owns` accepts for a pattern."""
         pattern = plain_pattern(pattern)
-        if not pattern or pattern.endswith("/"):
-            return pattern, ""
-        pieces = re.split(r"[*?\[]", pattern)
-        # The literal text after the last wildcard; a character class hides where it ends.
-        return pieces[0], (None if len(pieces) == 1 else "" if "[" in pattern else pieces[-1])
-    (head, tail), (other_head, other_tail) = ends(first), ends(second)
-    if tail is None or other_tail is None:
-        return owns(first, plain_pattern(second)) or owns(second, plain_pattern(first))
-    return ((head.startswith(other_head) or other_head.startswith(head))
-            and (tail.endswith(other_tail) or other_tail.endswith(tail)))
+        if not pattern:
+            return [["*"]]
+        exact = [f"[{char}]" if char in "*?[" else char for char in pattern.rstrip("/")]
+        return [exact, [*exact, "/", "*"]] if pattern.endswith("/") else [exact, pattern_tokens(pattern)]
+
+    def meet(left, right):
+        todo, seen = [(0, 0)], set()
+        while todo:
+            state = i, j = todo.pop()
+            if state in seen:
+                continue
+            seen.add(state)
+            if i == len(left) and j == len(right):
+                return True
+            a, b = left[i] if i < len(left) else None, right[j] if j < len(right) else None
+            if a == "*" or b == "*":  # A star ends here, or takes one more piece of the other side.
+                todo += [(i + 1, j)] * (a is not None) + [(i, j + 1)] * (b is not None)
+            elif a and b and share_character(a, b):
+                todo.append((i + 1, j + 1))
+        return False
+
+    return any(meet(left, right) for left in forms(first) for right in forms(second))
 
 
 def check_ownership(snapshot_file, owners_file):
     """Pre-dispatch: overlapping or dirty-file ownership. Post-dispatch: changes outside every owner's Write list."""
     base = json.loads(Path(snapshot_file).read_text())
-    require(base.get("schema") == 1, "Unsupported snapshot")
+    require(base.get("schema") == 2, "Unsupported snapshot; take a new one")
     owners = json.loads(Path(owners_file).read_text())
     require(isinstance(owners, dict) and owners and all(isinstance(pats, list) and pats and all(isinstance(p, str) and p for p in pats)
                                                          for pats in owners.values()),
