@@ -17,6 +17,7 @@ const STREAMING_METHODS = new Set(["turn/start", "review/start", "thread/compact
 // How long an interrupted turn whose client left may take to end before the app-server is stopped.
 const ABANDONED_TURN_MS = 10_000;
 const INTERRUPT_AFTER_MS = 1000;
+const SETTLE_MS = 500;
 
 function buildStreamThreadIds(method, params, result) {
   const threadIds = new Set();
@@ -84,12 +85,17 @@ async function main() {
   let abandonedTimer = null;
   let interruptTimer = null;
   let interrupting = false;
+  let settleTimer = null;
+  let mainTurnEnded = false;
   const sockets = new Set();
   let stopping = false;
 
   function releaseStream() {
     clearTimeout(abandonedTimer);
     clearTimeout(interruptTimer);
+    clearTimeout(settleTimer);
+    settleTimer = null;
+    mainTurnEnded = false;
     abandonedTimer = null;
     interruptTimer = null;
     interrupting = false;
@@ -98,9 +104,12 @@ async function main() {
     turns.clear();
   }
 
-  // Called when a turn of a departed client ended. Sub-agents run on threads of their own.
+  // Called when a turn of a departed client ended. Sub-agents run on threads of their own, and one
+  // may still have been starting, so the broker waits briefly before it lets the next client in.
   function releaseWhenSettled() {
-    if (abandonedTimer && !activeRequestSocket && turns.size === 0) releaseStream();
+    const settled = () => abandonedTimer && !activeRequestSocket && turns.size === 0;
+    clearTimeout(settleTimer);
+    settleTimer = settled() ? setTimeout(() => settled() && releaseStream(), SETTLE_MS) : null;
   }
 
   function interruptTurn(threadId) {
@@ -151,6 +160,7 @@ async function main() {
     const turn = turns.get(threadId);
     if (message.method === "turn/started" && threadId && message.params?.turn?.id) {
       turns.set(threadId, { turnId: message.params.turn.id, running: true });
+      if (activeStreamThreadIds?.has(threadId)) mainTurnEnded = false;
       if (interrupting) interruptTurn(threadId);
     } else if (turn && message.params?.turnId === turn.turnId) {
       turn.running = true;
@@ -162,7 +172,15 @@ async function main() {
     turns.delete(threadId);
     if (abandonedTimer) {
       releaseWhenSettled();
-    } else if (activeStreamSocket === target && (!threadId || !activeStreamThreadIds || activeStreamThreadIds.has(threadId))) {
+      return;
+    }
+    if (activeStreamSocket !== target) {
+      return;
+    }
+    if (!threadId || !activeStreamThreadIds || activeStreamThreadIds.has(threadId)) {
+      mainTurnEnded = true;
+    }
+    if (mainTurnEnded && turns.size === 0) {
       releaseStream();
       if (activeRequestSocket === target) {
         activeRequestSocket = null;
@@ -300,6 +318,7 @@ async function main() {
             activeStreamSocket = socket;
             activeStreamThreadIds = buildStreamThreadIds(message.method, message.params ?? {}, result);
             if (isStreaming) {
+              mainTurnEnded = false;
               const threadId = result.reviewThreadId ?? message.params?.threadId;
               if (!turns.has(threadId)) turns.set(threadId, { turnId, running: false });
               if (interrupting) interruptTurn(threadId);

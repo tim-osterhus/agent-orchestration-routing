@@ -22,6 +22,11 @@ const hangs = process.env.FIRST_HANGS && !fs.existsSync(process.env.FAKE_LOG);
 if (hangs) process.on("SIGTERM", () => {});
 let n = 0;
 const turns = new Map();
+const startChild = () => {
+  const child = { id: "tu-sub-" + ++n, status: "inProgress" };
+  turns.set(child.id, setTimeout(() => {}, 60000));
+  out({ method: "turn/started", params: { threadId: "th-sub", turn: child } });
+};
 log({ event: "start" });
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
   const { id, method, params = {} } = JSON.parse(line);
@@ -34,6 +39,7 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
     if (process.env.STUCK) return out({ id, result: {} });
     clearTimeout(turns.get(params.turnId));
     turns.delete(params.turnId);
+    if (process.env.LATE_CHILD && params.threadId !== "th-sub") setTimeout(startChild, 200);
     out({ id, result: {} });
     return out({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted", items: [] } } });
   }
@@ -55,11 +61,7 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
     out({ method: "turn/started", params: { threadId: params.threadId, turn } });
     run();
   }, 1500) : run();
-  if (text.includes("SUBAGENT")) {
-    const child = { id: "tu-sub-" + ++n, status: "inProgress" };
-    turns.set(child.id, setTimeout(() => {}, 60000));
-    out({ method: "turn/started", params: { threadId: "th-sub", turn: child } });
-  }
+  if (text.includes("SUBAGENT")) startChild();
   begin(() => turns.set(turn.id, setTimeout(() => {
     turns.delete(turn.id);
     log({ event: "done", text });
@@ -257,6 +259,26 @@ describe("shared workspace", { concurrency: 3 }, () => {
     assert.deepEqual(space.log().map((entry) => entry.event),
       ["start", "turn", "done", "end", "turn", "interrupt", "interrupt", "turn", "done"]);
   });
+
+  for (const [how, text, env] of [["is cancelled", "SUBAGENT MS=60000", {}], ["ends first", "SUBAGENT MS=300", {}],
+    ["is interrupted while the sub-agent starts", "MAIN MS=60000", { LATE_CHILD: "1" }]]) {
+    test(`a sub-agent is stopped when its main turn ${how}`, posix, async (t) => {
+      const space = workspace(t, env);
+      const resume = ["--resume-thread", "th-old"];
+      space.order("a", text);
+      const { json } = await space.dispatch("a", 300, "S1", resume);
+      await space.started(text);
+      if (how === "is cancelled") await space.run([`${scripts}codex-companion.mjs`, "cancel", json.jobId, "--json"]);
+      else {
+        if (how === "ends first") await sleep(600);
+        for (const pid of space.processes("task-worker")) process.kill(pid, "SIGKILL");
+      }
+      space.order("b", "NEXT");
+      assert.equal((await space.finish("b", "S1", resume)).json.rawOutput, "done: NEXT");
+      const events = space.log().map((entry) => entry.text ?? entry.turnId?.replace(/^tu-\d+.*/, "main").replace(/^tu-sub.*/, "sub"));
+      assert.ok(events.includes("sub") && events.indexOf("sub") < events.indexOf("NEXT"), events.join());
+    });
+  }
 
   test("session end leaves no server behind a launcher, and setup sees the login during a turn", posix, async (t) => {
     const space = workspace(t, { STUCK: "1" });
