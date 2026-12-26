@@ -119,6 +119,172 @@
    "context_k": 236
   },
   {
+   "id": "reread-01",
+   "family": "repeat-read",
+   "split": "dev",
+   "kind": "trace",
+   "why": "Four long files read again early in a large context",
+   "requests": 116,
+   "context_k": 217,
+   "steps": [
+    [0, "read", "part0.md", 11900],
+    [0, "read", "part1.md", 6800],
+    [0, "read", "part2.md", 11200],
+    [0, "read", "part3.md", 2300],
+    [1, "read", "part0.md", 11900],
+    [5, "read", "part1.md", 6800],
+    [22, "read", "part2.md", 11200],
+    [26, "read", "part3.md", 2300]
+   ],
+   "expect": {
+    "rereads": 4,
+    "reread_carried_tokens": 896521,
+    "retries": 0
+   }
+  },
+  {
+   "id": "reread-02",
+   "family": "repeat-read",
+   "split": "dev",
+   "kind": "trace",
+   "why": "Six files read again after a compaction, then carried until the next one",
+   "requests": 781,
+   "context_k": 174,
+   "steps": [
+    [243, "read", "part0.md", 4900],
+    [243, "read", "part1.md", 4000],
+    [243, "read", "part2.md", 2200],
+    [243, "read", "part3.md", 5700],
+    [243, "read", "part4.md", 3100],
+    [243, "read", "part5.md", 3200],
+    [259, "read", "part0.md", 4900],
+    [262, "read", "part1.md", 4000],
+    [266, "read", "part2.md", 2200],
+    [267, "read", "part3.md", 5700],
+    [308, "read", "part4.md", 3100],
+    [309, "read", "part5.md", 3200],
+    [242, "compact"],
+    [458, "compact"]
+   ],
+   "expect": {
+    "rereads": 6,
+    "reread_carried_tokens": 1116181,
+    "retries": 0
+   }
+  },
+  {
+   "id": "retry-01",
+   "family": "retry",
+   "split": "dev",
+   "kind": "trace",
+   "why": "Three failed commands, each corrected and passed later",
+   "requests": 475,
+   "context_k": 177,
+   "steps": [
+    [43, "fail", "python3 tools/check_links.py --strict docs"],
+    [46, "pass", "python3 tools/check_links.py --strict docs/guide"],
+    [242, "fail", "npm run build:site -- --out dist"],
+    [243, "pass", "npm run build:site -- --out dist/site"],
+    [279, "fail", "uv run pytest tests/test_api.py -q"],
+    [280, "pass", "uv run pytest tests/test_api.py -q -x"]
+   ],
+   "expect": {
+    "failed_commands": 3,
+    "retries": 3,
+    "retries_failed_again": 0,
+    "retry_tokens": 531000
+   }
+  },
+  {
+   "id": "retry-02",
+   "family": "retry",
+   "split": "dev",
+   "kind": "trace",
+   "why": "One retry that failed again and one that passed",
+   "requests": 781,
+   "context_k": 174,
+   "steps": [
+    [303, "fail", "python3 tools/check_links.py --strict docs"],
+    [304, "fail", "python3 tools/check_links.py --strict docs/guide"],
+    [366, "fail", "uv run pytest tests/test_api.py -q"],
+    [369, "pass", "uv run pytest tests/test_api.py -q -x"]
+   ],
+   "expect": {
+    "failed_commands": 3,
+    "retries": 2,
+    "retries_failed_again": 1,
+    "retry_tokens": 348000
+   }
+  },
+  {
+   "id": "slow-01",
+   "family": "slow-tool",
+   "split": "dev",
+   "kind": "trace",
+   "why": "Eleven slow commands, mostly workers, partly side by side",
+   "requests": 341,
+   "context_k": 168,
+   "steps": [
+    [20, "slow", 0, 4135],
+    [40, "slow", 0, 5751],
+    [60, "slow", 233, 151],
+    [80, "slow", 673, 247],
+    [100, "slow", 960, 455],
+    [120, "slow", 1434, 327],
+    [140, "slow", 1836, 2085],
+    [160, "slow", 4171, 408],
+    [180, "slow", 4411, 91],
+    [200, "slow", 4591, 96],
+    [220, "slow", 5228, 69]
+   ],
+   "expect": {
+    "slow_commands": 11,
+    "slow_seconds": 13815,
+    "slow_wall_seconds": 5751
+   }
+  },
+  {
+   "id": "steer-01",
+   "family": "intervention",
+   "split": "dev",
+   "kind": "trace",
+   "why": "Three messages sent while the agent was working",
+   "requests": 383,
+   "context_k": 183,
+   "steps": [
+    [0, "typed"],
+    [132, "typed"],
+    [140, "typed"],
+    [291, "typed"]
+   ],
+   "expect": {
+    "human_started": 1,
+    "midturn_messages": 3,
+    "question_replies": 0,
+    "turns_with_intervention": 1
+   }
+  },
+  {
+   "id": "steer-02",
+   "family": "intervention",
+   "split": "dev",
+   "kind": "trace",
+   "why": "One message during work and one answered question",
+   "requests": 125,
+   "context_k": 169,
+   "steps": [
+    [0, "typed"],
+    [18, "typed"],
+    [39, "reply"]
+   ],
+   "expect": {
+    "human_started": 1,
+    "midturn_messages": 1,
+    "question_replies": 1,
+    "turns_with_intervention": 1
+   }
+  },
+  {
    "id": "capability-01",
    "family": "capability-guard",
    "split": "holdout",
@@ -172,6 +338,89 @@
    "mode": "performance",
    "profile": "OX",
    "expect_lean": false
+  },
+  {
+   "id": "lookalike-01",
+   "family": "lookalike",
+   "split": "holdout",
+   "kind": "trace",
+   "why": "A file read again after it was edited",
+   "requests": 60,
+   "context_k": 150,
+   "steps": [
+    [2, "read", "plan.md", 6000],
+    [10, "edit", "plan.md"],
+    [11, "read", "plan.md", 6000]
+   ],
+   "expect": {
+    "retries": 0,
+    "rereads": 0,
+    "slow_commands": 0,
+    "turns_with_intervention": 0
+   }
+  },
+  {
+   "id": "lookalike-02",
+   "family": "lookalike",
+   "split": "holdout",
+   "kind": "trace",
+   "why": "A file read again after its text was compacted away",
+   "requests": 60,
+   "context_k": 150,
+   "steps": [
+    [2, "read", "plan.md", 6000],
+    [30, "compact"],
+    [31, "read", "plan.md", 6000]
+   ],
+   "expect": {
+    "retries": 0,
+    "rereads": 0,
+    "slow_commands": 0,
+    "turns_with_intervention": 0
+   }
+  },
+  {
+   "id": "lookalike-03",
+   "family": "lookalike",
+   "split": "holdout",
+   "kind": "trace",
+   "why": "Three commands sent together that all fail, then an unrelated one",
+   "requests": 14,
+   "context_k": 150,
+   "steps": [
+    [6, "fail", "ssh host-a uptime"],
+    [6, "fail", "ssh host-b uptime"],
+    [6, "fail", "ssh host-c uptime"],
+    [7, "pass", "python3 tools/check_links.py --strict docs"]
+   ],
+   "expect": {
+    "failed_commands": 3,
+    "retries": 0,
+    "rereads": 0,
+    "slow_commands": 0,
+    "turns_with_intervention": 0
+   }
+  },
+  {
+   "id": "lookalike-04",
+   "family": "lookalike",
+   "split": "holdout",
+   "kind": "trace",
+   "why": "Automatic messages arriving during work",
+   "requests": 60,
+   "context_k": 150,
+   "steps": [
+    [0, "injected"],
+    [20, "heartbeat"],
+    [40, "injected"]
+   ],
+   "expect": {
+    "human_started": 0,
+    "retries": 0,
+    "rereads": 0,
+    "slow_commands": 0,
+    "turns_with_intervention": 0
+   }
   },
   {
    "id": "live-01",

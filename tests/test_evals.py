@@ -65,6 +65,39 @@ class EvalTests(unittest.TestCase):
         failed = {row["family"] for row in evals.evaluate(self.suite, config) if row["status"] == "FAIL"}
         self.assertEqual(failed, {"review-launch"})
 
+    def test_suite_covers_each_problem_type_within_the_agreed_size(self):
+        self.assertTrue(20 <= len(self.suite["cases"]) <= 30)
+        self.assertLessEqual({"review-launch", "waiting", "repeat-read", "retry", "slow-tool", "intervention", "lookalike"},
+                             {case["family"] for case in self.suite["cases"]})
+
+    def test_lookalikes_fail_when_their_rule_is_removed(self):
+        source = (ROOT / "evals/replay.py").read_text()
+        rules = {"lookalike-01": ("if Path(name).name not in changed", ""), "lookalike-02": ("            seen = {}\n", ""),
+                 "lookalike-03": ("request < turn[\"requests\"] and ", ""), "lookalike-04": ("            if typed(payload):", "            if True:")}
+        cases = {case["id"]: case for case in self.suite["cases"]}
+        for name, (rule, replacement) in rules.items():
+            self.assertEqual(source.count(rule), 1, rule)
+            changed = {"__name__": "changed"}
+            exec(source.replace(rule, replacement), changed)
+            original, evals.replay.measure = evals.replay.measure, changed["measure"]
+            try:
+                self.assertFalse(evals.trace(cases[name], self.suite, None)[0], name)
+            finally:
+                evals.replay.measure = original
+            self.assertTrue(evals.trace(cases[name], self.suite, None)[0], name)
+
+    def test_retry_counts_each_failure_once(self):
+        case = {"requests": 5, "context_k": 10, "steps": [[0, "fail", "make docs"], [1, "pass", "make docs -B"], [2, "pass", "make docs -k"]],
+                "expect": {"failed_commands": 1, "retries": 1}}
+        self.assertTrue(evals.trace(case, self.suite, None)[0])
+
+    def test_interrupt_counts_as_an_intervention(self):
+        case = {"requests": 3, "context_k": 10, "steps": [[2, "interrupt"]], "expect": {"interrupts": 1, "turns_with_intervention": 1}}
+        self.assertTrue(evals.trace(case, self.suite, None)[0])
+
+    def test_dispatch_already_limits_retries(self):
+        self.assertIn("Retry only with changed inputs", (ROOT / "skills/agent-orch-router/references/dispatch.md").read_text())
+
     def test_replay_counts_only_governed_controller_turns_in_scope(self):
         replay = self.replay()
         def line(kind, stamp="2026-12-02T00:00:00Z", **payload):

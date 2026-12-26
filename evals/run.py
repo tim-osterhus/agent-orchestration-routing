@@ -2,7 +2,8 @@
 """Offline router efficiency cases. Launches nothing.
 
 Launch cases run the real planner and check flags, then replay measured request counts without the dropped
-listings. Wait cases replay measured context sizes with one wait. Token results are counterfactual estimates
+listings. Wait cases replay measured context sizes with one wait. Trace cases rebuild a session from the rounded
+counts of a real turn, or from a lookalike that is no fault, and check what evals/replay.py reports. Token results are counterfactual estimates
 that assume the same work. They do not measure answer quality; recorded live results do.
 """
 import argparse
@@ -15,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("router_bundle", ROOT / "scripts/bundle.py")
 bundle = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(bundle)
+REPLAY = importlib.util.spec_from_file_location("router_replay", ROOT / "evals/replay.py")
+replay = importlib.util.module_from_spec(REPLAY)
+REPLAY.loader.exec_module(replay)
 LEAN_FLAGS = ("--disable-slash-commands", "--strict-mcp-config", "--no-chrome")
 
 
@@ -39,7 +43,67 @@ def wait(case, _suite, _config):
     return True, case["waits"] * context, context
 
 
-KINDS = {"launch": launch, "wait": wait}
+def session(case):
+    """A synthetic Codex session. A step's first number is how many requests came before it."""
+    day, rows, started = "2026-12-01T00:00:00Z", [], 1_800_000_000_000
+
+    def add(kind, **payload):
+        rows.append({"timestamp": day, "type": kind, "payload": payload})
+
+    def say(label, content):
+        add("response_item", type="message", role="user", content=[{"type": "input_text", "text": content}],
+            internal_chat_message_metadata_passthrough={"content_item_kinds": [label]})
+
+    def run(shell, failed=False, output="", start=0, seconds=1):
+        add("event_msg", type="item_completed", started_at_ms=started + start * 1000, item={
+            "type": "CommandExecution", "command": ["zsh", "-lc", shell], "exit_code": int(failed),
+            "aggregated_output": output, "duration": {"secs": seconds, "nanos": 0}})
+
+    def step(kind, *args):
+        if kind == "read":
+            name, chars = args
+            run(f"cat docs/{name}", output="\n".join(f"{name} line {row} ".ljust(100, ".") for row in range(chars // 100)))
+        elif kind in ("fail", "pass"):
+            run(args[0], failed=kind == "fail")
+        elif kind == "slow":
+            run(f"job {len(rows)}", start=args[0], seconds=args[1])
+        elif kind == "edit":
+            add("event_msg", type="item_completed", item={"type": "FileChange", "changes": {f"/work/docs/{args[0]}": {}}})
+        elif kind == "compact":
+            add("compacted")
+        elif kind == "interrupt":
+            add("event_msg", type="turn_aborted", reason="interrupted")
+        else:
+            say(*{"typed": ("user.text", "Also cover the other case."),
+                  "reply": ("user.text", "<send_user_message_question_reply>Yes</send_user_message_question_reply>"),
+                  "heartbeat": ("user.heartbeat", "<heartbeat>"),
+                  "injected": ("environments.environment_context", "<environment_context>")}[kind])
+
+    add("session_meta", cwd="/work", source="vscode")
+    add("event_msg", type="task_started")
+    say("skills.selected_skill_instructions", "$agent-orch-router")
+    context = case["context_k"] * 1000
+    for done in range(case["requests"] + 1):
+        for at, *parts in case["steps"]:
+            if at == done:
+                step(*parts)
+        if done < case["requests"]:
+            add("event_msg", type="token_count", info={"total_token_usage": {"total_tokens": (done + 1) * context},
+                                                       "last_token_usage": {"input_tokens": context, "output_tokens": 0}})
+    return rows
+
+
+def trace(case, _suite, _config):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "rollout.jsonl"
+        path.write_text("\n".join(map(json.dumps, session(case))) + "\n")
+        found = replay.measure((path, "2026-12-01", "2026-12-01", {"/work"}))
+    ok = found["turns"] == 1 and all(found[key] == value for key, value in case["expect"].items())
+    # The most that removing every repeat could save. A first attempt that fails is not always avoidable.
+    return ok, found["tokens"], found["tokens"] - found["retry_tokens"] - found["reread_carried_tokens"]
+
+
+KINDS = {"launch": launch, "wait": wait, "trace": trace}
 
 
 def evaluate(suite, config):
